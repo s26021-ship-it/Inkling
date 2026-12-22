@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-개발 초기 단계입니다. 코드는 Android Studio의 Compose 템플릿 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 아래의 화면과 기능은 아직 구현되지 않았습니다.
+개발 초기 단계입니다. Android Studio의 Compose 템플릿에 글꼴(Playfair Display, Noto Serif KR, Noto Sans KR)과 텍스트 스타일을 추가한 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 아래의 화면과 기능은 아직 구현되지 않았습니다.
 
 ## 디자인
 
@@ -93,7 +93,7 @@ Inkling/
 | Lint | `./gradlew lintDebug` |
 | 계측 테스트 (기기 또는 에뮬레이터 필요) | `./gradlew connectedDebugAndroidTest` |
 
-현재 테스트는 템플릿의 예제 테스트만 있습니다.
+현재 테스트는 템플릿의 예제 테스트와 글꼴·텍스트 스타일 단위 테스트(`TypeTest`)가 있습니다.
 
 ## 라이선스
 

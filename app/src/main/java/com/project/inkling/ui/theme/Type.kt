@@ -1,34 +1,119 @@
 package com.project.inkling.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
+import com.project.inkling.R
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
+val PlayfairDisplayFontFamily = FontFamily(
+    variableFont(R.font.playfair_display_italic, FontWeight.Bold, FontStyle.Italic),
+)
+
+val NotoSerifKrFontFamily = FontFamily(
+    variableFont(R.font.noto_serif_kr, FontWeight.Normal),
+)
+
+val NotoSansKrFontFamily = FontFamily(
+    variableFont(R.font.noto_sans_kr, FontWeight.Normal),
+    variableFont(R.font.noto_sans_kr, FontWeight.Medium),
+    variableFont(R.font.noto_sans_kr, FontWeight.Bold),
+)
+
+// 가변 글꼴은 wght 축을 지정하지 않으면 기본 인스턴스(Noto Serif KR 200, Noto Sans KR 100)로 그려질 수 있다.
+@OptIn(ExperimentalTextApi::class)
+private fun variableFont(
+    resId: Int,
+    weight: FontWeight,
+    style: FontStyle = FontStyle.Normal,
+) = Font(
+    resId = resId,
+    weight = weight,
+    style = style,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+)
+
+@Immutable
+data class InklingTypography(
+    val logoXl: TextStyle = logoStyle(fontSize = 60, lineHeight = 72),
+    val logoMd: TextStyle = logoStyle(fontSize = 26, lineHeight = 32),
+    val logoSm: TextStyle = logoStyle(fontSize = 15, lineHeight = 20),
+    val quoteHero: TextStyle = serifStyle(fontSize = 30, lineHeight = 48),
+    val quoteDetail: TextStyle = serifStyle(fontSize = 24, lineHeight = 40),
+    val quoteHeroLong: TextStyle = serifStyle(fontSize = 22, lineHeight = 36),
+    val quoteList: TextStyle = serifStyle(fontSize = 17, lineHeight = 28),
+    val quotePage: TextStyle = serifStyle(fontSize = 15, lineHeight = 32),
+    val titleScreen: TextStyle = serifStyle(fontSize = 28, lineHeight = 40),
+    val titleSection: TextStyle = serifStyle(fontSize = 20, lineHeight = 28),
+    val coverTitle: TextStyle = serifStyle(fontSize = 14, lineHeight = 20),
+    val coverTitleSm: TextStyle = serifStyle(fontSize = 10, lineHeight = 14),
+    val bodyMd: TextStyle = sansStyle(FontWeight.Normal, fontSize = 15, lineHeight = 24),
+    val bodySm: TextStyle = sansStyle(FontWeight.Normal, fontSize = 14, lineHeight = 20),
+    val labelLg: TextStyle = sansStyle(FontWeight.Bold, fontSize = 16, lineHeight = 24),
+    val labelMd: TextStyle = sansStyle(FontWeight.Bold, fontSize = 15, lineHeight = 24),
+    val labelSm: TextStyle = sansStyle(FontWeight.Medium, fontSize = 14, lineHeight = 20),
+    val labelSmBold: TextStyle = sansStyle(FontWeight.Bold, fontSize = 14, lineHeight = 20),
+    val captionMd: TextStyle = sansStyle(FontWeight.Normal, fontSize = 13, lineHeight = 20),
+    val captionSm: TextStyle = sansStyle(FontWeight.Normal, fontSize = 12, lineHeight = 16),
+    val tabDefault: TextStyle = sansStyle(FontWeight.Medium, fontSize = 11, lineHeight = 16),
+    val tabSelected: TextStyle = sansStyle(FontWeight.Bold, fontSize = 11, lineHeight = 16),
+    val numberLg: TextStyle = sansStyle(FontWeight.Bold, fontSize = 40, lineHeight = 48),
+    val numberRating: TextStyle = sansStyle(FontWeight.Bold, fontSize = 24, lineHeight = 32),
+    val numberMd: TextStyle = sansStyle(FontWeight.Bold, fontSize = 17, lineHeight = 24),
+)
+
+private fun logoStyle(fontSize: Int, lineHeight: Int) =
+    inklingTextStyle(PlayfairDisplayFontFamily, FontWeight.Bold, fontSize, lineHeight, FontStyle.Italic)
+
+private fun serifStyle(fontSize: Int, lineHeight: Int) =
+    inklingTextStyle(NotoSerifKrFontFamily, FontWeight.Normal, fontSize, lineHeight)
+
+private fun sansStyle(fontWeight: FontWeight, fontSize: Int, lineHeight: Int) =
+    inklingTextStyle(NotoSansKrFontFamily, fontWeight, fontSize, lineHeight)
+
+private fun inklingTextStyle(
+    fontFamily: FontFamily,
+    fontWeight: FontWeight,
+    fontSize: Int,
+    lineHeight: Int,
+    fontStyle: FontStyle = FontStyle.Normal,
+) = TextStyle(
+    fontFamily = fontFamily,
+    fontWeight = fontWeight,
+    fontStyle = fontStyle,
+    fontSize = fontSize.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = 0.sp,
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.None,
     ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+)
+
+val inklingTypography = InklingTypography()
+
+// Material 컴포넌트가 읽는 15개 슬롯도 모두 번들 글꼴을 쓰도록 채운다.
+val Typography: Typography = Typography(
+    displayLarge = inklingTypography.quoteHero,
+    displayMedium = inklingTypography.titleScreen,
+    displaySmall = inklingTypography.quoteDetail,
+    headlineLarge = inklingTypography.titleScreen,
+    headlineMedium = inklingTypography.quoteDetail,
+    headlineSmall = inklingTypography.titleSection,
+    titleLarge = inklingTypography.titleSection,
+    titleMedium = inklingTypography.labelLg,
+    titleSmall = inklingTypography.labelSmBold,
+    bodyLarge = inklingTypography.bodyMd,
+    bodyMedium = inklingTypography.bodySm,
+    bodySmall = inklingTypography.captionSm,
+    labelLarge = inklingTypography.labelSmBold,
+    labelMedium = inklingTypography.captionSm,
+    labelSmall = inklingTypography.tabDefault,
 )

@@ -34,6 +34,10 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        // 대용량 글꼴은 압축하지 않아야 로드할 때 전체를 메모리에 풀지 않고 APK에서 바로 매핑할 수 있다.
+        noCompress += "ttf"
+    }
 }
 
 dependencies {

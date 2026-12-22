@@ -1,0 +1,7 @@
+Fonts in app/src/main/res/font/ come from https://github.com/google/fonts
+Commit: ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+Files are unmodified (renamed only).
+
+noto_serif_kr.ttf <- ofl/notoserifkr/NotoSerifKR[wght].ttf (license: OFL-NotoSerifKR.txt)
+noto_sans_kr.ttf <- ofl/notosanskr/NotoSansKR[wght].ttf (license: OFL-NotoSansKR.txt)
+playfair_display_italic.ttf <- ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf (license: OFL-PlayfairDisplay.txt)
