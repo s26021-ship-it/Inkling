@@ -226,7 +226,7 @@ private fun ShadowCatalog() {
         listOf("floating" to floating, "sheet" to sheet)
     }
 
-    CatalogSection(title = "그림자(근사)") {
+    CatalogSection(title = "그림자") {
         shadows.forEach { (name, shadow) ->
             Box(
                 modifier = Modifier
