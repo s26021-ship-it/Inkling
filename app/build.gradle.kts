@@ -40,6 +40,11 @@ android {
     }
 }
 
+// IconTest는 drawable XML을 파일로 직접 읽는다. 입력으로 선언해야 XML만 바뀌어도 테스트가 다시 실행된다.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res/drawable").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

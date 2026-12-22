@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-개발 초기 단계입니다. Android Studio의 Compose 템플릿에 글꼴(Playfair Display, Noto Serif KR, Noto Sans KR)·텍스트 스타일과 디자인 토큰(색·간격·모서리·그림자)을 추가한 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 아래의 화면과 기능은 아직 구현되지 않았습니다.
+개발 초기 단계입니다. Android Studio의 Compose 템플릿에 글꼴(Playfair Display, Noto Serif KR, Noto Sans KR)·텍스트 스타일과 디자인 토큰(색·간격·모서리·그림자), 아이콘·런처 아이콘을 추가한 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 아래의 화면과 기능은 아직 구현되지 않았습니다.
 
 ## 디자인
 
@@ -28,7 +28,7 @@
 | [#3](https://github.com/s26021-ship-it/Inkling/issues/3) | 디자인 토큰 적용 |
 | [#4](https://github.com/s26021-ship-it/Inkling/issues/4) | 아이콘 적용 |
 
-디자인은 라이트 테마 고정을 기준으로 합니다. `InklingTheme`은 시스템 다크 모드와 동적 색상(dynamic color)을 따르지 않으며, 토큰은 `InklingTheme.colors`·`typography`·`spacing`·`shapes`·`shadows`로 씁니다. `ui/theme/ThemeCatalog.kt`의 Preview에서 토큰 목록을 볼 수 있습니다.
+디자인은 라이트 테마 고정을 기준으로 합니다. `InklingTheme`은 시스템 다크 모드와 동적 색상(dynamic color)을 따르지 않으며, 토큰은 `InklingTheme.colors`·`typography`·`spacing`·`shapes`·`shadows`로 씁니다. 아이콘은 `ui/theme/InklingIcons.kt`로 씁니다. `ui/theme/ThemeCatalog.kt`의 Preview에서 토큰과 아이콘 목록을 볼 수 있습니다.
 
 ## 기술 스택
 
@@ -75,7 +75,7 @@ Inkling/
 │       ├── main/
 │       │   ├── java/com/project/inkling/
 │       │   │   ├── MainActivity.kt   # 앱 진입점
-│       │   │   └── ui/theme/         # 색·글꼴·간격·모서리·그림자 토큰과 테마
+│       │   │   └── ui/theme/         # 색·글꼴·간격·모서리·그림자 토큰, 아이콘, 테마
 │       │   ├── res/                  # 리소스
 │       │   └── AndroidManifest.xml
 │       ├── test/                     # 단위 테스트
@@ -93,7 +93,7 @@ Inkling/
 | Lint | `./gradlew lintDebug` |
 | 계측 테스트 (기기 또는 에뮬레이터 필요) | `./gradlew connectedDebugAndroidTest` |
 
-현재 테스트는 템플릿의 예제 테스트와 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`)가 있습니다.
+현재 테스트는 템플릿의 예제 테스트와 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`, `ShadowTest`), 아이콘 단위 테스트(`IconTest`)가 있습니다.
 
 ## 라이선스
 
