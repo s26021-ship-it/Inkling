@@ -1,1 +1,100 @@
 # Inkling
+
+책에서 마음에 남은 문장을 사진으로 찍어 모으는 Android 앱입니다. Jetpack Compose로 만듭니다.
+
+## 현재 상태
+
+개발 초기 단계입니다. 코드는 Android Studio의 Compose 템플릿 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 아래의 화면과 기능은 아직 구현되지 않았습니다.
+
+## 디자인
+
+화면 디자인은 Figma 파일 "Inkling v3"를 기준으로 합니다.
+
+디자인 기준 예정 화면은 다음과 같습니다. 별도의 제품 정의 문서(PRD)는 없으며, 아래 내용은 디자인 화면 구성에서 읽은 것이라 확정된 기능 명세가 아닙니다.
+
+- 마음에 남은 문장을 사진으로 찍어 모으기
+- 모은 기록을 책장에서 보기
+- 문장을 공유 카드로 만들기
+- 위젯으로 보기
+
+## UI 기초 작업
+
+화면 구현에 앞서 다음 작업을 진행합니다.
+
+| 이슈 | 내용 |
+|---|---|
+| [#1](https://github.com/s26021-ship-it/Inkling/issues/1) | 프로젝트 초기 설정과 README 작성 |
+| [#2](https://github.com/s26021-ship-it/Inkling/issues/2) | 글꼴 적용: Playfair Display, Noto Serif KR, Noto Sans KR |
+| [#3](https://github.com/s26021-ship-it/Inkling/issues/3) | 디자인 토큰 적용 |
+| [#4](https://github.com/s26021-ship-it/Inkling/issues/4) | 아이콘 적용 |
+
+디자인은 라이트 테마 고정을 기준으로 합니다. 현재 템플릿의 `InklingTheme`은 아직 시스템 다크 모드와 동적 색상(dynamic color)을 따릅니다.
+
+## 기술 스택
+
+| 영역 | 사용 기술 |
+|---|---|
+| 언어 | Kotlin 2.2.10 |
+| UI | Jetpack Compose (BOM 2026.02.01), Material 3 |
+| 테스트 | JUnit 4, AndroidX Test, Espresso, Compose UI Test |
+| 빌드 | Gradle 9.6.0 (Kotlin DSL), Android Gradle Plugin 9.5.3, Version Catalog |
+
+라이브러리 버전은 [`gradle/libs.versions.toml`](gradle/libs.versions.toml)에서 관리합니다.
+
+## 시작하기
+
+### 요구사항
+
+- Android Studio: Android Gradle Plugin 9.5.3을 지원하는 버전
+- JDK: Gradle daemon은 JDK 25 toolchain을 사용합니다([`gradle/gradle-daemon-jvm.properties`](gradle/gradle-daemon-jvm.properties)). 앱의 Java source/target 호환 버전은 11입니다.
+- Android SDK: `compileSdk` 37, `targetSdk` 37, `minSdk` 34 (Android 14 이상 기기 또는 에뮬레이터)
+
+### 빌드와 실행
+
+터미널에서 빌드하려면 먼저 Java(`JAVA_HOME`)와 Android SDK 경로(`local.properties`의 `sdk.dir` 또는 `ANDROID_HOME`)를 설정해야 합니다.
+
+```bash
+git clone https://github.com/s26021-ship-it/Inkling.git
+cd Inkling
+./gradlew assembleDebug
+```
+
+Windows의 cmd나 PowerShell에서는 `./gradlew` 대신 `.\gradlew.bat`을 사용합니다.
+
+Android SDK 경로는 `local.properties`의 `sdk.dir`로 지정합니다. Android Studio에서 프로젝트를 열면 자동으로 만들어지며, 이 파일은 저장소에 커밋하지 않습니다. 앱 실행은 Android Studio에서 `app` 구성을 선택해 기기나 에뮬레이터에 설치합니다.
+
+## 프로젝트 구조
+
+단일 모듈(`:app`)이며 패키지와 `applicationId`는 `com.project.inkling`입니다.
+
+```
+Inkling/
+├── app/
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/project/inkling/
+│       │   │   ├── MainActivity.kt   # 앱 진입점
+│       │   │   └── ui/theme/         # Color, Type, Theme
+│       │   ├── res/                  # 리소스
+│       │   └── AndroidManifest.xml
+│       ├── test/                     # 단위 테스트
+│       └── androidTest/              # 계측 테스트
+├── gradle/libs.versions.toml
+├── build.gradle.kts
+└── settings.gradle.kts
+```
+
+## 테스트와 검사
+
+| 목적 | 명령 |
+|---|---|
+| 단위 테스트 | `./gradlew testDebugUnitTest` |
+| Lint | `./gradlew lintDebug` |
+| 계측 테스트 (기기 또는 에뮬레이터 필요) | `./gradlew connectedDebugAndroidTest` |
+
+현재 테스트는 템플릿의 예제 테스트만 있습니다.
+
+## 라이선스
+
+라이선스는 아직 정해지지 않았습니다.
