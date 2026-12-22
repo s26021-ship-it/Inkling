@@ -13,15 +13,15 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.project.inkling.R
 
-val PlayfairDisplayFontFamily = FontFamily(
+internal val PlayfairDisplayFontFamily = FontFamily(
     variableFont(R.font.playfair_display_italic, FontWeight.Bold, FontStyle.Italic),
 )
 
-val NotoSerifKrFontFamily = FontFamily(
+internal val NotoSerifKrFontFamily = FontFamily(
     variableFont(R.font.noto_serif_kr, FontWeight.Normal),
 )
 
-val NotoSansKrFontFamily = FontFamily(
+internal val NotoSansKrFontFamily = FontFamily(
     variableFont(R.font.noto_sans_kr, FontWeight.Normal),
     variableFont(R.font.noto_sans_kr, FontWeight.Medium),
     variableFont(R.font.noto_sans_kr, FontWeight.Bold),
@@ -97,10 +97,10 @@ private fun inklingTextStyle(
     ),
 )
 
-val inklingTypography = InklingTypography()
+internal val inklingTypography = InklingTypography()
 
 // Material 컴포넌트가 읽는 15개 슬롯도 모두 번들 글꼴을 쓰도록 채운다.
-val Typography: Typography = Typography(
+internal val Typography: Typography = Typography(
     displayLarge = inklingTypography.quoteHero,
     displayMedium = inklingTypography.titleScreen,
     displaySmall = inklingTypography.quoteDetail,
