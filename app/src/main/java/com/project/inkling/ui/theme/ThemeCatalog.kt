@@ -1,5 +1,6 @@
 package com.project.inkling.ui.theme
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
@@ -33,6 +36,7 @@ private fun ThemeCatalog(modifier: Modifier = Modifier) {
         ShapeCatalog()
         ShadowCatalog()
         TypographyCatalog()
+        IconCatalog()
     }
 }
 
@@ -277,8 +281,79 @@ private fun TypographyCatalog() {
     }
 }
 
-@Preview(name = "토큰 카탈로그", widthDp = 412, heightDp = 2400)
-@Preview(name = "토큰 카탈로그 글꼴 2.0", widthDp = 412, heightDp = 3600, fontScale = 2f)
+@Composable
+private fun IconCatalog() {
+    val tintedIcons = listOf(
+        "home" to InklingIcons.Home,
+        "camera" to InklingIcons.Camera,
+        "books" to InklingIcons.Books,
+        "search" to InklingIcons.Search,
+        "pen" to InklingIcons.Pen,
+        "eraser" to InklingIcons.Eraser,
+        "undo" to InklingIcons.Undo,
+        "back" to InklingIcons.Back,
+        "forward" to InklingIcons.Forward,
+        "down" to InklingIcons.Down,
+        "up" to InklingIcons.Up,
+        "close" to InklingIcons.Close,
+        "plus" to InklingIcons.Plus,
+        "check" to InklingIcons.Check,
+        "more" to InklingIcons.More,
+        "refresh" to InklingIcons.Refresh,
+        "share" to InklingIcons.Share,
+        "user" to InklingIcons.User,
+        "flash" to InklingIcons.Flash,
+        "image" to InklingIcons.Image,
+        "trash" to InklingIcons.Trash,
+        "copy" to InklingIcons.Copy,
+        "download" to InklingIcons.Download,
+        "calendar" to InklingIcons.Calendar,
+        "bell" to InklingIcons.Bell,
+        "info" to InklingIcons.Info,
+        "swap" to InklingIcons.Swap,
+        "bookmark" to InklingIcons.Bookmark,
+        "quote" to InklingIcons.Quote,
+        "clock" to InklingIcons.Clock,
+        "document" to InklingIcons.Document,
+        "lock" to InklingIcons.Lock,
+        "logout" to InklingIcons.Logout,
+    )
+    val fixedColorIcons = listOf(
+        "star-filled" to InklingIcons.StarFilled,
+        "star-empty" to InklingIcons.StarEmpty,
+        "star-half" to InklingIcons.StarHalf,
+        "logo" to InklingIcons.Logo,
+    )
+
+    CatalogSection(title = "아이콘") {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space12),
+            verticalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space12),
+        ) {
+            tintedIcons.forEach { (name, icon) ->
+                IconSample(name, icon, InklingTheme.colors.text.primary)
+            }
+            fixedColorIcons.forEach { (name, icon) -> IconSample(name, icon, Color.Unspecified) }
+        }
+    }
+}
+
+@Composable
+private fun IconSample(name: String, @DrawableRes icon: Int, tint: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            painter = painterResource(icon),
+            // 바로 아래에 이름이 보이므로 아이콘은 장식으로 둔다.
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(InklingTheme.spacing.space24),
+        )
+        Text(text = name, style = InklingTheme.typography.captionSm)
+    }
+}
+
+@Preview(name = "토큰 카탈로그", widthDp = 412, heightDp = 2800)
+@Preview(name = "토큰 카탈로그 글꼴 2.0", widthDp = 412, heightDp = 4400, fontScale = 2f)
 @Composable
 private fun ThemeCatalogPreview() {
     InklingTheme {
