@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Inkling</string>
+    <string name="tab_today">오늘</string>
+    <string name="tab_capture">밑줄 긋기</string>
+    <string name="tab_books">책장</string>
+    <string name="field_optional">선택</string>
+    <string name="clear_text">입력한 내용 지우기</string>
+    <string name="close">닫기</string>
+    <string name="toast_pane_title">알림</string>
 </resources>
