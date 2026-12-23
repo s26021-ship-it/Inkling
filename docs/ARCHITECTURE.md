@@ -1,0 +1,165 @@
+# 구조와 라이브러리
+
+기능 구현 전에 정한 라이브러리, 패키지 구조, DB 구조입니다. 라이브러리는 빌드 설정에 들어가 있고, 패키지와 DB는 아직 만들지 않은 초안입니다. 도서관 API의 실제 응답은 아직 확인하지 않았습니다. API와 관련된 내용은 공식 문서를 기준으로 썼고, [#9](https://github.com/s26021-ship-it/Inkling/issues/9)의 확인 결과에 따라 고칩니다.
+
+## 전제
+
+- 자체 서버와 로그인이 없습니다. 기기 DB가 유일한 원본입니다.
+- 단일 모듈 `:app`을 유지합니다.
+- 의존 방향은 화면(Compose) → ViewModel → Repository → DB·API 한쪽뿐입니다. 위젯과 알림은 Repository를 직접 씁니다.
+- 화면은 DB를 관찰하고, 화면끼리는 ID만 넘깁니다.
+
+## 라이브러리
+
+| 용도 | 선택 | 다운로드 증가 | 설치 크기 증가 | 선택 이유 |
+|---|---|---:|---:|---|
+| DB | Room 2.8.5 | 52KB | 105KB | WorkManager가 Room 2를 쓴다. Room 3을 넣으면 두 버전이 함께 들어간다 |
+| 설정 | DataStore 1.3.0 | 84KB | 168KB | 작은 설정값 저장 |
+| 통신 | OkHttp 5.5.1 | 155KB | 251KB | 요청 취소와 시간 제한을 직접 다룬다 |
+| JSON | kotlinx.serialization 1.13.0 | 10KB | 26KB | 화면 이동 경로의 직렬화에도 쓴다 |
+| 표지 | Coil 3.7.0 | 218KB | 379KB | Compose를 지원하고 OkHttp를 함께 쓴다 |
+| 촬영 | CameraX 1.7.0 | 452KB | 919KB | Compose 미리보기를 지원한다 |
+| 글자 인식 | ML Kit 한국어 16.0.1 | 6,304KB | 13,620KB | 모델이 앱에 들어 있어 인터넷 없이 인식한다 |
+| 화면 이동 | Navigation 3 1.2.2 | 164KB | 330KB | 뒤로 가기 목록을 앱이 직접 다룬다 |
+| 예약 작업 | WorkManager 2.12.0 | 110KB | 236KB | Glance도 사용한다 |
+| 위젯 | Glance 1.2.0 | 166KB | 391KB | Compose 방식으로 위젯을 만든다 |
+| 의존성 주입 | Koin 4.2.2 | 9KB | 34KB | 코드 생성이 없다 |
+| 전체 | | 7,605KB | 16,072KB | 겹치는 의존성이 있어 합계와 다르다 |
+
+측정 조건: 2026-12-23, 빈 Compose 앱에 라이브러리를 하나씩 넣어 R8로 줄인 릴리스 APK를 비교했습니다. arm64 기준이고 기능을 최소로만 호출했으므로 실제 앱에서는 더 커질 수 있습니다. 다운로드 크기는 파일별로 압축해 계산한 어림값입니다.
+
+선택한 라이브러리는 Kotlin 2.5.0, AGP 9.5.3, compileSdk 37.1에서 모두 함께 빌드되는 것을 확인했습니다. KSP(2.3.16)는 Room만 씁니다.
+
+### 쓰지 않는 것
+
+| 후보 | 호환성(Kotlin 2.5.0) | KSP | 다운로드 증가 | 설치 크기 증가 | 쓰지 않는 이유 |
+|---|---|---|---:|---:|---|
+| Retrofit 3.0.0 | 빌드됨 | 안 씀 | 180KB(OkHttp 포함) | 302KB(OkHttp 포함) | API 주소가 하나뿐이라 인터페이스 선언의 이점이 작다. OkHttp만 쓸 때보다 약 25KB 크다 |
+| Hilt 2.61 | 빌드 실패 | 씀 | 측정 못 함 | 측정 못 함 | 지원하는 Kotlin 메타데이터가 2.4.0까지다 |
+| Room 3.0.3 | 빌드됨 | 씀 | 68KB | 133KB | WorkManager의 Room 2와 겹친다 |
+| Navigation Compose 2.10.2 | 빌드됨 | 안 씀 | 168KB | 328KB | 크기가 거의 같고, 뒤로 가기 목록을 직접 다루는 쪽을 골랐다 |
+
+### 알아 둘 점
+
+- Kotlin 2.2.10에서는 Coil 3.7.0과 kotlinx.serialization 1.13.0이 컴파일되지 않아 Kotlin을 2.5.0으로 올렸습니다.
+- Coil 3.7.0은 compileSdk 37.1 이상을 요구합니다.
+- ML Kit은 사진과 인식 결과를 Google로 보내지 않습니다([약관](https://developers.google.com/ml-kit/terms)). 대신 진단과 사용 분석을 위해 기기 정보, 앱 정보, 설치 단위 식별자, 성능 지표를 보냅니다([공식 고지](https://developers.google.com/ml-kit/android-data-disclosure)). Play 스토어의 데이터 보안 양식에 신고하고 개인정보 처리방침에도 적어야 합니다.
+- 출시 빌드에서 ML Kit 등록 클래스의 기본 생성자가 지워지지 않도록 `rules.keep`에 규칙을 뒀습니다. 글자 인식 기능은 출시 빌드로도 확인해야 합니다.
+- CameraX가 가져오는 Guava 33.2.1에는 알려진 취약점(CVE-2026-102554)이 있습니다. 촬영 기능을 만들 때 33.7.2 이상으로 올리고 CameraX와 함께 확인합니다.
+
+## 패키지 구조
+
+```
+com.project.inkling
+├── data/
+│   ├── db/            # 기록 DB와 임시 DB, 엔티티, DAO, 마이그레이션
+│   ├── library/       # 도서관 API 요청, 응답 해석, 오류 구분
+│   ├── cover/         # 표지 받기와 저장
+│   ├── ocr/           # 사진 회전·축소, 글자 인식
+│   ├── settings/      # DataStore
+│   └── repository/    # 화면이 쓰는 데이터 창구
+├── domain/            # 검색 결과 합치기, ISBN 검사, 오늘의 문장 고르기, 읽은 기간 계산
+├── ui/
+│   ├── theme/         # 기존 토큰과 아이콘
+│   ├── component/     # 두 번 이상 쓰는 UI
+│   ├── navigation/    # 화면 경로와 뒤로 가기 목록
+│   └── start, home, bookshelf, capture, quote, share, settings/
+├── widget/
+├── notification/
+└── di/                # Koin 모듈
+```
+
+- `domain`에는 Android에 의존하지 않는 규칙만 둡니다. Repository가 DB 엔티티를 `domain` 모델로 바꿉니다. 한 줄 전달용 클래스는 만들지 않습니다.
+- 현재 시각, 날짜, 네트워크, 글자 인식은 인터페이스로 받아 테스트에서 바꿉니다.
+- 폴더는 해당 기능을 구현할 때 만듭니다.
+
+## DB 구조
+
+자동 백업 범위가 달라 파일을 둘로 나눕니다.
+
+| 파일 | 내용 | 자동 백업 |
+|---|---|---|
+| `inkling.db` | Book, Quote, DailyPick | 포함 |
+| `cache.db` | Draft, SearchCache | 제외 |
+
+백업 규칙은 포함할 파일만 적는 방식으로 씁니다. `inkling.db`와 `inkling.db-wal`만 넣으면 설정, 사진, 표지 파일, `cache.db`, ML Kit이 만드는 파일은 저절로 빠집니다. 클라우드 백업과 기기 간 이동은 규칙이 따로라 둘 다 같은 범위로 적습니다. DB를 만들 때 방금 저장한 문장까지 복원되는지 확인합니다.
+
+### Book
+
+| 칸 | 형식 | 설명 |
+|---|---|---|
+| id | TEXT, 기본 키 | UUID |
+| title, author | TEXT | API에 저자가 없으면 빈 문자열로 저장하고 화면에서 저자가 없다고 알린다 |
+| publisher, isbn13, description | TEXT, 비어 있을 수 있음 | API 값이 없을 수 있다 |
+| publishYear, pageCount | INTEGER, 비어 있을 수 있음 | API 값의 형식이 다르면 비운다. publishYear는 출판예정일의 연도를 쓰는 안이며 #9에서 확인한다 |
+| source | TEXT | LIBRARY, MANUAL |
+| coverUrl, coverFile | TEXT, 비어 있을 수 있음 | coverFile은 파일 이름만 저장한다. 복원 뒤 파일이 없으면 coverUrl로 다시 받고, 그것도 없으면 coverColor를 쓴다 |
+| coverColor | TEXT | 표지가 없을 때 쓸 색 |
+| status | TEXT | WANT, READING, FINISHED, STOPPED |
+| rating | INTEGER, 비어 있을 수 있음 | 0.5 단위를 1~10으로 저장 |
+| startDate, endDate | TEXT, 비어 있을 수 있음 | `YYYY-MM-DD`, 시간대 없음 |
+| review | TEXT, 비어 있을 수 있음 | |
+| reviewedAt | INTEGER, 비어 있을 수 있음 | UTC 밀리초 |
+| createdAt, updatedAt | INTEGER | UTC 밀리초 |
+
+### Quote
+
+| 칸 | 형식 | 설명 |
+|---|---|---|
+| id | TEXT, 기본 키 | 화면에 들어올 때 정해 중복 저장을 막는다 |
+| bookId | TEXT, 외래 키 | 책을 지우면 함께 지운다 |
+| text | TEXT | |
+| page | INTEGER, 비어 있을 수 있음 | |
+| thought | TEXT, 비어 있을 수 있음 | |
+| createdAt, updatedAt | INTEGER | UTC 밀리초 |
+| deletedAt | INTEGER, 비어 있을 수 있음 | 값이 있으면 모든 목록과 통계에서 뺀다 |
+
+### DailyPick
+
+| 칸 | 형식 | 설명 |
+|---|---|---|
+| date | TEXT, 기본 키 | `YYYY-MM-DD`. 하루에 한 문장 |
+| quoteId | TEXT, 외래 키 | 문장을 완전히 지우면 함께 지우고 다시 고른다 |
+
+### Draft와 SearchCache
+
+- Draft: 화면 종류(문장 저장, 직접 입력, 직접 등록, 감상)와 대상 책 ID를 키로, 작성 중인 내용을 JSON으로 저장합니다. 문장 저장 화면은 미리 정한 문장 ID도 함께 저장합니다. 저장하거나 버리면 지웁니다.
+- SearchCache: 검색 종류(제목, 저자, ISBN), 정리한 검색어, 쪽 번호를 키로 씁니다. 요청 주소와 인증키는 저장하지 않습니다.
+
+### 인덱스
+
+| 대상 | 쓰는 곳 |
+|---|---|
+| Book.isbn13 | 검색 결과의 "책장에 있음" 표시, 같은 책 확인 |
+| Book.status | 책장 필터 |
+| Quote(bookId, createdAt) | 책 상세의 문장 목록, 책별 문장 수 |
+| Quote.createdAt | 모은 문장 전체 |
+| DailyPick.quoteId | 보여 준 적 있는 문장 확인, 외래 키 |
+
+`isbn13`은 중복을 막지 않습니다. 같은 책이 있을 때 알려 주는 화면이 따로 있기 때문입니다.
+
+### 저장과 삭제
+
+- Book과 Quote는 `REPLACE`로 저장하지 않습니다. 기존 행을 지웠다가 넣는 방식이라 딸린 문장과 이력이 함께 지워집니다. `@Upsert`나 `@Update`를 씁니다.
+- 책 삭제는 `inkling.db`의 한 트랜잭션으로 책, 문장, DailyPick을 함께 지웁니다. 표지 파일, Draft, "마지막에 고른 책"은 그 뒤에 정리하고, 실패해 남은 것은 다음 실행 때 지웁니다.
+- 문장 삭제는 `deletedAt`을 기록하고 5초 뒤에 완전히 지웁니다. 5초 안에 취소하면 `deletedAt`을 비웁니다. 화면을 벗어나도 계속되도록 앱 범위에서 처리하고, 앱이 꺼져 남은 것은 다음 실행 때 지웁니다. 지울 때 `deletedAt`이 아직 있는지 다시 확인합니다.
+
+### 동작 규칙
+
+- 오늘의 문장: 기기 시간대 기준으로 오늘보다 전에 저장한 문장에서 고릅니다. 보여 준 적 없는 문장이 먼저이고, 없으면 가장 오래전에 보여 준 문장입니다.
+- 오늘의 문장을 삭제하면 5초 동안 숨기기만 하고 DailyPick은 바꾸지 않습니다. 취소하면 그대로 다시 보이고, 완전히 지워지면 새로 고릅니다.
+- 올해 읽은 책: `status`가 FINISHED이고 `endDate`가 올해인 책의 수입니다.
+- 검색 캐시: 정상 결과는 24시간, 빈 결과는 10분 동안 씁니다. 검색어 200개까지 두고 오류는 저장하지 않습니다.
+- 설정(DataStore): 시작 화면 봄, 알림 켬, 알림 시간, 마지막에 고른 책, 알림 안내 봄.
+
+### 마이그레이션
+
+- 구조를 바꿀 때마다 마이그레이션과 테스트를 함께 씁니다. 기존 데이터를 지우는 방식은 쓰지 않습니다.
+- Room 스키마 파일(`app/schemas`)을 저장소에 남겨 이전 버전에서 올라오는 과정을 검사합니다.
+
+## 확인이 더 필요한 것
+
+- 도서관 API의 실제 응답 형식과 빈 값 비율(#9). Book의 칸과 SearchCache 구조가 바뀔 수 있습니다.
+- API 이용약관은 실행 결과의 앞, 뒤, 중간에 다른 내용을 넣지 못하게 합니다(제4조). 제목·저자 결과를 합쳐 정렬하고 "책장에 있음"을 표시해도 되는지 도서관에 확인해야 합니다.
+- API 이용약관은 "국립중앙도서관 OpenAPI"를 사용한 결과임을 밝히게 합니다(제6조). 검색 화면의 출처 문구를 이에 맞춰야 합니다.
+- 앱에 인증키를 넣어 배포해도 되는지, 표지, 검색 결과, 책 소개를 기기에 저장해도 되는지는 약관에 적혀 있지 않습니다.
