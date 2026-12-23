@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-개발 초기 단계입니다. Android Studio의 Compose 템플릿에 글꼴(Playfair Display, Noto Serif KR, Noto Sans KR)·텍스트 스타일과 디자인 토큰(색·간격·모서리·그림자), 아이콘·런처 아이콘을 추가한 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 아래의 화면과 기능은 아직 구현되지 않았습니다. 작업 현황과 다음 할 일은 [`docs/HANDOFF.md`](docs/HANDOFF.md)에 정리합니다.
+개발 초기 단계입니다. Android Studio의 Compose 템플릿에 글꼴(Playfair Display, Noto Serif KR, Noto Sans KR)·텍스트 스타일과 디자인 토큰(색·간격·모서리·그림자), 아이콘·런처 아이콘, 기본 컴포넌트(버튼, 상단바, 하단 탭바·고정 바, 입력 칸, 선택 컴포넌트, 메뉴 행, 빈 상태, 토스트, 시트, 다이얼로그)를 추가한 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 컴포넌트는 `ui/component/ComponentCatalog.kt`의 Preview에서 볼 수 있습니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 아래의 화면과 기능은 아직 구현되지 않았습니다. 작업 현황과 다음 할 일은 [`docs/HANDOFF.md`](docs/HANDOFF.md)에 정리합니다.
 
 화면과 기능에 쓸 라이브러리는 빌드 설정에만 추가했습니다. 이를 사용하는 코드(데이터베이스, 네트워크, 카메라, 위젯 등)는 아직 없습니다. 다만 라이브러리가 요구하는 권한(인터넷, 네트워크 상태, 절전 해제, 부팅 완료, 포그라운드 서비스)과 앱 시작 시 초기화(WorkManager, ML Kit, OkHttp)는 이미 적용됩니다.
 
@@ -85,6 +85,7 @@ Inkling/
 │       ├── main/
 │       │   ├── java/com/project/inkling/
 │       │   │   ├── MainActivity.kt   # 앱 진입점
+│       │   │   ├── ui/component/     # 기본 컴포넌트와 Preview 카탈로그
 │       │   │   └── ui/theme/         # 색·글꼴·간격·모서리·그림자 토큰, 아이콘, 테마
 │       │   ├── res/                  # 리소스
 │       │   └── AndroidManifest.xml
@@ -92,7 +93,9 @@ Inkling/
 │       └── androidTest/              # 계측 테스트
 ├── docs/
 │   ├── ARCHITECTURE.md               # 라이브러리 비교, 패키지·DB 구조, 데이터 규칙
-│   └── HANDOFF.md                    # 현재 상태, 다음 할 일, 공통 조건 원문
+│   ├── HANDOFF.md                    # 현재 상태, 다음 할 일, 공통 조건 원문
+│   ├── PRODUCT_BRIEF.md              # 제품 의도
+│   └── UI_SCREENS.md                 # 화면 50개의 컴포넌트·이동·비교 상태
 ├── gradle/libs.versions.toml
 ├── build.gradle.kts
 └── settings.gradle.kts
@@ -106,7 +109,7 @@ Inkling/
 | Lint | `./gradlew lintDebug` |
 | 계측 테스트 (기기 또는 에뮬레이터 필요) | `./gradlew connectedDebugAndroidTest` |
 
-현재 테스트는 템플릿의 예제 테스트와 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`, `ShadowTest`), 아이콘 단위 테스트(`IconTest`)가 있습니다.
+현재 테스트는 템플릿의 예제 테스트와 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`, `ShadowTest`), 아이콘 단위 테스트(`IconTest`), 컴포넌트 단위 테스트(`ButtonPairTest`, `ToastTimeTest`)와 계측 테스트(배치, 줄바꿈, 접근성 의미, 토스트, 시트·다이얼로그)가 있습니다.
 
 ## 라이선스
 
