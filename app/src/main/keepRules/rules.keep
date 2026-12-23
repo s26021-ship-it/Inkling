@@ -10,3 +10,9 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# ML Kit은 등록 클래스를 리플렉션으로 생성하는데, 라이브러리에 든 규칙은 클래스만 지켜 R8이 기본 생성자를 지운다.
+# firebase-components 16.1.0 기준이며, 라이브러리 규칙이 생성자까지 지키게 되면 지워도 된다.
+-keepclassmembers class * implements com.google.firebase.components.ComponentRegistrar {
+    void <init>();
+}

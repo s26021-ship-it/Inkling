@@ -6,6 +6,8 @@
 
 개발 초기 단계입니다. Android Studio의 Compose 템플릿에 글꼴(Playfair Display, Noto Serif KR, Noto Sans KR)·텍스트 스타일과 디자인 토큰(색·간격·모서리·그림자), 아이콘·런처 아이콘을 추가한 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 아래의 화면과 기능은 아직 구현되지 않았습니다.
 
+화면과 기능에 쓸 라이브러리는 빌드 설정에만 추가했습니다. 이를 사용하는 코드(데이터베이스, 네트워크, 카메라, 위젯 등)는 아직 없습니다. 다만 라이브러리가 요구하는 권한(인터넷, 네트워크 상태, 절전 해제, 부팅 완료, 포그라운드 서비스)과 앱 시작 시 초기화(WorkManager, ML Kit, OkHttp)는 이미 적용됩니다.
+
 ## 디자인
 
 화면 디자인은 Figma 파일 "Inkling v3"를 기준으로 합니다.
@@ -34,10 +36,18 @@
 
 | 영역 | 사용 기술 |
 |---|---|
-| 언어 | Kotlin 2.2.10 |
-| UI | Jetpack Compose (BOM 2026.02.01), Material 3 |
-| 테스트 | JUnit 4, AndroidX Test, Espresso, Compose UI Test |
-| 빌드 | Gradle 9.6.0 (Kotlin DSL), Android Gradle Plugin 9.5.3, Version Catalog |
+| 언어 | Kotlin 2.5.0 |
+| UI | Jetpack Compose (BOM 2026.12.00), Material 3 |
+| 화면 이동·상태 | Navigation 3, Lifecycle (ViewModel) |
+| 의존성 주입 | Koin |
+| 로컬 저장 | Room, DataStore (Preferences) |
+| 네트워크·직렬화 | OkHttp, kotlinx.serialization |
+| 이미지 | Coil |
+| 카메라·문자 인식 | CameraX, ML Kit 텍스트 인식 (한국어) |
+| 위젯·백그라운드 | Glance, WorkManager |
+| 비동기 | Kotlin Coroutines |
+| 테스트 | JUnit 4, AndroidX Test, Espresso, Compose UI Test, MockWebServer, Koin Test, Coroutines Test, Room Testing |
+| 빌드 | Gradle 9.6.0 (Kotlin DSL), Android Gradle Plugin 9.5.3, KSP, Room Gradle 플러그인, Version Catalog |
 
 라이브러리 버전은 [`gradle/libs.versions.toml`](gradle/libs.versions.toml)에서 관리합니다.
 
@@ -47,7 +57,7 @@
 
 - Android Studio: Android Gradle Plugin 9.5.3을 지원하는 버전
 - JDK: Gradle daemon은 JDK 25 toolchain을 사용합니다([`gradle/gradle-daemon-jvm.properties`](gradle/gradle-daemon-jvm.properties)). 앱의 Java source/target 호환 버전은 11입니다.
-- Android SDK: `compileSdk` 37, `targetSdk` 37, `minSdk` 34 (Android 14 이상 기기 또는 에뮬레이터)
+- Android SDK: `compileSdk` 37.1, `targetSdk` 37, `minSdk` 34 (Android 14 이상 기기 또는 에뮬레이터)
 
 ### 빌드와 실행
 
