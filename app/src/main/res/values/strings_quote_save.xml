@@ -1,0 +1,31 @@
+<resources>
+    <string name="quote_save_title">문장 저장</string>
+    <string name="quote_save_back">뒤로</string>
+    <string name="quote_save_recognized_quote">인식된 문장</string>
+    <string name="quote_save_edit">고치기</string>
+    <string name="quote_save_recognized_guide">자동으로 인식했어요. 눌러서 고칠 수 있어요</string>
+    <string name="quote_save_thought">나의 생각</string>
+    <string name="quote_save_action">저장하기</string>
+    <string name="quote_save_action_count">문장 %1$s개 저장하기</string>
+    <string name="quote_save_picked_quotes">담은 문장</string>
+    <string name="quote_save_picked_guide">자동으로 인식했어요. 문장을 눌러 고쳐주세요</string>
+    <string name="quote_save_apply_all">담은 문장 모두에 적용돼요</string>
+    <string name="quote_save_add_thought">생각 남기기</string>
+    <string name="quote_save_quote_removed">문장을 뺐어요</string>
+    <string name="quote_save_undo">되돌리기</string>
+    <string name="quote_save_quote_label">문장</string>
+    <string name="quote_save_quote_placeholder">문장을 입력해 주세요</string>
+    <string name="quote_save_mode_camera">사진으로 인식</string>
+    <string name="quote_save_mode_direct">직접 입력</string>
+    <string name="quote_save_leave_title">쓰던 내용을 두고\n나갈까요?</string>
+    <string name="quote_save_leave_description">지금 나가면 쓴 내용이 저장되지 않아요.</string>
+    <string name="quote_save_leave_confirm">나가기</string>
+    <string name="quote_save_leave_keep">계속 쓰기</string>
+    <string name="quote_save_book_missing">고른 책을 찾을 수 없어요. 책을 다시 골라주세요</string>
+    <string name="book_picker_title">어떤 책의 문장인가요?</string>
+    <string name="book_picker_search_hint">제목이나 저자</string>
+    <string name="book_picker_add_book">새 책 추가하기</string>
+    <string name="book_picker_empty_title">아직 담은 책이 없어요</string>
+    <string name="book_picker_empty_description">책을 추가하면 이 문장이 바로 담겨요.</string>
+    <string name="book_picker_no_result">검색 결과가 없어요</string>
+</resources>
