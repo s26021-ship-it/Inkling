@@ -1,0 +1,33 @@
+<resources>
+    <string name="capture_title">페이지 촬영</string>
+    <string name="capture_guide">책 페이지가 네모 안에 들어오게 맞춰주세요</string>
+    <string name="capture_pick_photo">사진 고르기</string>
+    <string name="capture_choose_book">책 선택</string>
+    <string name="capture_choose_book_action">책 고르기</string>
+    <string name="capture_manual_input">직접 입력하기</string>
+    <string name="capture_flash">플래시</string>
+    <string name="capture_shutter">사진 찍기</string>
+    <string name="capture_no_permission_title">카메라를 쓸 수 없어요</string>
+    <string name="capture_no_permission_description">기기 설정에서 카메라를 켜면\n책 페이지를 찍을 수 있어요.</string>
+    <string name="capture_open_settings">설정 열기</string>
+    <string name="capture_failed_title">글자를 읽지 못했어요</string>
+    <string name="capture_failed_description">밝은 곳에서 책을 평평하게 펴고 찍으면\n더 잘 읽혀요.</string>
+    <string name="capture_retake">다시 찍기</string>
+    <string name="capture_back">뒤로</string>
+    <string name="capture_underline_title">밑줄 긋기</string>
+    <string name="capture_underline_guide">문장을 누르면 한 문장, 문지르면 원하는 만큼 담겨요</string>
+    <string name="capture_tool_pen">형광펜</string>
+    <string name="capture_tool_eraser">지우개</string>
+    <string name="capture_undo">되돌리기</string>
+    <string name="capture_picked_quotes">담은 문장</string>
+    <string name="capture_empty_title">마음에 남은 문장을 눌러보세요</string>
+    <string name="capture_empty_description">담은 문장이 여기에 모여요</string>
+    <string name="capture_save">선택 문장 저장하기</string>
+    <string name="capture_leave_title">밑줄 긋기를 그만둘까요?</string>
+    <string name="capture_leave_description">칠한 문장은 저장되지 않아요.</string>
+    <string name="capture_leave_dismiss">계속 긋기</string>
+    <string name="capture_leave_confirm">나가기</string>
+    <string name="capture_action_add_sentence">%1$s 담기</string>
+    <string name="capture_action_remove_sentence">%1$s 빼기</string>
+    <string name="capture_picked_state">담은 문장 %1$s개</string>
+</resources>
