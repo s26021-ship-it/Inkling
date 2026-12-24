@@ -9,6 +9,7 @@ data class UnderlineUiState(
     val tool: UnderlineTool = UnderlineTool.PEN,
     val canUndo: Boolean = false,
     val isLeaveDialogVisible: Boolean = false,
+    val isPageMissing: Boolean = false,
 ) {
     /** 담은 순서대로의 문장. */
     val quotes: List<PickedQuote>

@@ -81,6 +81,11 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.mlkit.text.recognition.korean)
     implementation(libs.okhttp)
+    constraints {
+        implementation(libs.guava) {
+            because("CameraX가 가져오는 33.2.1의 CVE-2026-102554")
+        }
+    }
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.koin.test.junit4)

@@ -45,7 +45,8 @@
 - Coil 3.7.0은 compileSdk 37.1 이상을 요구합니다.
 - ML Kit은 사진과 인식 결과를 Google로 보내지 않습니다([약관](https://developers.google.com/ml-kit/terms)). 대신 진단과 사용 분석을 위해 기기 정보, 앱 정보, 설치 단위 식별자, 성능 지표를 보냅니다([공식 고지](https://developers.google.com/ml-kit/android-data-disclosure)). Play 스토어의 데이터 보안 양식에 신고하고 개인정보 처리방침에도 적어야 합니다.
 - 출시 빌드에서 ML Kit 등록 클래스의 기본 생성자가 지워지지 않도록 `rules.keep`에 규칙을 뒀습니다. 글자 인식 기능은 출시 빌드로도 확인해야 합니다.
-- CameraX가 가져오는 Guava 33.2.1에는 알려진 취약점(CVE-2026-102554)이 있습니다. 촬영 기능을 만들 때 33.7.2 이상으로 올리고 CameraX와 함께 확인합니다.
+- CameraX가 가져오는 Guava 33.2.1에는 알려진 취약점(CVE-2026-102554)이 있어 `app/build.gradle.kts`의 의존성 제약으로 33.7.2로 올렸습니다. CameraX를 올리면 제약이 더 필요한지 다시 확인합니다.
+- 촬영과 글자 인식 코드는 `ui/capture/`에 있습니다. 사진은 파일로 남기지 않아 `data/ocr/`는 만들지 않았습니다.
 
 ## 패키지 구조
 

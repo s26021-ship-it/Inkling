@@ -2,75 +2,111 @@ package com.project.inkling.ui.capture
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.project.inkling.R
+import com.project.inkling.ui.component.breakingAtSpaces
 import com.project.inkling.ui.theme.InklingTheme
 
-/** 카메라 화면이 들어올 자리. [lineWidths]가 있으면 기울어진 견본 페이지를 그린다. */
+/** 카메라 화면 자리. [preview] 위에 맞춤 선을 그리고, 읽는 중이면 덮어 알린다. */
 @Composable
-internal fun Viewfinder(lineWidths: List<Int>, modifier: Modifier = Modifier) {
+internal fun Viewfinder(
+    isRecognizing: Boolean,
+    isCameraFailed: Boolean,
+    modifier: Modifier = Modifier,
+    preview: @Composable () -> Unit = {},
+) {
     val colors = InklingTheme.colors
-    val pageColor = colors.surface.bookPage
-    val lineColor = colors.surface.highlight
     val guideColor = colors.text.inverse
-    val pageCorner = InklingTheme.shapes.xs.topStart
-    Canvas(
+    Box(
         modifier = modifier
             .clip(InklingTheme.shapes.lg)
             .background(colors.bg.viewfinder),
     ) {
-        if (lineWidths.isNotEmpty()) {
-            val pageSize = Size(SamplePageWidth.toPx(), SamplePageHeight.toPx())
-            val cornerRadius = CornerRadius(pageCorner.toPx(pageSize, this))
-            drawSamplePage(lineWidths, pageColor, lineColor, cornerRadius)
+        preview()
+        Canvas(Modifier.fillMaxSize()) { drawFocusCorners(guideColor) }
+        when {
+            isRecognizing -> ReadingOverlay()
+            isCameraFailed -> CameraFailedMessage()
         }
-        drawFocusCorners(guideColor)
     }
 }
 
-/** Figma의 뷰파인더보다 작으면 비율을 지켜 줄인다. */
-private fun DrawScope.drawSamplePage(
-    lineWidths: List<Int>,
-    pageColor: Color,
-    lineColor: Color,
-    cornerRadius: CornerRadius,
-) {
-    val pageSize = Size(SamplePageWidth.toPx(), SamplePageHeight.toPx())
-    val scale = minOf(
-        size.width / FigmaViewfinderWidth.toPx(),
-        size.height / FigmaViewfinderHeight.toPx(),
-        1f,
-    )
-    val topLeft = Offset(center.x - pageSize.width / 2, center.y - pageSize.height / 2)
-    withTransform({
-        scale(scale, scale, center)
-        rotate(SAMPLE_PAGE_ROTATION, center)
-    }) {
-        drawRoundRect(pageColor, topLeft, pageSize, cornerRadius)
-        val lineHeight = SampleLineHeight.toPx()
-        lineWidths.forEachIndexed { index, lineWidth ->
-            drawRoundRect(
-                color = lineColor,
-                topLeft = topLeft + Offset(
-                    x = SampleLineStart.toPx(),
-                    y = SampleLineTop.toPx() + index * (lineHeight + SampleLineGap.toPx()),
-                ),
-                size = Size(lineWidth.dp.toPx(), lineHeight),
-                cornerRadius = cornerRadius,
-            )
-        }
+@Composable
+private fun BoxScope.ReadingOverlay() {
+    CenteredMessage(
+        modifier = Modifier.background(InklingTheme.colors.bg.camera.copy(alpha = SCRIM_ALPHA)),
+    ) {
+        CircularProgressIndicator(color = InklingTheme.colors.text.inverse)
+        MessageText(
+            text = stringResource(R.string.capture_reading),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
+}
+
+@Composable
+private fun BoxScope.CameraFailedMessage() {
+    CenteredMessage(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        MessageText(stringResource(R.string.capture_camera_failed))
+        MessageText(stringResource(R.string.capture_camera_failed_description))
+    }
+}
+
+@Composable
+private fun BoxScope.CenteredMessage(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .matchParentSize()
+            .then(modifier)
+            // 낮은 창이나 큰 글자에서는 스크롤해 읽는다.
+            .verticalScroll(rememberScrollState())
+            .padding(InklingTheme.spacing.space24),
+        verticalArrangement = Arrangement.spacedBy(
+            InklingTheme.spacing.space12,
+            Alignment.CenterVertically,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun MessageText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = InklingTheme.colors.text.inverse,
+        style = InklingTheme.typography.bodySm.breakingAtSpaces(),
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** 페이지를 맞출 자리를 알려 주는 네 모서리 선. */
@@ -97,15 +133,7 @@ private fun DrawScope.drawFocusCorners(color: Color) {
     drawPath(path, color, style = Stroke(width = CornerStroke.toPx(), cap = StrokeCap.Round))
 }
 
-private const val SAMPLE_PAGE_ROTATION = 1f
-private val FigmaViewfinderWidth = 350.dp
-private val FigmaViewfinderHeight = 476.dp
-private val SamplePageWidth = 260.dp
-private val SamplePageHeight = 392.dp
-private val SampleLineStart = 16.dp
-private val SampleLineTop = 40.dp
-private val SampleLineHeight = 8.dp
-private val SampleLineGap = 16.dp
+private const val SCRIM_ALPHA = 0.72f
 private val CornerInset = 18.dp
 private val CornerWidth = 32.dp
 private val CornerHeight = 30.dp

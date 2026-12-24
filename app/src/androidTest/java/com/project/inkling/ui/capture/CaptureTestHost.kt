@@ -4,6 +4,8 @@ import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.SavedStateHandle
 import com.project.inkling.data.DeviceCurrentTime
 import com.project.inkling.data.repository.BookRepository
@@ -23,8 +25,10 @@ import kotlinx.coroutines.runBlocking
 /** 앱에 연결되기 전이라 화면이 쓰는 것을 테스트에서 직접 만든다. */
 internal class CaptureTestHost(
     bookTitle: String? = null,
-    val source: CaptureSource = SampleCaptureSource(),
+    val recognizer: PageRecognizer = FakeRecognizer(SamplePage),
 ) {
+    val pageStore = RecognizedPageStore()
+
     private val store = InMemoryRecordStore(
         initialRecordsProvider = object : InitialRecordsProvider {
             override fun createInitialRecords() = InitialRecords()
@@ -43,9 +47,47 @@ internal class CaptureTestHost(
         }
     }
 
-    val captureViewModel by lazy { CaptureViewModel(SavedStateHandle(), source, books, settings) }
+    val captureViewModel by lazy {
+        CaptureViewModel(SavedStateHandle(), recognizer, pageStore, books, settings)
+    }
     val underlineViewModel by lazy {
-        UnderlineViewModel(SavedStateHandle(), source, books, settings)
+        pageStore.put(SamplePage)
+        UnderlineViewModel(SavedStateHandle(), pageStore, books, settings)
+    }
+}
+
+internal class FakeRecognizer(private val page: BookPage?) : PageRecognizer {
+    override suspend fun recognize(image: PageImage): BookPage? = page
+}
+
+private object FakeImage : PageImage {
+    override fun release() = Unit
+}
+
+/** 권한 창, 사진 선택기, 카메라 없이 화면을 띄운다. 뷰파인더에는 견본 페이지를 그린다. */
+internal class FakeCapturePlatform(
+    var permission: CameraPermission = CameraPermission.GRANTED,
+    private val cameraStatus: CameraStatus = CameraStatus.READY,
+) : CapturePlatform {
+    var settingsCount = 0
+        private set
+
+    @Composable
+    override fun rememberCameraAccess() = CameraAccess(permission) { settingsCount++ }
+
+    @Composable
+    override fun rememberPhotoPicker(onResult: (PhotoLoader?) -> Unit): () -> Unit =
+        { onResult(PhotoLoader { FakeImage }) }
+
+    @Composable
+    override fun rememberCamera(): PageCamera = object : PageCamera {
+        override val status = cameraStatus
+        override val hasFlash = true
+
+        @Composable
+        override fun Preview(modifier: Modifier) = SampleViewfinderPage(modifier)
+
+        override suspend fun takePhoto(isFlashOn: Boolean): PageImage = FakeImage
     }
 }
 

@@ -46,6 +46,7 @@ fun CaptureScreen(
     uiState: CaptureUiState,
     actions: CaptureActions,
     modifier: Modifier = Modifier,
+    cameraPreview: @Composable () -> Unit = {},
 ) {
     LightSystemBarIconsEffect()
     Column(
@@ -64,17 +65,17 @@ fun CaptureScreen(
                 )
             },
             trailing = {
-                InklingIconButton(
-                    icon = InklingIcons.Flash,
-                    contentDescription = stringResource(R.string.capture_flash),
+                FlashButton(
+                    isOn = uiState.isFlashOn,
+                    isEnabled = uiState.hasFlash && uiState.isCameraReady && !uiState.isRecognizing,
                     onClick = actions.onFlashClick,
-                    tint = InklingTheme.colors.text.inverse,
                 )
             },
         )
         CaptureBody(
             uiState = uiState,
             actions = actions,
+            cameraPreview = cameraPreview,
             modifier = Modifier
                 .weight(1f)
                 .windowInsetsPadding(
@@ -92,6 +93,7 @@ fun CaptureScreen(
 private fun CaptureBody(
     uiState: CaptureUiState,
     actions: CaptureActions,
+    cameraPreview: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = InklingTheme.spacing
@@ -100,7 +102,9 @@ private fun CaptureBody(
         modifier = modifier,
         filling = {
             Viewfinder(
-                lineWidths = uiState.viewfinderLineWidths,
+                isRecognizing = uiState.isRecognizing,
+                isCameraFailed = uiState.isCameraFailed,
+                preview = cameraPreview,
                 modifier = Modifier.padding(
                     start = spacing.space20,
                     top = spacing.space8,
@@ -128,6 +132,8 @@ private fun CaptureBody(
                 Spacer(Modifier.height(spacing.space16))
                 CaptureControlRow(
                     book = uiState.book,
+                    isShutterEnabled = uiState.isShutterEnabled,
+                    isEnabled = !uiState.isRecognizing,
                     onPickPhotoClick = actions.onPickPhotoClick,
                     onShutterClick = actions.onShutterClick,
                     onChooseBook = actions.onChooseBook,

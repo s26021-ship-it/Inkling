@@ -1,6 +1,5 @@
 package com.project.inkling.ui.capture
 
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,20 +19,23 @@ class MainDispatcherRule : TestWatcher() {
     }
 }
 
-class FakeCaptureSource(private val page: BookPage?) : CaptureSource {
-    override val viewfinderLineWidths: List<Int> = listOf(100)
+class FakePageImage : PageImage {
+    var isReleased = false
+        private set
+
+    override fun release() {
+        isReleased = true
+    }
+}
+
+class FakePageRecognizer(private val result: suspend () -> BookPage?) : PageRecognizer {
+    constructor(page: BookPage?) : this({ page })
 
     var readCount = 0
         private set
 
-    override suspend fun recognizedPage(): BookPage? {
+    override suspend fun recognize(image: PageImage): BookPage? {
         readCount++
-        return page
+        return result()
     }
-}
-
-class LateCaptureSource(private val arrival: Deferred<BookPage?>) : CaptureSource {
-    override val viewfinderLineWidths: List<Int> = emptyList()
-
-    override suspend fun recognizedPage(): BookPage? = arrival.await()
 }

@@ -12,7 +12,9 @@ private val sampleBook = SelectedBook(id = "sample", title = "어린 왕자", au
 
 private val cameraState = CaptureUiState(
     book = sampleBook,
-    viewfinderLineWidths = SampleViewfinderLineWidths,
+    cameraPermission = CameraPermission.GRANTED,
+    cameraStatus = CameraStatus.READY,
+    hasFlash = true,
 )
 
 private fun underlineState(vararg sentenceIndexes: Int): UnderlineUiState {
@@ -25,7 +27,11 @@ private fun underlineState(vararg sentenceIndexes: Int): UnderlineUiState {
 
 @Composable
 private fun CapturePreview(uiState: CaptureUiState) {
-    InklingTheme { CaptureScreen(uiState, CaptureActions()) }
+    InklingTheme {
+        CaptureScreen(uiState, CaptureActions()) {
+            if (uiState.cameraPermission == CameraPermission.GRANTED) SampleViewfinderPage()
+        }
+    }
 }
 
 /** 시트는 별도 창이라 멈춘 Preview에 나오지 않는다. 시트 본문만 따로 그린다. */
@@ -45,6 +51,15 @@ private fun SheetContentPreview(type: CaptureSheetType) {
 @Preview(name = "7-434 촬영", widthDp = 390, heightDp = 844)
 @Composable
 private fun CaptureScreenPreview() = CapturePreview(cameraState)
+
+@Preview(name = "읽는 중", widthDp = 390, heightDp = 844)
+@Composable
+private fun ReadingCapturePreview() = CapturePreview(cameraState.copy(isRecognizing = true))
+
+@Preview(name = "카메라 열기 실패", widthDp = 320, heightDp = 360, fontScale = 2f)
+@Composable
+private fun FailedCameraPreview() =
+    CapturePreview(cameraState.copy(cameraStatus = CameraStatus.FAILED))
 
 @Preview(name = "책 없음, 빈 뷰파인더", widthDp = 390, heightDp = 844)
 @Composable

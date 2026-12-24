@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.project.inkling.ui.theme.InklingTheme
 import java.io.File
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,14 +33,16 @@ class CaptureScreenshotTest {
     }
 
     @Composable
-    private fun Capture(host: CaptureTestHost, isCameraAvailable: Boolean = true) {
+    private fun Capture(
+        host: CaptureTestHost,
+        permission: CameraPermission = CameraPermission.GRANTED,
+    ) {
         CaptureRoute(
             onClose = {},
             onPageRecognized = {},
             onChooseBook = {},
             onManualInput = {},
-            onOpenSettings = {},
-            isCameraAvailable = isCameraAvailable,
+            platform = FakeCapturePlatform(permission),
             viewModel = host.captureViewModel,
         )
     }
@@ -63,7 +66,7 @@ class CaptureScreenshotTest {
     @Test
     fun noPermission() {
         val host = CaptureTestHost()
-        capture("107-3704") { Capture(host, isCameraAvailable = false) }
+        capture("107-3704") { Capture(host, permission = CameraPermission.DENIED) }
     }
 
     @Test
@@ -86,16 +89,20 @@ class CaptureScreenshotTest {
 
     @Test
     fun recognitionFailed() {
-        // 배경은 견본 페이지가 있는 뷰파인더이고 글만 읽지 못한다.
-        val host = CaptureTestHost(
-            source = object : CaptureSource {
-                override val viewfinderLineWidths = SampleViewfinderLineWidths
+        val host = CaptureTestHost(recognizer = FakeRecognizer(null))
+        rule.runOnUiThread { host.captureViewModel.onPhotoPicked { StillImage } }
+        capture("8-1677") { Capture(host) }
+    }
 
-                override suspend fun recognizedPage(): BookPage? = null
+    @Test
+    fun reading() {
+        val host = CaptureTestHost(
+            recognizer = object : PageRecognizer {
+                override suspend fun recognize(image: PageImage): BookPage? = awaitCancellation()
             },
         )
-        host.captureViewModel.onShutterClick()
-        capture("8-1677") { Capture(host) }
+        rule.runOnUiThread { host.captureViewModel.onPhotoPicked { StillImage } }
+        capture("x-reading") { Capture(host) }
     }
 
     @Test
@@ -114,6 +121,10 @@ class CaptureScreenshotTest {
             host.underlineViewModel.onExitRequested(UnderlineExit.BACK)
         }
         capture("x-leave-dialog") { Underline(host) }
+    }
+
+    private object StillImage : PageImage {
+        override fun release() = Unit
     }
 
     private companion object {
