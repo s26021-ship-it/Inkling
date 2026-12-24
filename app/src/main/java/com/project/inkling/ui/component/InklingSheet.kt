@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -247,15 +246,6 @@ private fun SheetHeader(title: String, onCloseClick: () -> Unit, showsHandle: Bo
                 modifier = Modifier.reportHeight(SheetTitleRowHeight),
             )
         }
-    }
-}
-
-/** 48dp 버튼이 44dp인 제목 줄을 늘리지 않도록 배치 높이만 줄이고, 넘친 만큼 위아래로 나눈다. */
-private fun Modifier.reportHeight(height: Dp): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minHeight = 0))
-    val reportedHeight = height.roundToPx()
-    layout(placeable.width, reportedHeight) {
-        placeable.place(0, (reportedHeight - placeable.height) / 2)
     }
 }
 

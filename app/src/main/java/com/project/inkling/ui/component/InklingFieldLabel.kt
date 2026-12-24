@@ -12,12 +12,13 @@ import androidx.compose.ui.semantics.semantics
 import com.project.inkling.R
 import com.project.inkling.ui.theme.InklingTheme
 
-/** 긴 글 입력, 책 선택, 날짜 칸 위에 두는 필드 제목. [InklingTextField]에는 이미 들어 있다. */
+/** 긴 글 입력, 책 선택, 날짜 칸 위에 두는 필드 제목. [InklingTextField]에는 이미 들어 있다. [count]는 담은 개수다. */
 @Composable
 fun InklingFieldLabel(
     text: String,
     modifier: Modifier = Modifier,
     isOptional: Boolean = false,
+    count: Int? = null,
 ) {
     FlowRow(
         modifier = modifier
@@ -31,6 +32,13 @@ fun InklingFieldLabel(
             color = InklingTheme.colors.text.primary,
             style = InklingTheme.typography.labelMd.breakingAtSpaces(),
         )
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                color = InklingTheme.colors.text.accent,
+                style = InklingTheme.typography.labelMd,
+            )
+        }
         if (isOptional) {
             Text(
                 text = stringResource(R.string.field_optional),

@@ -2,6 +2,7 @@ package com.project.inkling.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 // 원시 색(Figma "디자인 토큰"). 화면은 InklingTheme.colors의 용도별 이름만 쓴다.
 internal val Navy900 = Color(0xFF121A2E)
@@ -38,6 +39,7 @@ data class InklingColors(
     val rating: InklingRatingColors = InklingRatingColors(),
     val decoration: InklingDecorationColors = InklingDecorationColors(),
     val card: InklingCardColors = InklingCardColors(),
+    val cover: InklingCoverColors = InklingCoverColors(),
 )
 
 @Immutable
@@ -121,3 +123,41 @@ data class InklingCardColors(
     val red: InklingCardColor = InklingCardColor(CoverRedApprox, White),
     val night: InklingCardColor = InklingCardColor(Navy900, White),
 )
+
+/** 색 표지의 바탕, 글자·선 색, 테두리 여부. */
+@Immutable
+data class InklingCoverColor(
+    val background: Color,
+    val content: Color,
+    val hasBorder: Boolean,
+)
+
+@Immutable
+data class InklingCoverColors(
+    val navy: InklingCoverColor = InklingCoverColor(Navy700, White, hasBorder = false),
+    val ivory: InklingCoverColor = InklingCoverColor(CoverIvoryApprox, Ink, hasBorder = true),
+    val red: InklingCoverColor = InklingCoverColor(CoverRedApprox, White, hasBorder = false),
+    val green: InklingCoverColor = InklingCoverColor(CoverGreenApprox, White, hasBorder = false),
+    val gray: InklingCoverColor = InklingCoverColor(CoverGrayApprox, Ink, hasBorder = true),
+    val tan: InklingCoverColor = InklingCoverColor(CoverTanApprox, Ink, hasBorder = true),
+)
+
+/** 사용자가 고른 임의의 색으로 색 표지를 만든다. 글자가 어두운 색이면 바탕이 밝으므로 테두리를 둔다. */
+fun inklingCoverColorOf(background: Color): InklingCoverColor {
+    val content = readableContentColorOn(background)
+    return InklingCoverColor(
+        background = background,
+        content = content,
+        hasBorder = content == Ink,
+    )
+}
+
+/** 흰색과 기본 글자색 가운데 [background] 위에서 대비가 더 큰 색. */
+fun readableContentColorOn(background: Color): Color =
+    if (contrastRatio(White, background) >= contrastRatio(Ink, background)) White else Ink
+
+private fun contrastRatio(first: Color, second: Color): Float {
+    val lighter = maxOf(first.luminance(), second.luminance())
+    val darker = minOf(first.luminance(), second.luminance())
+    return (lighter + 0.05f) / (darker + 0.05f)
+}

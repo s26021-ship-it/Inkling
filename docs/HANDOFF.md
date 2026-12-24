@@ -7,18 +7,18 @@
 - 지금 상태는 `git log`와 열린 이슈, 마일스톤 [`[UI] 화면 50개 구현`](https://github.com/s26021-ship-it/Inkling/milestone/1)으로 확인합니다.
 - 끝난 것: 프로젝트 초기 설정, 글꼴, 디자인 토큰, 아이콘(#1~#4), 라이브러리와 빌드 설정([#11](https://github.com/s26021-ship-it/Inkling/issues/11), [PR #12](https://github.com/s26021-ship-it/Inkling/pull/12)), 라이브러리 비교와 구조 초안([#10](https://github.com/s26021-ship-it/Inkling/issues/10), [PR #13](https://github.com/s26021-ship-it/Inkling/pull/13))
 - 남은 A0 작업: 도서관 API 동작 확인([#9](https://github.com/s26021-ship-it/Inkling/issues/9)). `docs/API_NOTES.md`가 아직 없어 A0은 끝나지 않았습니다.
-- 앱에는 테마, 글꼴, 아이콘, 기본 컴포넌트가 있습니다. 화면과 기능은 없어 실행하면 기본 문구가 나오고, 컴포넌트는 `ComponentCatalog`의 Preview로만 볼 수 있습니다(시트는 `InklingSheet.kt`).
+- 앱에는 테마, 글꼴, 아이콘, 기본 컴포넌트와 책·문장 컴포넌트, 모델과 Repository(메모리 임시 구현), Koin이 있습니다. 화면은 없어 실행하면 기본 문구가 나오고, 컴포넌트는 Preview로만 볼 수 있습니다. 저장한 기록은 앱을 끄면 사라집니다.
 - 저장소에 AGENTS.md와 CI 설정은 없습니다. 검증은 로컬에서 직접 실행합니다.
 - 저장소가 공개라 Figma 주소는 적지 않았습니다. 사용자에게 받습니다.
 
 ## UI 구현 진행 상태
 
-범위마다 이슈와 PR 하나씩이고, 앞 PR이 `develop`에 병합된 뒤 다음을 시작합니다. 진행 순서는 ① → ② → ④~⑩ → ③(이동 구조와 시작하기) → 애니메이션입니다. 화면별 표와 비교 기준은 [화면 문서](UI_SCREENS.md), 제품 의도는 [브리프](PRODUCT_BRIEF.md)에 있습니다.
+범위마다 이슈와 PR 하나씩입니다. ①과 ②는 차례로 하고, #17 뒤로는 7개 이슈(④~⑩, #19~#25)를 동시에 진행한다. 진행 순서는 ① → ② → ④~⑩ 동시에 → ③(이동 구조와 시작하기, #18) → 애니메이션입니다. ④~⑩은 ②가 `develop`에 병합된 뒤 각자 전용 worktree에서 시작하고, 자기 화면 폴더만 고칩니다. ③은 ④~⑩이 모두 병합된 뒤 시작합니다. 화면별 표와 비교 기준은 [화면 문서](UI_SCREENS.md), 제품 의도는 [브리프](PRODUCT_BRIEF.md)에 있습니다.
 
 | 순서 | 범위 | 이슈 | 상태 |
 |---|---|---|---|
 | ① | 기본 컴포넌트 | [#16](https://github.com/s26021-ship-it/Inkling/issues/16) | 구현과 검토 끝, 병합 여부는 이슈로 확인 |
-| ② | 책과 문장 컴포넌트 | [#17](https://github.com/s26021-ship-it/Inkling/issues/17) | 시작 전 |
+| ② | 책과 문장 컴포넌트 | [#17](https://github.com/s26021-ship-it/Inkling/issues/17) | 구현과 검토 끝, 병합 여부는 이슈로 확인 |
 | ③ | 이동 구조와 시작하기 | [#18](https://github.com/s26021-ship-it/Inkling/issues/18) | 시작 전 |
 | ④ | 책 추가와 직접 등록 | [#19](https://github.com/s26021-ship-it/Inkling/issues/19) | 시작 전 |
 | ⑤ | 책장, 책 상세, 감상 | [#20](https://github.com/s26021-ship-it/Inkling/issues/20) | 시작 전 |
@@ -36,7 +36,7 @@
 - `InklingDarkTopBar`를 쓰는 화면은 상태바 아이콘을 밝은 색으로 바꿉니다.
 - 다이얼로그 제목의 줄바꿈은 Figma대로 문구에 넣습니다.
 
-세션은 단계마다 나눕니다: 1단계 ①, 2단계 ②와 ④~⑩, 3단계 ③, 4단계 애니메이션.
+세션은 이렇게 나눕니다: ①, ②, ④~⑩은 이슈마다 하나씩 동시에, ③, 애니메이션.
 
 UI 작업 규칙(사용자 지시 가운데 아래 원문에 없는 것):
 
@@ -53,17 +53,82 @@ UI 작업 규칙(사용자 지시 가운데 아래 원문에 없는 것):
 
 UI 작업 중 정한 것(사용자, 2026-12-23):
 
-- 책 표지는 이미지가 없을 때의 색 표지로 만듭니다. 도서관 API 표지는 나중에 붙입니다.
+- 표지 이미지가 없는 책(도서관 API로 찾았지만 표지가 없는 책)은 회색 바탕과 그림 아이콘으로 보여 이미지가 없음을 분명히 알립니다. 직접 등록하면서 고른 색은 색 표지로 유지합니다. 아래 원문의 "표지가 없거나 실패하면 고른 색 표지"보다 우선합니다. 도서관 API 표지는 나중에 붙입니다.
+- 문장에 생각을 남긴 때(`thoughtAt`)를 저장합니다. 문장 상세의 "2026년 11월 12일에 남긴 생각"에 씁니다.
+- 날짜에는 올해도 포함해 항상 연도를 붙입니다("2026년 11월 12일", "2026.11.2–2026.11.20"). Figma의 "11월 12일", "11.2–11.20"보다 우선하고, 의도한 차이이므로 화면 비교에서 화면마다 따로 적지 않습니다. 끝난 날만 있는 기간은 "2026.11.20까지"로 씁니다. (사용자 답변, 2026-12-24)
+- 공유 카드의 문장, 생각, 출처는 단어 단위로 줄을 바꿉니다. 다른 곳의 책 문장은 Figma처럼 글자 단위입니다. (사용자 답변, 2026-12-24)
 - 책을 추가하면 그 자리에 머물고 "책장에 있음"과 토스트를 보여 줍니다(Figma 기준).
 - 이용약관과 개인정보 처리방침은 주소 자리만 두고, 누르면 "아직 준비 중이에요"라고 알립니다.
 - 출시 빌드의 촬영 버튼에는 미구현 표시를 따로 하지 않습니다.
 - 화면을 모두 만든 뒤 이동 구조(③)로 연결하고, 마지막에 애니메이션을 넣어 UI 작업을 끝냅니다. 그 전까지 화면은 이동을 콜백으로만 받고, Preview와 계측 테스트 캡처로 확인합니다. 애니메이션 단계 전까지는 Figma에 없는 움직임을 넣지 않습니다.
 
+## 함께 쓰는 것 (②에서 만듦)
+
+④~⑩ 세션은 `ui/component`, `ui/theme`, `ui/format`, `data`, `domain`, `di`, `strings.xml`을 고치지 않고 씁니다. 빠진 것이 있으면 고치지 말고 알립니다. 화면 문구는 `res/values/strings_<기능>.xml`에, ViewModel 등록은 `ui/<기능>/<기능>Module.kt`에 두고 #18에서 `InklingApplication`에 모읍니다.
+
+### 컴포넌트 (`ui/component/`)
+
+값과 콜백만 받고 `domain` 모델은 모릅니다. 모델을 화면 값으로 바꾸는 함수는 `ui/format/`에 있습니다. 모양은 `BookCatalog.kt`, `QuoteCatalog.kt`의 Preview에서 봅니다.
+
+| 쓰임 | 이름 |
+|---|---|
+| 표지 | `BookCover`(네 크기), `BookCoverPreview`(직접 등록과 책 정보의 큰 표지). `color`가 null이면 이미지 없음 표지, 값이 있으면 색 표지 |
+| 책 | `BookCard`(책장 격자), `BookRow`(추가·책장에 있음·선택·이동), `BookSelectField`, `BookInfoSection`, `ReadingSummary`(`bookInfo` 자리에 책 정보를 넣음), `StatusRow`, `RecordTile` |
+| 별점 | `RatingStars`(표시), `RatingInput`(입력). 값은 0~10이고 9가 4.5점, 0이 별점 없음 |
+| 문장 | `UnderlinedQuote`, `QuoteRow`, `RecentQuoteRow`, `PickedQuoteRow`, `NumberBadge`, `ShareCard` |
+| 문장 저장과 상세 | `QuoteWithBookCard`(아래쪽 `bookBand` 자리에 `BookBand`), `BookBand`(책이 없으면 `title`에 null), `DarkBookBand`(문장 상세), `PageField`, `ThoughtMemo` |
+| 색 고르기 | `ColorPalette`(12칸, "직접"은 `onCustomClick`), `ColorPickerSheet` |
+| 그 밖 | `InklingTintButton`(옅은 작은 버튼), `InklingDateRangeField`(읽은 기간), `InklingFieldLabel`의 `count`, 아이콘 없는 `InklingToggleMenuRow`, `rememberToastDuration` |
+
+- 표지와 공유 카드는 기기 글꼴 배율을 따르지 않습니다. 옆에 있는 제목과 저자는 따릅니다.
+- `DarkBookBand`의 표지는 띠 위로 16dp 올라옵니다. 바깥 카드에서 위쪽 문장 영역까지 함께 자릅니다.
+- 문장 행과 독서 요약은 날짜가 길면 줄이 바뀌어 높이가 달라집니다. 화면에서 높이를 고정하지 않습니다.
+- `QuoteWithBookCard`와 `ThoughtMemo`는 내용만큼 늘어납니다. 화면이 스크롤을 맡고 높이를 제한하지 않습니다.
+- `DarkBookBand`의 `detail`은 한 문자열이라, 좁은 폭에서 줄 끝에 "·"가 남을 수 있습니다.
+- `RecordTile` 두 개를 나란히 놓을 때는 화면에서 높이를 맞춥니다.
+
+### 화면 값으로 바꾸는 함수 (`ui/format/`)
+
+| 파일 | 함수 |
+|---|---|
+| `BookFormat.kt` | `ReadingStatus.labelRes`, `CoverColor?.toInklingCoverColor()`, `Color.toCoverColor()`, `bookRatingToStars`·`starsToBookRating`(별점 없음 null과 0), `publicationText`("민음사, 2000") |
+| `DateFormat.kt` | `Instant.toLocalDate(zone)`, `dateText`("2026년 11월 12일"), `fullDateText`("2026.11.02"), `yearMonthText`("2026년 12월") |
+| `QuoteFormat.kt` | `pageText`("98쪽"), `quoteSourceText`("헤르만 헤세, 『데미안』"), `shareSourceText`(쪽수까지) |
+| `ReadingPeriodFormat.kt` | `readingPeriodText`("2026.11.2–2026.11.20", "2026.11.2부터", "2026.11.20까지", "없음"). 일수는 `domain`의 `readingDays` |
+
+- `toLocalDate`에는 `CurrentTime.zone()`을 쓸 때마다 불러 넘깁니다. 값을 보관하지 않습니다.
+- 위젯에서는 Composable 대신 `Resources`를 받는 `quoteSourceText`, `pageText`를 씁니다.
+- 별점 숫자 "4.5"는 `ui/component`의 `ratingText`로 만듭니다.
+- 저자가 없으면 컴포넌트에 빈 문자열을 그대로 넘깁니다. 컴포넌트가 "저자 정보 없음"을 보이거나 저자 줄을 숨깁니다. "헤르만 헤세, 98쪽"처럼 화면에서 직접 잇는 글은 빈 값을 빼고 잇습니다.
+
+### Repository
+
+생성자로 인터페이스를 받습니다. 목록과 상세는 `observe…`(Flow), 바꾸기는 `suspend` 함수이고 실패는 예외가 아니라 결과 타입으로 옵니다.
+
+| 이름 | 하는 일 |
+|---|---|
+| `BookRepository` | 책 목록(검색어, 상태, 정렬), 상세, 권수, 올해 읽은 책, 추가·고치기·삭제, 상태 바꾸기와 되돌리기, 감상 저장, "책장에 있음" 확인(`observeShelfMatches`), 같은 책 찾기(`findSameBooks`) |
+| `QuoteRepository` | 문장 목록(검색어, 정렬), 책의 문장, 최근 문장, 개수, 오늘의 문장, 다른 문장, 여러 문장 저장, 고치기, 삭제와 되돌리기 |
+| `SettingsRepository` | 시작 화면 봄, 알림 켬과 시간, 알림 안내 봄, 마지막에 고른 책. 알림을 실제로 예약하지는 않음 |
+| `RecordsRepository` | 모든 기록 지우기. 시작 화면 봄과 알림 설정은 남김 |
+| `BookSearchRepository` | 책 검색. debug는 견본, 출시 빌드는 항상 `Unavailable` |
+
+지킬 것:
+
+- **id**: 직접 등록하는 책과 문장은 화면에 들어올 때 정하고, 검색 결과는 책마다 하나씩 정합니다. 같은 id를 다시 저장하면 추가되지 않습니다.
+- **문장 삭제**: `rememberToastDuration`의 값을 `deleteQuote`의 `undoWindow`로 넘기고, 돌려받은 `deletionId`를 토스트를 띄우는 화면이 들고 있습니다. 토스트가 되돌리기 없이 닫힐 때와 그 화면 ViewModel의 `onCleared`에서 `confirmDelete(quoteId, deletionId)`를 부릅니다. `onDispose`에서 부르면 화면을 돌릴 때도 지워집니다. 삭제한 뒤 바로 닫히는 문장 상세는 부르지 않고, 문장 id와 `deletionId`를 콜백으로 앞 화면에 넘깁니다. 상세가 부르면 앞 화면의 되돌리기가 실패합니다.
+- **독서 상태**: `changeReadingStatus`가 돌려준 이전 기록을 `restoreReadingRecord`에 넘기면 되돌아갑니다. 이미 고른 상태를 다시 누르면 부르지 않습니다.
+- **표지 색**: `updateBookInfo`에는 사용자가 색을 바꿨을 때만 `coverColor`를 넘깁니다. 기본 색을 넣으면 받아 온 표지가 지워집니다.
+- **오늘의 문장**: 날짜는 구독할 때 계산하므로 화면으로 돌아올 때 다시 구독합니다(`WhileSubscribed`).
+- **책 선택 시트**(8-1757, 60-2549)는 ⑦이 만듭니다. ⑥과 ⑧은 "책 고르기" 콜백과 고른 책 id만 받습니다. ⑥에서 ⑦로 넘기는 담은 문장은 콜백 인자입니다.
+- **저장 완료 상태**(8-1544, 96-3144)는 책 상세의 상태라 ⑤가 만들고, ⑦은 저장까지 맡습니다.
+- `Book`, `Quote`를 통째로 로그에 남기지 않습니다. 문장, 생각, 감상이 들어 있습니다.
+
 ## 다음에 할 일
 
 1. 위 표의 순서대로 UI를 만듭니다. 그 뒤에는 사용자가 지시한 단계만 합니다. 이슈 → `develop`에서 브랜치 → PR 순서이고, 범위별로 나눕니다. A2는 화면 목록에 없으며, 내용은 사용자의 단계 지시를 따릅니다.
 2. #9는 마지막에 합니다. 도서관이 인증키를 승인하고 사용자가 `local.properties`에 `NL_API_KEY`를 넣은 뒤 시작합니다.
-   - 신청은 접수됐고 2026-12-23에 확인했을 때 "승인대기"였습니다. [확인 페이지](https://www.nl.go.kr/NL/contents/N31101020000.do)(로그인 필요)
+   - 발급됨, 키 넣음(2026-12-24), 실제 호출은 아직 확인 안 함. [확인 페이지](https://www.nl.go.kr/NL/contents/N31101020000.do)(로그인 필요)
    - 키가 있는지는 `grep -c '^NL_API_KEY=.' local.properties`로만 확인합니다. 값은 출력하지 않습니다.
    - 브랜치는 `chore/#9-library-api-check`이고 새 승인 문장이 필요합니다.
 
@@ -81,7 +146,6 @@ UI 작업 중 정한 것(사용자, 2026-12-23):
 | 때 | 할 일 |
 |---|---|
 | DB를 처음 만들 때 | 백업 규칙(`data_extraction_rules.xml`)이 아직 템플릿 상태. 클라우드 백업과 기기 간 이동에 각각 포함할 파일만 적고 복원 확인. 삭제 취소, 책 수정 뒤 문장 유지 테스트. `app/schemas`의 스키마 JSON을 저장소에 넣고 계측 테스트에서 읽히는지 확인. #9 전이라 Book 칸은 바뀔 수 있음 |
-| 첫 Koin 모듈 | `verify()` 실행. 테스트의 `kotlin-reflect`가 2.3.20이라 실패하면 테스트용만 2.5.0에 맞춤 |
 | 첫 화면 이동 | 출시 빌드에서 Navigation 3의 뒤로 가기 목록이 복원되는지 확인 |
 | 통신과 검색(A3) | MockWebServer가 단위 테스트에서 동작하는지 먼저 확인. 요청 주소를 남기는 로그 도구(`logging-interceptor` 등)는 키가 노출되므로 그대로 쓰지 않음. 약관의 출처 표기("국립중앙도서관 OpenAPI")에 맞춰 문구 확인. #9 전에는 공식 문서로 만든 견본으로만 검증했다고 보고 |
 | 촬영과 글자 인식(A5) | CAMERA 권한을 직접 선언하고 쓰는 순간에 요청. Guava를 33.7.2 이상으로 올림(CVE-2026-102554). 출시 빌드로 한국어 인식 확인 |
@@ -91,7 +155,7 @@ UI 작업 중 정한 것(사용자, 2026-12-23):
 ## 아직 하지 않은 확인
 
 - 추가한 라이브러리의 실제 동작, API 35 이상 기기에서 실행, 화면 읽기(TalkBack) 낭독
-- Figma 토큰은 2026-12-23에 코드와 비교해 색, 텍스트 스타일, 그림자가 모두 같았습니다. Figma에 있는 표지 색 묶음(`cover/*`)은 아직 공개 토큰에 없어 ②에서 추가합니다.
+- Figma 토큰은 2026-12-23에 코드와 비교해 색, 텍스트 스타일, 그림자가 모두 같았습니다. 표지 색 묶음(`cover/*`)은 ②에서 추가했습니다.
 - 도서관에 문의할 것: 앱에 키를 넣어 배포해도 되는지, 제목·저자 결과를 합쳐 정렬하고 "책장에 있음"을 표시해도 되는지(약관 제4조), 표지, 검색 결과, 책 소개를 기기에 저장해도 되는지, 하루 호출 한도, `page_size` 최대값. A3 설계가 달라질 수 있어 A3 전에 문의합니다. 담당은 디지털정보기획과(02-590-0548)입니다.
 
 ## API 문서에서 확인한 것 (#9에서 쓸 내용)

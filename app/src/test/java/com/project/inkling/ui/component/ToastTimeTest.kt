@@ -1,5 +1,7 @@
 package com.project.inkling.ui.component
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -19,5 +21,11 @@ class ToastTimeTest {
     @Test
     fun deadline_doesNotOverflowWhenTimeoutIsUnlimited() {
         assertEquals(Long.MAX_VALUE, toastDeadlineMillis(1_000, timeoutMillis = Long.MAX_VALUE))
+    }
+
+    @Test
+    fun duration_isInfiniteWhenTimeoutIsUnlimited() {
+        assertEquals(5.seconds, toastDuration(timeoutMillis = 5_000))
+        assertEquals(Duration.INFINITE, toastDuration(timeoutMillis = Long.MAX_VALUE))
     }
 }

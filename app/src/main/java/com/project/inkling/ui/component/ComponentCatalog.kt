@@ -147,6 +147,13 @@ private fun FieldCatalog() {
         InklingDateField("시작한 날", "2026.11.02", onClick = {}, Modifier.weight(1f))
         InklingDateField("다 읽은 날", "2026.11.20", onClick = {}, Modifier.weight(1f))
     }
+    InklingDateRangeField(
+        startDate = "2026.11.02",
+        endDate = "2026.11.20",
+        onStartDateClick = {},
+        onEndDateClick = {},
+    )
+    InklingFieldLabel(text = "담은 문장", count = 2)
 }
 
 @Composable
@@ -163,6 +170,12 @@ private fun GuideCatalog() {
     InklingToggleMenuRow(
         icon = InklingIcons.Bell,
         label = "오늘의 문장 알림",
+        checked = true,
+        onCheckedChange = {},
+    )
+    InklingToggleMenuRow(
+        icon = null,
+        label = "쪽수 넣기",
         checked = true,
         onCheckedChange = {},
     )
@@ -237,6 +250,7 @@ private fun DisabledButtonsPreview() {
                 InklingSecondaryButton("저장하기", onClick = {}, size = size, enabled = false)
             }
             InklingDangerButton("삭제하기", onClick = {}, enabled = false)
+            InklingTintButton("추가", onClick = {}, enabled = false)
         }
     }
 }
@@ -299,6 +313,7 @@ private fun ButtonStates() {
             InklingSecondaryButton("저장하기", onClick = {}, size = size)
         }
         InklingDangerButton("삭제하기", onClick = {})
+        InklingTintButton("추가", onClick = {})
     }
     // 흰색 버튼은 네이비 배경 위에서만 쓴다.
     Box(
@@ -340,12 +355,13 @@ private fun StateRow(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun PreviewInteraction(interaction: Interaction, content: @Composable () -> Unit) {
+internal fun PreviewInteraction(interaction: Interaction, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPreviewInteraction provides interaction, content = content)
 }
 
+/** 컴포넌트 목록 Preview들이 함께 쓰는 흰 바탕. */
 @Composable
-private fun PreviewPage(content: @Composable () -> Unit) {
+internal fun PreviewPage(content: @Composable () -> Unit) {
     InklingTheme {
         Surface(color = InklingTheme.colors.bg.page) {
             Column(

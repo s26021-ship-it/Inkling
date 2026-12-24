@@ -1,0 +1,244 @@
+package com.project.inkling.data.repository
+
+import com.project.inkling.domain.BookQuoteSort
+import com.project.inkling.domain.CurrentTime
+import com.project.inkling.domain.DailyPick
+import com.project.inkling.domain.DailyQuoteState
+import com.project.inkling.domain.NewQuote
+import com.project.inkling.domain.Quote
+import com.project.inkling.domain.QuoteSort
+import com.project.inkling.domain.QuoteWithBook
+import com.project.inkling.domain.nextQuoteAfter
+import com.project.inkling.domain.pickDailyQuote
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
+
+class InMemoryQuoteRepository(
+    private val recordStore: InMemoryRecordStore,
+    private val currentTime: CurrentTime,
+) : QuoteRepository {
+    override fun observeQuotes(query: String, sort: QuoteSort): Flow<List<QuoteWithBook>> {
+        return recordStore.observe { recordState ->
+            val quoteOrder = when (sort) {
+                QuoteSort.LATEST -> LATEST_QUOTES
+                QuoteSort.BOOK -> quotesByBook(recordState.books)
+            }
+            recordState.visibleQuotes
+                .sortedWith(quoteOrder)
+                .map { storedQuote -> recordState.withBook(storedQuote.quote) }
+                .filter { (quote, book) ->
+                    matchesQuery(query, quote.text, quote.thought, book.title, book.author)
+                }
+        }
+    }
+
+    override fun observeBookQuotes(bookId: String, sort: BookQuoteSort): Flow<List<Quote>> {
+        return recordStore.observe { recordState ->
+            recordState.visibleQuotes
+                .filter { storedQuote -> storedQuote.quote.bookId == bookId }
+                .sortedWith(sort.toComparator())
+                .map(StoredQuote::quote)
+        }
+    }
+
+    override fun observeRecentQuotes(limit: Int): Flow<List<QuoteWithBook>> {
+        return recordStore.observe { recordState ->
+            recordState.visibleQuotes
+                .sortedWith(LATEST_QUOTES)
+                .take(limit)
+                .map { storedQuote -> recordState.withBook(storedQuote.quote) }
+        }
+    }
+
+    override fun observeQuote(quoteId: String): Flow<QuoteWithBook?> {
+        return recordStore.observe { recordState ->
+            recordState.visibleQuote(quoteId)
+                ?.let { storedQuote -> recordState.withBook(storedQuote.quote) }
+        }
+    }
+
+    override fun observeQuoteCount(): Flow<Int> {
+        return recordStore.observe { recordState -> recordState.visibleQuotes.size }
+    }
+
+    override fun observeQuoteCount(month: YearMonth): Flow<Int> {
+        return recordStore.observe { recordState ->
+            val zone = currentTime.zone()
+            recordState.visibleQuotes.count { storedQuote ->
+                YearMonth.from(storedQuote.quote.createdAt.atZone(zone)) == month
+            }
+        }
+    }
+
+    override fun observeDailyQuote(): Flow<DailyQuoteState> {
+        return recordStore.observe {
+            val zone = currentTime.zone()
+            val today = currentTime.today()
+            // 동시에 구독해도 같은 문장이 되도록 고르기와 기록을 한 번에 한다.
+            recordStore.update { recordState ->
+                val pickedState = recordState.withDailyPick(today, zone)
+                pickedState returning pickedState.dailyQuoteState(today)
+            }
+        }
+    }
+
+    override suspend fun nextQuote(currentQuoteId: String): QuoteWithBook? {
+        val recordState = recordStore.currentState
+        val visibleQuotes = recordState.visibleQuotes.map(StoredQuote::quote)
+        // 보고 있던 문장이 삭제 대기 중이어도 그 자리에서 이어 간다.
+        val currentQuote = recordState.quotes[currentQuoteId]?.quote
+        val nextQuote = if (currentQuote == null) {
+            visibleQuotes.minWithOrNull(compareBy(Quote::createdAt, Quote::id))
+        } else {
+            nextQuoteAfter(currentQuote, visibleQuotes)
+        }
+        return nextQuote?.let { quote -> recordState.withBook(quote) }
+    }
+
+    override suspend fun addQuotes(bookId: String, newQuotes: List<NewQuote>): AddQuotesResult {
+        val savedAt = currentTime.now()
+        return recordStore.update { recordState ->
+            if (bookId !in recordState.books) {
+                recordState returning AddQuotesResult.BookNotFound
+            } else {
+                val addedQuotes = newQuotes
+                    .distinctBy(NewQuote::id)
+                    .filterNot { newQuote -> newQuote.id in recordState.quotes }
+                    .mapIndexed { index, newQuote ->
+                        StoredQuote(
+                            quote = newQuote.toQuote(bookId, savedAt),
+                            savedOrder = recordState.nextSavedOrder + index,
+                        )
+                    }
+                recordState.copy(
+                    quotes = recordState.quotes +
+                        addedQuotes.associateBy { storedQuote -> storedQuote.quote.id },
+                    nextSavedOrder = recordState.nextSavedOrder + addedQuotes.size,
+                ) returning AddQuotesResult.Added(addedQuotes.size)
+            }
+        }
+    }
+
+    override suspend fun updateQuote(
+        quoteId: String,
+        bookId: String,
+        text: String,
+        page: Int?,
+        thought: String?,
+    ): UpdateQuoteResult {
+        val updatedAt = currentTime.now()
+        return recordStore.update { recordState ->
+            val storedQuote = recordState.visibleQuote(quoteId)
+            if (storedQuote == null) {
+                recordState returning UpdateQuoteResult.NotFound
+            } else if (bookId !in recordState.books) {
+                recordState returning UpdateQuoteResult.BookNotFound
+            } else {
+                val updatedQuote = storedQuote.quote
+                    .copy(bookId = bookId, text = text, page = page, updatedAt = updatedAt)
+                    .withThought(thought, updatedAt)
+                recordState.saveQuote(storedQuote.copy(quote = updatedQuote)) returning
+                    UpdateQuoteResult.Updated
+            }
+        }
+    }
+
+    override suspend fun updateThought(quoteId: String, thought: String?): UpdateResult {
+        val updatedAt = currentTime.now()
+        return recordStore.update { recordState ->
+            val storedQuote = recordState.visibleQuote(quoteId)
+            if (storedQuote == null) {
+                recordState returning UpdateResult.NotFound
+            } else {
+                val updatedQuote = storedQuote.quote
+                    .copy(updatedAt = updatedAt)
+                    .withThought(thought, updatedAt)
+                recordState.saveQuote(storedQuote.copy(quote = updatedQuote)) returning
+                    UpdateResult.Updated
+            }
+        }
+    }
+
+    override suspend fun deleteQuote(quoteId: String, undoWindow: Duration): DeleteQuoteResult {
+        val deletionToken = recordStore.createDeletionToken()
+        val deleteResult = recordStore.update { recordState ->
+            val storedQuote = recordState.visibleQuote(quoteId)
+            if (storedQuote == null) {
+                recordState returning DeleteQuoteResult.NotFound
+            } else {
+                recordState.saveQuote(storedQuote.copy(deletionToken = deletionToken)) returning
+                    DeleteQuoteResult.Deleted(deletionToken)
+            }
+        }
+        if (deleteResult is DeleteQuoteResult.Deleted && undoWindow.isFinite()) {
+            recordStore.schedulePurge(quoteId, deletionToken, undoWindow + PURGE_MARGIN)
+        }
+        return deleteResult
+    }
+
+    override fun confirmDelete(quoteId: String, deletionId: Long) {
+        recordStore.purgeQuote(quoteId, deletionToken = deletionId)
+        recordStore.cancelPurges(listOf(deletionId))
+    }
+
+    override suspend fun restoreQuote(quoteId: String): Boolean {
+        val deletionToken = recordStore.update { recordState ->
+            val storedQuote = recordState.quotes[quoteId]
+            val pendingToken = storedQuote?.deletionToken
+            if (pendingToken == null) {
+                recordState returning null
+            } else {
+                recordState.saveQuote(storedQuote.copy(deletionToken = null)) returning pendingToken
+            }
+        }
+        recordStore.cancelPurges(listOfNotNull(deletionToken))
+        return deletionToken != null
+    }
+
+    private companion object {
+        // 토스트가 사라지는 순간에 누른 되돌리기도 받아 주는 여유다.
+        val PURGE_MARGIN: Duration = 2.seconds
+    }
+}
+
+private fun NewQuote.toQuote(bookId: String, savedAt: Instant): Quote {
+    return Quote(
+        id = id,
+        bookId = bookId,
+        text = text,
+        page = page,
+        createdAt = savedAt,
+        updatedAt = savedAt,
+    ).withThought(thought, savedAt)
+}
+
+private fun Quote.withThought(newThought: String?, changedAt: Instant): Quote {
+    val savedThought = newThought.blankToNull()
+    if (savedThought == thought) return this
+    return copy(
+        thought = savedThought,
+        thoughtAt = changedAt.takeIf { savedThought != null },
+    )
+}
+
+private fun RecordState.withDailyPick(today: LocalDate, zone: ZoneId): RecordState {
+    if (today in dailyPicks) return this
+    val pickedQuote = pickDailyQuote(
+        quotes = visibleQuotes.map(StoredQuote::quote),
+        pastPicks = dailyPicks.map { (date, quoteId) -> DailyPick(date, quoteId) },
+        today = today,
+        zone = zone,
+    ) ?: return this
+    return copy(dailyPicks = dailyPicks + (today to pickedQuote.id))
+}
+
+private fun RecordState.dailyQuoteState(today: LocalDate): DailyQuoteState {
+    val pickedQuoteId = dailyPicks[today] ?: return DailyQuoteState.None
+    val pickedQuote = visibleQuote(pickedQuoteId) ?: return DailyQuoteState.Hidden
+    return DailyQuoteState.Shown(today, withBook(pickedQuote.quote))
+}

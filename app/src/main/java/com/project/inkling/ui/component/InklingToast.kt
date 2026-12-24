@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
 import com.project.inkling.ui.theme.InklingTheme
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /** [id]가 다르면 같은 문구라도 새 토스트로 보고 시간을 처음부터 센다. */
@@ -168,21 +170,35 @@ private fun InklingToast(
     }
 }
 
+/**
+ * 토스트가 떠 있는 시간. 되돌리기를 기다리는 화면이 토스트와 같은 시간을 쓰게 한다.
+ *
+ * 접근성 설정이 "제한 없음"이면 [Duration.INFINITE]다.
+ */
+@Composable
+fun rememberToastDuration(hasAction: Boolean): Duration =
+    toastDuration(rememberToastTimeoutMillis(hasAction))
+
+@Composable
+private fun rememberToastTimeoutMillis(hasAction: Boolean): Long {
+    val accessibilityManager = LocalAccessibilityManager.current
+    return remember(accessibilityManager, hasAction) {
+        accessibilityManager?.calculateRecommendedTimeoutMillis(
+            originalTimeoutMillis = TOAST_TIMEOUT_MILLIS,
+            containsIcons = false,
+            containsText = true,
+            containsControls = hasAction,
+        ) ?: TOAST_TIMEOUT_MILLIS
+    }
+}
+
 @Composable
 private fun ToastTimeoutEffect(
     toast: InklingToastMessage,
     onDismiss: (InklingToastMessage) -> Unit,
 ) {
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val accessibilityManager = LocalAccessibilityManager.current
-    val timeoutMillis = remember(accessibilityManager) {
-        accessibilityManager?.calculateRecommendedTimeoutMillis(
-            originalTimeoutMillis = TOAST_TIMEOUT_MILLIS,
-            containsIcons = false,
-            containsText = true,
-            containsControls = toast.actionLabel != null,
-        ) ?: TOAST_TIMEOUT_MILLIS
-    }
+    val timeoutMillis = rememberToastTimeoutMillis(hasAction = toast.actionLabel != null)
     // 화면이 회전해 다시 만들어져도 처음 정한 시각에 사라지도록 끝나는 시각을 저장한다.
     val deadlineMillis = rememberSaveable {
         toastDeadlineMillis(SystemClock.elapsedRealtime(), timeoutMillis)
@@ -196,6 +212,9 @@ private fun ToastTimeoutEffect(
 /** 접근성 설정이 "제한 없음"이면 권장 시간이 [Long.MAX_VALUE]라서 더할 때 넘치지 않게 한다. */
 internal fun toastDeadlineMillis(nowMillis: Long, timeoutMillis: Long): Long =
     if (timeoutMillis > Long.MAX_VALUE - nowMillis) Long.MAX_VALUE else nowMillis + timeoutMillis
+
+internal fun toastDuration(timeoutMillis: Long): Duration =
+    if (timeoutMillis == Long.MAX_VALUE) Duration.INFINITE else timeoutMillis.milliseconds
 
 internal fun remainingToastMillis(deadlineMillis: Long, nowMillis: Long): Long =
     (deadlineMillis - nowMillis).coerceAtLeast(0L)

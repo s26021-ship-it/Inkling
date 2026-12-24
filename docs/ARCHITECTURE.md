@@ -72,7 +72,9 @@ com.project.inkling
 
 - `domain`에는 Android에 의존하지 않는 규칙만 둡니다. Repository가 DB 엔티티를 `domain` 모델로 바꿉니다. 한 줄 전달용 클래스는 만들지 않습니다.
 - 현재 시각, 날짜, 네트워크, 글자 인식은 인터페이스로 받아 테스트에서 바꿉니다.
-- 폴더는 해당 기능을 구현할 때 만듭니다.
+- 폴더는 해당 기능을 구현할 때 만듭니다. 지금은 `data/repository/`, `domain/`, `di/`, `ui/theme/`, `ui/component/`, `ui/format/`이 있습니다.
+- DB를 만들기 전까지 Repository는 메모리 구현(`InMemory…`)을 씁니다. 앱을 끄면 기록이 사라집니다. 견본 데이터와 견본 검색은 `src/debug`에만 있고, 출시 빌드는 빈 상태로 시작하며 책 검색은 "쓸 수 없음"을 돌려줍니다.
+- ViewModel은 화면 폴더의 `ui/<기능>/<기능>Module.kt`에 등록하고, `InklingApplication`에서 모읍니다.
 
 ## DB 구조
 
@@ -94,8 +96,8 @@ com.project.inkling
 | publisher, isbn13, description | TEXT, 비어 있을 수 있음 | API 값이 없을 수 있다 |
 | publishYear, pageCount | INTEGER, 비어 있을 수 있음 | API 값의 형식이 다르면 비운다. publishYear는 출판예정일의 연도를 쓰는 안이며 #9에서 확인한다 |
 | source | TEXT | LIBRARY, MANUAL |
-| coverUrl, coverFile | TEXT, 비어 있을 수 있음 | coverFile은 파일 이름만 저장한다. 복원 뒤 파일이 없으면 coverUrl로 다시 받고, 그것도 없으면 coverColor를 쓴다 |
-| coverColor | TEXT | 표지가 없을 때 쓸 색 |
+| coverUrl, coverFile | TEXT, 비어 있을 수 있음 | coverFile은 파일 이름만 저장한다. 복원 뒤 파일이 없으면 coverUrl로 다시 받고, 그것도 없으면 이미지 없음 표지(회색 바탕과 그림 아이콘)를 보여 준다. coverColor가 있으면 둘 다 비운다 |
+| coverColor | TEXT, 비어 있을 수 있음 | 사용자가 고른 표지 색(`#RRGGBB`). 직접 등록하거나 "색 표지로 바꾸기"를 골랐을 때만 있다 |
 | status | TEXT | WANT, READING, FINISHED, STOPPED |
 | rating | INTEGER, 비어 있을 수 있음 | 0.5 단위를 1~10으로 저장 |
 | startDate, endDate | TEXT, 비어 있을 수 있음 | `YYYY-MM-DD`, 시간대 없음 |
@@ -112,8 +114,11 @@ com.project.inkling
 | text | TEXT | |
 | page | INTEGER, 비어 있을 수 있음 | |
 | thought | TEXT, 비어 있을 수 있음 | |
+| thoughtAt | INTEGER, 비어 있을 수 있음 | 생각을 남긴 때, UTC 밀리초. 생각 글이 바뀔 때만 고치고, 생각을 비우면 함께 비운다 |
 | createdAt, updatedAt | INTEGER | UTC 밀리초 |
 | deletedAt | INTEGER, 비어 있을 수 있음 | 값이 있으면 모든 목록과 통계에서 뺀다 |
+
+여러 문장을 한 번에 저장하면 createdAt이 같습니다. 고른 순서대로 보여 주려면 저장 순서를 함께 남겨야 하며, 메모리 구현은 늘어나는 번호를 씁니다. DB를 만들 때 칸을 정합니다.
 
 ### DailyPick
 
@@ -145,7 +150,7 @@ com.project.inkling
 - 책을 먼저 저장하고 표지는 뒤에 받습니다. 표지를 못 받아도 책 저장은 성공입니다.
 - 여러 문장 저장과 백업 가져오기도 각각 한 트랜잭션으로 처리해 일부만 저장되지 않게 합니다.
 - 책 삭제는 `inkling.db`의 한 트랜잭션으로 책, 문장, DailyPick을 함께 지웁니다. 표지 파일, 그 책의 감상 Draft, "마지막에 고른 책"은 그 뒤에 정리하고, 실패해 남은 것은 다음 실행 때 지웁니다. 문장 저장과 직접 입력의 Draft에서 그 책을 골라 뒀다면 책 선택만 비우고 쓰던 내용은 남깁니다.
-- 문장 삭제는 `deletedAt`을 기록하고 5초 뒤에 완전히 지웁니다. 5초 안에 취소하면 `deletedAt`을 비웁니다. 기기 접근성 설정으로 토스트가 더 오래 보이면 지우는 시점도 그만큼 늦춥니다. 화면을 벗어나도 계속되도록 앱 범위에서 처리하고, 앱이 꺼져 남은 것은 다음 실행 때 지웁니다. 지울 때 `deletedAt`이 아직 있는지 다시 확인합니다.
+- 문장 삭제는 `deletedAt`을 기록하고 5초 뒤에 완전히 지웁니다. 5초 안에 취소하면 `deletedAt`을 비웁니다. 기기 접근성 설정으로 토스트가 더 오래 보이면 지우는 시점도 그만큼 늦춥니다. 토스트가 떠 있는 동안 지워지지 않도록 2초를 더 기다립니다. 표시 시간이 "제한 없음"이면 토스트를 띄운 화면이, 토스트가 되돌리기 없이 닫히거나 그 화면의 ViewModel이 끝날 때 지웁니다. 화면을 벗어나도 계속되도록 앱 범위에서 처리하고, 앱이 꺼져 남은 것은 다음 실행 때 지웁니다. 지울 때 `deletedAt`이 아직 있는지 다시 확인합니다.
 
 ### 동작 규칙
 

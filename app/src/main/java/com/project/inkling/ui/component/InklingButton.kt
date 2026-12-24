@@ -140,6 +140,29 @@ fun InklingDangerButton(
     )
 }
 
+/** 목록의 행 끝에 두는 옅은 색 버튼. Figma에 작은 크기만 있어 크기를 고를 수 없다. */
+@Composable
+fun InklingTintButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = InklingTheme.colors
+    InklingButtonLayout(
+        text = text,
+        onClick = onClick,
+        metrics = buttonMetrics(InklingButtonSize.Small),
+        restingColors = InklingButtonColors(
+            container = colors.surface.tint,
+            content = if (enabled) colors.text.brand else colors.text.secondary,
+        ),
+        pressedContainer = colors.surface.selected,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}
+
 @Composable
 private fun InklingButtonLayout(
     text: String,

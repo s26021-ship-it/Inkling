@@ -6,16 +6,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.project.inkling.ui.theme.InklingTheme
 
 @Composable
-fun InklingDivider(modifier: Modifier = Modifier) {
+fun InklingDivider(
+    modifier: Modifier = Modifier,
+    color: Color = InklingTheme.colors.border.default,
+) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(DividerThickness)
-            .background(InklingTheme.colors.border.default),
+            .background(color),
     )
 }
 
