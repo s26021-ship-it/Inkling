@@ -1,0 +1,47 @@
+<resources>
+    <string name="book_add_title">책 추가</string>
+    <string name="book_add_back">뒤로</string>
+    <string name="book_add_search_placeholder">제목이나 저자</string>
+    <!-- 화면에 보이는 숫자는 %s로 받는다. %d는 기기 언어에 따라 현지 숫자로 바뀐다. -->
+    <string name="book_add_result_count">검색 결과 %1$s건</string>
+    <string name="book_add_action_add">추가</string>
+    <string name="book_add_action_select">선택</string>
+    <string name="book_add_publication_on_shelf">%1$s · 책장에\u00A0있음</string>
+    <string name="book_add_guide_title">찾는 책이 없나요?</string>
+    <string name="book_add_guide_description">제목과 저자를 써서 직접 등록할 수 있어요.</string>
+    <string name="book_add_register">직접 등록하기</string>
+    <string name="book_add_no_result_title">‘%1$s’ 검색 결과가 없어요</string>
+    <string name="book_add_no_result_description">띄어쓰기를 바꾸거나 저자로 찾아보세요.</string>
+    <string name="book_add_unavailable_title">지금은 책을 검색할 수 없어요</string>
+    <string name="book_add_unavailable_description">제목과 저자를 써서 직접 등록해 주세요.</string>
+    <string name="book_add_toast_added">책장에 추가했어요</string>
+
+    <string name="book_add_register_title">책 직접 등록</string>
+    <string name="book_add_register_search_placeholder">책을 검색하면 표지까지 채워져요</string>
+    <string name="book_add_cover_title">제목</string>
+    <string name="book_add_cover_author">저자</string>
+    <string name="book_add_field_title">제목</string>
+    <string name="book_add_field_title_example">예: 달빛 서재</string>
+    <string name="book_add_field_author">저자</string>
+    <string name="book_add_field_author_example">예: 홍길동</string>
+    <string name="book_add_field_publisher">출판사</string>
+    <string name="book_add_field_publisher_example">예: 민음사</string>
+    <string name="book_add_field_page_count">총 쪽수</string>
+    <string name="book_add_field_page_count_example">예: 240</string>
+    <string name="book_add_required_guide">제목과 저자를 쓰면 추가할 수 있어요</string>
+    <string name="book_add_cover_color">표지 색</string>
+    <string name="book_add_color_guide">글자색은 표지에 맞춰 읽기 쉽게 바뀌어요.</string>
+    <string name="book_add_fetched_cover">국립중앙도서관에서 가져온 표지예요</string>
+    <string name="book_add_use_color_cover">색 표지로 바꾸기</string>
+    <string name="book_add_same_book">이미 책장에 있는 책이에요</string>
+    <string name="book_add_same_book_quote_count">문장 %1$s개</string>
+    <string name="book_add_submit">책장에 추가하기</string>
+    <string name="book_add_submit_new">새로 추가</string>
+    <string name="book_add_view_existing">있는 책 보기</string>
+    <string name="book_add_leave_title">쓰던 내용을 두고\n나갈까요?</string>
+    <string name="book_add_leave_description">지금 나가면 쓴 내용이 저장되지 않아요.</string>
+    <string name="book_add_leave">나가기</string>
+    <string name="book_add_keep_writing">계속 쓰기</string>
+    <string name="book_add_search_sheet_title">책 검색</string>
+    <string name="book_add_attribution">책 정보와 표지 제공: 국립중앙도서관</string>
+</resources>

@@ -1,0 +1,242 @@
+package com.project.inkling.ui.bookshelf.add
+
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.repository.BookRepository
+import com.project.inkling.data.repository.BookSearchRepository
+import com.project.inkling.domain.BookSource
+import com.project.inkling.domain.CoverColor
+import com.project.inkling.domain.NewBook
+import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class BookRegisterViewModel(
+    private val initialTitle: String,
+    private val savedStateHandle: SavedStateHandle,
+    private val bookRepository: BookRepository,
+    bookSearchRepository: BookSearchRepository,
+) : ViewModel() {
+    // 저장을 연달아 눌러도 한 권만 담기도록 화면에 들어올 때 정한다.
+    private val bookId: String = savedStateHandle.get<String>(KEY_BOOK_ID)
+        ?: UUID.randomUUID().toString().also { savedStateHandle[KEY_BOOK_ID] = it }
+
+    private val fields = BookRegisterFields(
+        title = savedTextFieldState(savedStateHandle, KEY_TITLE, viewModelScope, initialTitle),
+        author = savedTextFieldState(savedStateHandle, KEY_AUTHOR, viewModelScope),
+        publisher = savedTextFieldState(savedStateHandle, KEY_PUBLISHER, viewModelScope),
+        pageCount = savedTextFieldState(savedStateHandle, KEY_PAGE_COUNT, viewModelScope),
+    )
+    private val searchQuery =
+        savedTextFieldState(savedStateHandle, KEY_SEARCH_QUERY, viewModelScope)
+    private val searcher = BookSearcher(
+        queryState = searchQuery,
+        coroutineScope = viewModelScope,
+        searchRepository = bookSearchRepository,
+        bookRepository = bookRepository,
+        savedStateHandle = savedStateHandle,
+    )
+
+    private var filledBook: FilledBook? = FilledBook.restoreFrom(savedStateHandle)
+    private var pickedColor: CoverColor? =
+        savedStateHandle.get<Int>(KEY_PICKED_COLOR)?.let(::CoverColor)
+
+    private val mutableUiState = MutableStateFlow(
+        BookRegisterUiState(
+            fields = fields,
+            searchQuery = searchQuery,
+            sheet = savedStateHandle.get<String>(KEY_SHEET)?.let(BookRegisterSheet::valueOf),
+            isLeaveDialogShown = savedStateHandle.get<Boolean>(KEY_LEAVE_DIALOG) == true,
+        ),
+    )
+    val uiState: StateFlow<BookRegisterUiState> = mutableUiState.asStateFlow()
+
+    init {
+        refreshForm()
+        searcher.start()
+        viewModelScope.launch {
+            searcher.state.collect { search -> mutableUiState.update { it.copy(search = search) } }
+        }
+        viewModelScope.launch {
+            snapshotFlow { formTexts() }.collect { refreshForm() }
+        }
+        observeSameBook()
+    }
+
+    fun openSearchSheet() = showSheet(BookRegisterSheet.Search)
+
+    fun openColorSheet() = showSheet(BookRegisterSheet.Color)
+
+    fun dismissSheet() = showSheet(null)
+
+    fun submitSearch() = searcher.submit()
+
+    // 검색 결과를 입력 칸에 채운다. 표지는 가져온 것을 쓰므로 고른 색을 지운다.
+    fun onSearchResultSelected(foundBookId: String) {
+        val results = uiState.value.search as? BookSearchState.Results ?: return
+        val result = results.books.firstOrNull { it.id == foundBookId }?.result ?: return
+
+        filledBook = FilledBook.from(result).also { it.saveTo(savedStateHandle) }
+        setPickedColor(null)
+        fields.title.setTextAndPlaceCursorAtEnd(result.title)
+        fields.author.setTextAndPlaceCursorAtEnd(result.author)
+        fields.publisher.setTextAndPlaceCursorAtEnd(result.publisher.orEmpty())
+        fields.pageCount.setTextAndPlaceCursorAtEnd(result.pageCount?.toString().orEmpty())
+        refreshForm()
+    }
+
+    fun pickCoverColor(color: CoverColor) {
+        setPickedColor(color)
+        refreshForm()
+    }
+
+    // 가져온 표지 대신 색 표지를 쓴다.
+    fun useColorCover() = pickCoverColor(CoverColor.DEFAULT_MANUAL)
+
+    // 쓰던 내용이 없으면 true를 돌려주고, 있으면 나가기 확인 창을 띄운다.
+    fun onBackClick(): Boolean {
+        if (!isDirty()) return true
+        setLeaveDialog(true)
+        return false
+    }
+
+    fun dismissLeaveDialog() = setLeaveDialog(false)
+
+    // 책장에 담는다. 저장하는 동안 다시 눌러도 한 번만 담는다.
+    fun onAddClick() {
+        if (uiState.value.isSaving || !hasRequiredText()) return
+        val newBook = toNewBook()
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            // 이미 담긴 id(AlreadyAdded)도 책장에 있으니 성공이다.
+            bookRepository.addBook(newBook)
+            mutableUiState.update { it.copy(addedBookId = newBook.id) }
+        }
+    }
+
+    fun onAddedBookConsumed() {
+        // 이동이 끝나기 전에 다시 눌리지 않도록 isSaving은 그대로 둔다.
+        mutableUiState.update { it.copy(addedBookId = null) }
+    }
+
+    private fun observeSameBook() {
+        val titleAndAuthor = snapshotFlow {
+            fields.title.text.toString().trim() to fields.author.text.toString().trim()
+        }.distinctUntilChanged()
+        viewModelScope.launch {
+            // 책장의 책 수가 바뀌면 다시 찾는다.
+            combine(titleAndAuthor, bookRepository.observeBookCount()) { texts, _ -> texts }
+                .collectLatest { (title, author) ->
+                    // 제목이나 저자를 고치면 이전 안내를 바로 치운다.
+                    val shown = uiState.value.sameBook
+                    if (shown != null && (shown.title != title || shown.author != author)) {
+                        mutableUiState.update { it.copy(sameBook = null) }
+                    }
+                    val sameBook = findSameBook(title, author)
+                    mutableUiState.update { it.copy(sameBook = sameBook) }
+                }
+        }
+    }
+
+    private suspend fun findSameBook(title: String, author: String): SameBook? {
+        if (title.isEmpty() || author.isEmpty()) return null
+        val found = bookRepository.findSameBooks(title, author)
+            .firstOrNull { it.book.id != bookId }
+            ?: return null
+        return SameBook(
+            bookId = found.book.id,
+            title = title,
+            author = author,
+            publisher = found.book.publisher,
+            coverColor = found.book.coverColor,
+            quoteCount = found.quoteCount,
+        )
+    }
+
+    private fun formTexts(): List<String> = listOf(
+        fields.title.text.toString(),
+        fields.author.text.toString(),
+        fields.publisher.text.toString(),
+        fields.pageCount.text.toString(),
+    )
+
+    private fun refreshForm() {
+        mutableUiState.update {
+            it.copy(
+                coverColor = coverColor(),
+                isCoverFetched = pickedColor == null && isFillIntact(),
+                canSave = hasRequiredText(),
+                isDirty = isDirty(),
+            )
+        }
+    }
+
+    private fun isFillIntact(): Boolean =
+        filledBook?.isIntact(fields.title.text, fields.author.text) == true
+
+    private fun coverColor(): CoverColor? =
+        pickedColor ?: CoverColor.DEFAULT_MANUAL.takeUnless { isFillIntact() }
+
+    private fun hasRequiredText(): Boolean =
+        fields.title.text.isNotBlank() && fields.author.text.isNotBlank()
+
+    private fun isDirty(): Boolean {
+        val isDefaultColor = pickedColor == null || pickedColor == CoverColor.DEFAULT_MANUAL
+        return formTexts() != listOf(initialTitle, "", "", "") ||
+            filledBook != null ||
+            !isDefaultColor
+    }
+
+    private fun toNewBook(): NewBook {
+        val intactBook = filledBook?.takeIf { isFillIntact() }
+        return NewBook(
+            id = bookId,
+            title = fields.title.text.toString().trim(),
+            author = fields.author.text.toString().trim(),
+            publisher = fields.publisher.text.toString().trim().ifEmpty { null },
+            publishYear = intactBook?.publishYear,
+            pageCount = fields.pageCount.text.toString().toIntOrNull()?.takeIf { it > 0 },
+            isbn13 = intactBook?.isbn13,
+            description = intactBook?.description,
+            source = if (intactBook == null) BookSource.MANUAL else BookSource.LIBRARY,
+            coverUrl = intactBook?.coverUrl?.takeIf { pickedColor == null },
+            coverColor = coverColor(),
+        )
+    }
+
+    private fun setPickedColor(color: CoverColor?) {
+        pickedColor = color
+        savedStateHandle[KEY_PICKED_COLOR] = color?.rgb
+    }
+
+    private fun showSheet(sheet: BookRegisterSheet?) {
+        savedStateHandle[KEY_SHEET] = sheet?.name
+        mutableUiState.update { it.copy(sheet = sheet) }
+    }
+
+    private fun setLeaveDialog(isShown: Boolean) {
+        savedStateHandle[KEY_LEAVE_DIALOG] = isShown
+        mutableUiState.update { it.copy(isLeaveDialogShown = isShown) }
+    }
+
+    private companion object {
+        const val KEY_BOOK_ID = "bookId"
+        const val KEY_TITLE = "title"
+        const val KEY_AUTHOR = "author"
+        const val KEY_PUBLISHER = "publisher"
+        const val KEY_PAGE_COUNT = "pageCount"
+        const val KEY_SEARCH_QUERY = "searchQuery"
+        const val KEY_PICKED_COLOR = "pickedColor"
+        const val KEY_SHEET = "sheet"
+        const val KEY_LEAVE_DIALOG = "leaveDialog"
+    }
+}

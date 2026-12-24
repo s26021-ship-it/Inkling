@@ -1,0 +1,220 @@
+package com.project.inkling.ui.bookshelf.add
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import com.project.inkling.domain.BookSearchResult
+import com.project.inkling.ui.theme.InklingTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class BookAddScreenTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val addEvents = mutableListOf<BookAddEvent>()
+    private val registerEvents = mutableListOf<BookRegisterEvent>()
+
+    private val books = listOf(
+        FoundBook("1", BookSearchResult("데미안", "헤르만 헤세", "민음사", 2000), "shelf"),
+        FoundBook("2", BookSearchResult("페스트", "", "문학동네", 2013)),
+    )
+
+    private fun setAdd(search: BookSearchState, isSelecting: Boolean = false) = rule.setContent {
+        InklingTheme {
+            BookAddScreen(
+                uiState = BookAddUiState(TextFieldState("데미안"), isSelecting, search),
+                onEvent = addEvents::add,
+            )
+        }
+    }
+
+    private fun registerState(title: String = "", author: String = "") = BookRegisterUiState(
+        fields = BookRegisterFields(
+            title = TextFieldState(title),
+            author = TextFieldState(author),
+            publisher = TextFieldState(),
+            pageCount = TextFieldState(),
+        ),
+        searchQuery = TextFieldState(),
+        canSave = title.isNotBlank() && author.isNotBlank(),
+    )
+
+    private fun setRegister(uiState: BookRegisterUiState) = rule.setContent {
+        InklingTheme {
+            BookRegisterScreen(uiState = uiState, onEvent = registerEvents::add)
+        }
+    }
+
+    @Test
+    fun shelfBook_opensDetail_otherBookIsAdded() {
+        setAdd(BookSearchState.Results("데미안", books))
+
+        rule.onNodeWithText("검색 결과 2건").assertIsDisplayed()
+        rule.onNodeWithText("저자 정보 없음").assertIsDisplayed()
+        rule.onNodeWithText("책장에 있음").performClick()
+        rule.onNodeWithContentDescription("페스트 추가").performClick()
+
+        assertEquals(
+            listOf(BookAddEvent.ShelfBookClick("shelf"), BookAddEvent.BookAction("2")),
+            addEvents,
+        )
+    }
+
+    @Test
+    fun smallRowButtons_have48dpTouchHeight() {
+        setAdd(BookSearchState.Results("데미안", books))
+
+        rule.onNodeWithContentDescription("페스트 추가").assertTouchHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun selectingMode_offersSelectForEveryBook() {
+        setAdd(BookSearchState.Results("데미안", books), isSelecting = true)
+
+        rule.onNodeWithText("민음사, 2000 · 책장에\u00A0있음").assertIsDisplayed()
+        rule.onAllNodesWithText("선택").assertCountEquals(2)
+        rule.onNodeWithContentDescription("데미안 선택").performClick()
+
+        assertEquals(listOf(BookAddEvent.BookAction("1")), addEvents)
+    }
+
+    @Test
+    fun noResults_passesQueryToRegister() {
+        setAdd(BookSearchState.NoResults("달빛 서재"))
+
+        rule.onNodeWithText("‘달빛 서재’ 검색 결과가 없어요").assertIsDisplayed()
+        rule.onNodeWithText("직접 등록하기").performClick()
+
+        assertEquals(listOf(BookAddEvent.Register("달빛 서재")), addEvents)
+    }
+
+    @Test
+    fun backButton_hasDescriptionAnd48dpTouchArea() {
+        setAdd(BookSearchState.Idle)
+
+        rule.onNodeWithContentDescription("뒤로")
+            .assertTouchWidthIsEqualTo(48.dp)
+            .assertTouchHeightIsEqualTo(48.dp)
+            .performClick()
+
+        assertEquals(listOf(BookAddEvent.Back), addEvents)
+    }
+
+    @Test
+    fun searchSheetField_isOneButton_withoutHiddenTextField() {
+        setRegister(registerState())
+
+        // 제목, 저자, 출판사, 총 쪽수만 입력 칸이다.
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetText))
+            .assertCountEquals(4)
+        rule.onNodeWithContentDescription("책을 검색하면 표지까지 채워져요")
+            .assertHasClickAction()
+            .performClick()
+
+        assertEquals(listOf(BookRegisterEvent.OpenSearchSheet), registerEvents)
+    }
+
+    @Test
+    fun emptyForm_showsGuideAndDisabledSubmit() {
+        setRegister(registerState())
+
+        rule.onNodeWithText("제목과 저자를 쓰면 추가할 수 있어요").assertExists()
+        rule.onNodeWithText("책장에 추가하기").assertIsNotEnabled()
+    }
+
+    @Test
+    fun sameBook_showsTwoActions() {
+        setRegister(
+            registerState("데미안", "헤르만 헤세").copy(
+                sameBook = SameBook("shelf", "데미안", "헤르만 헤세", "민음사", null, 3),
+            ),
+        )
+
+        rule.onNodeWithText("헤르만 헤세, 민음사 · 문장 3개").assertExists()
+        rule.onNodeWithText("있는 책 보기").performClick()
+        rule.onNodeWithText("새로 추가").performClick()
+
+        assertEquals(
+            listOf(BookRegisterEvent.OpenSameBook("shelf"), BookRegisterEvent.Add),
+            registerEvents,
+        )
+    }
+
+    @Test
+    fun fetchedCover_hidesPalette_andColorButtonHas48dpTouchHeight() {
+        setRegister(
+            registerState("페스트", "알베르 카뮈").copy(coverColor = null, isCoverFetched = true),
+        )
+
+        rule.onNodeWithText("표지 색").assertDoesNotExist()
+        rule.onNodeWithText("색 표지로 바꾸기")
+            .assertTouchHeightIsEqualTo(48.dp)
+            .performClick()
+
+        assertEquals(listOf(BookRegisterEvent.UseColorCover), registerEvents)
+    }
+
+    @Test
+    fun leaveDialog_offersLeaveAndKeepWriting() {
+        setRegister(registerState("달빛", "홍").copy(isLeaveDialogShown = true))
+
+        rule.onNodeWithText("계속 쓰기").performClick()
+        rule.onNodeWithText("나가기").performClick()
+
+        assertEquals(
+            listOf(BookRegisterEvent.KeepWriting, BookRegisterEvent.Leave),
+            registerEvents,
+        )
+    }
+
+    @Test
+    fun searchSheet_selectingResultClosesSheet() {
+        var uiState by mutableStateOf(
+            registerState().copy(
+                sheet = BookRegisterSheet.Search,
+                search = BookSearchState.Results("페스트", books),
+            ),
+        )
+        rule.setContent {
+            InklingTheme {
+                BookRegisterScreen(
+                    uiState = uiState,
+                    onEvent = { event ->
+                        registerEvents += event
+                        if (event == BookRegisterEvent.DismissSheet) {
+                            uiState = uiState.copy(sheet = null)
+                        }
+                    },
+                )
+            }
+        }
+
+        rule.onNodeWithText("책 정보와 표지 제공: 국립중앙도서관").assertExists()
+        rule.onNodeWithContentDescription("페스트 선택").performClick()
+        rule.waitForIdle()
+
+        assertEquals(
+            listOf(BookRegisterEvent.ResultSelect("2"), BookRegisterEvent.DismissSheet),
+            registerEvents,
+        )
+        rule.onNodeWithText("책 검색").assertDoesNotExist()
+    }
+}
