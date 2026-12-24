@@ -24,6 +24,52 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".widget.DailyQuoteWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_daily_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/daily_quote_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.SmallQuoteWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_small_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/small_quote_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.QuoteCountWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_count_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quote_count_widget_info" />
+        </receiver>
+
+        <provider
+            android:name=".ui.share.ShareCardFileProvider"
+            android:authorities="${applicationId}.sharecards"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_card_paths" />
+        </provider>
     </application>
 
 </manifest>

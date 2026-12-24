@@ -1,0 +1,10 @@
+<resources>
+    <string name="widget_daily_name">오늘의 문장</string>
+    <string name="widget_daily_description">오늘의 문장을 크게 보여줘요</string>
+    <string name="widget_small_name">오늘의 문장 (작게)</string>
+    <string name="widget_small_description">오늘의 문장을 작게 보여줘요</string>
+    <string name="widget_count_name">이번 달 모은 문장</string>
+    <string name="widget_count_description">이번 달에 모은 문장 수를 보여줘요</string>
+    <string name="widget_count_title">이번 달 모은 문장</string>
+    <string name="widget_empty">아직 모은 문장이 없어요</string>
+</resources>
