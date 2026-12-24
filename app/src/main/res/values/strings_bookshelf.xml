@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 책 목록 -->
+    <string name="bookshelf_title">책장</string>
+    <string name="bookshelf_book_count">%1$s권</string>
+    <string name="bookshelf_add_book">책 추가</string>
+    <string name="bookshelf_search_placeholder">제목이나 저자</string>
+    <string name="bookshelf_filter_all">전체</string>
+    <string name="bookshelf_sort_title">정렬</string>
+    <string name="bookshelf_sort_rating_label">별점순</string>
+    <string name="bookshelf_sort_recent">최근 추가</string>
+    <string name="bookshelf_sort_rating_high">별점 높은 순</string>
+    <string name="bookshelf_sort_rating_low">별점 낮은 순</string>
+    <string name="bookshelf_sort_title_order">제목</string>
+    <string name="bookshelf_no_result">조건에 맞는 책이 없어요</string>
+    <string name="bookshelf_empty_title">아직 담은 책이 없어요</string>
+    <string name="bookshelf_empty_description">읽었거나 읽고 있는 책을 담아보세요.</string>
+    <string name="bookshelf_empty_action">첫 책 추가하기</string>
+
+    <!-- 책 상세 -->
+    <string name="bookshelf_back">뒤로</string>
+    <string name="bookshelf_more">책 더보기</string>
+    <string name="bookshelf_manual_book">직접 등록한 책</string>
+    <string name="bookshelf_no_rating">아직 별점이 없어요</string>
+    <string name="bookshelf_review_section">감상</string>
+    <string name="bookshelf_review_edit">고치기</string>
+    <string name="bookshelf_reviewed_on">%1$s에 남긴 감상</string>
+    <string name="bookshelf_review_empty">별점과 읽은 기간, 감상을 남길 수 있어요.</string>
+    <string name="bookshelf_review_write">감상 기록하기</string>
+    <string name="bookshelf_quote_section">밑줄 친 문장</string>
+    <string name="bookshelf_quote_add">문장 추가</string>
+    <string name="bookshelf_quote_sort_page">쪽수순</string>
+    <string name="bookshelf_quote_sort_latest">최신순</string>
+    <string name="bookshelf_quote_empty">책 페이지를 찍으면 이곳에 모여요.</string>
+    <string name="bookshelf_quote_first">첫 문장 찍기</string>
+    <string name="bookshelf_just_saved">방금 저장</string>
+    <string name="bookshelf_today">오늘</string>
+    <string name="bookshelf_page_and_date">%1$s · %2$s</string>
+    <string name="bookshelf_add_thought">생각 남기기</string>
+    <string name="bookshelf_share">공유하기</string>
+
+    <!-- 토스트 -->
+    <string name="bookshelf_status_changed_want">읽고 싶은 책으로 바꿨어요</string>
+    <string name="bookshelf_status_changed_reading">읽는 중으로 바꿨어요</string>
+    <string name="bookshelf_status_changed_finished">완독으로 바꿨어요</string>
+    <string name="bookshelf_status_changed_stopped">중단으로 바꿨어요</string>
+    <string name="bookshelf_quote_deleted">문장을 삭제했어요</string>
+    <string name="bookshelf_quote_saved">문장을 저장했어요</string>
+    <string name="bookshelf_quotes_saved">문장 %1$s개를 저장했어요</string>
+    <string name="bookshelf_undo">되돌리기</string>
+
+    <!-- 더보기, 삭제, 상태 바꾸기 -->
+    <string name="bookshelf_menu_edit_review">감상 고치기</string>
+    <string name="bookshelf_menu_edit_info">책 정보 고치기</string>
+    <string name="bookshelf_menu_delete">책장에서 삭제하기</string>
+    <string name="bookshelf_delete_title">『%1$s』%2$s 책장에서\n삭제할까요?</string>
+    <string name="bookshelf_delete_quotes_and_review">모은 문장 %1$s개와 감상도 함께 삭제돼요.\n되돌릴 수 없어요.</string>
+    <string name="bookshelf_delete_quotes">모은 문장 %1$s개도 함께 삭제돼요.\n되돌릴 수 없어요.</string>
+    <string name="bookshelf_delete_review">감상도 함께 삭제돼요.\n되돌릴 수 없어요.</string>
+    <string name="bookshelf_delete_plain">되돌릴 수 없어요.</string>
+    <string name="bookshelf_delete_confirm">삭제하기</string>
+    <string name="bookshelf_cancel">취소</string>
+    <string name="bookshelf_status_guide">다 읽은 날이 비어 있으면 오늘로 채워져요</string>
+
+    <!-- 감상 기록 -->
+    <string name="bookshelf_review_title">감상 기록</string>
+    <string name="bookshelf_rating_guide">별을 탭하거나 밀어서 0.5점 단위로 매겨요</string>
+    <string name="bookshelf_date_none">선택 안 함</string>
+    <string name="bookshelf_period_error">다 읽은 날이 시작한 날보다 빨라요. 날짜를 다시 골라주세요.</string>
+    <string name="bookshelf_save_error">저장하지 못했어요. 다시 시도해주세요.</string>
+    <string name="bookshelf_review_placeholder">이 책을 읽고 느낀 점을 남겨보세요</string>
+    <string name="bookshelf_review_count">%1$s / %2$s</string>
+    <string name="bookshelf_review_save">기록 저장하기</string>
+
+    <!-- 날짜 고르기 -->
+    <string name="bookshelf_date_year">%1$s년</string>
+    <string name="bookshelf_date_month">%1$s월</string>
+    <string name="bookshelf_date_previous_year">이전 해</string>
+    <string name="bookshelf_date_next_year">다음 해</string>
+    <string name="bookshelf_date_previous_month">이전 달</string>
+    <string name="bookshelf_date_next_month">다음 달</string>
+    <string name="bookshelf_date_today_suffix">%1$s, 오늘</string>
+    <string name="bookshelf_date_clear">날짜 지우기</string>
+    <string-array name="bookshelf_weekdays">
+        <item>일</item>
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+    </string-array>
+
+    <!-- 나가기 확인 -->
+    <string name="bookshelf_exit_title">작성을 그만두고\n나갈까요?</string>
+    <string name="bookshelf_exit_description">지금까지 쓴 내용은 저장되지 않아요.</string>
+    <string name="bookshelf_exit_confirm">나가기</string>
+    <string name="bookshelf_exit_dismiss">계속 쓰기</string>
+
+    <!-- 책 정보 고치기 -->
+    <string name="bookshelf_edit_title">책 정보 고치기</string>
+    <string name="bookshelf_cover">표지</string>
+    <string name="bookshelf_cover_from_search">책 검색에서 가져온 표지예요</string>
+    <string name="bookshelf_cover_color_guide">직접 고른 색 표지예요</string>
+    <string name="bookshelf_cover_color">표지 색</string>
+    <string name="bookshelf_cover_color_picker_guide">고른 색으로 표지를 보여 드려요</string>
+    <string name="bookshelf_field_title">제목</string>
+    <string name="bookshelf_field_title_hint">책 제목</string>
+    <string name="bookshelf_field_author">저자</string>
+    <string name="bookshelf_field_author_hint">저자 이름</string>
+    <string name="bookshelf_field_publisher">출판사</string>
+    <string name="bookshelf_field_publish_year">발행 연도</string>
+    <string name="bookshelf_field_page_count">총 쪽수</string>
+    <string name="bookshelf_field_empty_hint">없음</string>
+    <string name="bookshelf_edit_save">저장하기</string>
+</resources>
