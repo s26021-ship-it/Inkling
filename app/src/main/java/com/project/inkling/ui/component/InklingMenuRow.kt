@@ -59,10 +59,10 @@ fun InklingMenuRow(
     }
 }
 
-/** 행 전체를 눌러 켜고 끄는 메뉴. */
+/** 행 전체를 눌러 켜고 끄는 메뉴. [icon]이 없으면 라벨이 행의 왼쪽 끝에서 시작한다. */
 @Composable
 fun InklingToggleMenuRow(
-    @DrawableRes icon: Int,
+    @DrawableRes icon: Int?,
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -87,7 +87,7 @@ fun InklingToggleMenuRow(
 
 @Composable
 private fun MenuRowLayout(
-    @DrawableRes icon: Int,
+    @DrawableRes icon: Int?,
     label: String,
     contentColor: Color,
     value: String?,
@@ -103,12 +103,14 @@ private fun MenuRowLayout(
         horizontalArrangement = Arrangement.spacedBy(spacing.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            modifier = Modifier.size(MenuIconSize),
-            tint = contentColor,
-        )
+        if (icon != null) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(MenuIconSize),
+                tint = contentColor,
+            )
+        }
         MenuLabelAndValue(
             label = label,
             value = value,

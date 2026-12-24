@@ -5,9 +5,9 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineBreak
 
 /**
- * 제목, 라벨, 안내 글의 줄을 띄어쓰기 자리에서만 바꾼다. 한 단어가 폭보다 길면 글자 단위로 넘긴다.
+ * 제목, 라벨, 안내 글과 공유 카드의 줄을 띄어쓰기 자리에서만 바꾼다. 한 단어가 폭보다 길면 글자 단위로 넘긴다.
  *
- * 입력하는 글과 책 문장은 Figma의 줄 위치와 맞도록 쓰지 않는다.
+ * 입력하는 글과 공유 카드 밖의 책 문장은 Figma의 줄 위치와 맞도록 쓰지 않는다.
  */
 internal fun TextStyle.breakingAtSpaces(): TextStyle = copy(
     lineBreak = WordLineBreak,

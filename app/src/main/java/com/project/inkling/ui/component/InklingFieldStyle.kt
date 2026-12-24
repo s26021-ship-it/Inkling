@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -29,9 +30,11 @@ import com.project.inkling.ui.theme.InklingTheme
 
 /** 테두리는 배치에 영향을 주지 않아, 입력 중이나 오류로 두꺼워져도 글자가 움직이지 않는다. */
 @Composable
-internal fun Modifier.fieldContainer(isHighlighted: Boolean = false): Modifier {
+internal fun Modifier.fieldContainer(
+    isHighlighted: Boolean = false,
+    shape: Shape = InklingTheme.shapes.md,
+): Modifier {
     val colors = InklingTheme.colors
-    val shape = InklingTheme.shapes.md
     return this
         .background(colors.surface.card, shape)
         .border(
@@ -91,5 +94,5 @@ internal const val SINGLE_LINE_PLACEHOLDER_MAX_LINES = 2
 internal val FieldMinHeight = 48.dp
 internal val FieldIconSize = 20.dp
 private val ClearRippleRadius = 20.dp
-private val FieldBorderWidth = 1.dp
+internal val FieldBorderWidth = 1.dp
 private val HighlightedFieldBorderWidth = 1.5.dp
