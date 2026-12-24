@@ -1,0 +1,16 @@
+<resources>
+    <string name="share_title">공유 카드</string>
+    <string name="share_back">뒤로</string>
+    <string name="share_background">카드 배경</string>
+    <string name="share_include_page">쪽수 넣기</string>
+    <string name="share_include_thought">나의 생각 넣기</string>
+    <string name="share_save_image">이미지 저장</string>
+    <string name="share_send">공유하기</string>
+    <string name="share_color_guide">글자색은 배경에 맞춰 읽기 쉽게 바뀌어요.</string>
+    <string name="share_image_saved">이미지를 저장했어요</string>
+    <string name="share_image_save_failed">이미지를 저장하지 못했어요. 다시 시도해주세요.</string>
+    <string name="share_failed">공유하지 못했어요. 다시 시도해주세요.</string>
+    <string name="share_missing_title">문장을 찾을 수 없어요</string>
+    <string name="share_missing_description">지웠거나 옮긴 문장이에요.</string>
+    <string name="share_missing_action">돌아가기</string>
+</resources>
