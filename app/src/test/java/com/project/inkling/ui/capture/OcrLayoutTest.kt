@@ -86,6 +86,15 @@ class OcrLayoutTest {
     }
 
     @Test
+    fun conjunctiveParticlePairs_areJoined() {
+        listOf("와의", "과의", "와는", "과는").forEach { next ->
+            val page = arrangePage(body("우리는 이웃 마을", "$next 달랐다"))
+
+            assertEquals(next, listOf(WITHIN_WORD), joiners(page))
+        }
+    }
+
+    @Test
     fun adverbialParticlePairs_areJoined() {
         listOf("에는", "에게만", "로는", "부터는", "까지의", "인지는").forEach { next ->
             val page = arrangePage(body("그가 머물던 그곳", "$next 조용했다"))

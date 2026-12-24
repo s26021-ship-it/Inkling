@@ -54,6 +54,10 @@ internal class CaptureTestHost(
         pageStore.put(SamplePage)
         UnderlineViewModel(SavedStateHandle(), pageStore, books, settings)
     }
+
+    /** 앱이 꺼졌다 켜져 읽은 글이 남지 않은 상태. */
+    fun underlineViewModelWithoutPage() =
+        UnderlineViewModel(SavedStateHandle(), RecognizedPageStore(), books, settings)
 }
 
 internal class FakeRecognizer(private val page: BookPage?) : PageRecognizer {

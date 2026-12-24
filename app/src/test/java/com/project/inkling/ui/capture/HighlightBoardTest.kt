@@ -108,4 +108,17 @@ class HighlightBoardTest {
 
         assertEquals(emptyList<Highlight>(), board.highlights)
     }
+
+    @Test
+    fun within_dropsHighlightsPastTheText() {
+        val board = HighlightBoard().paint(TextSpan(0, 2)).paint(TextSpan(5, 8))
+
+        val kept = board.within("하나 둘")
+
+        assertEquals(listOf(TextSpan(0, 2)), spans(kept))
+        assertEquals(kept.highlights.single().id, kept.latestId)
+        assertEquals(emptyList<TextSpan>(), spans(board.within(null)))
+        assertNull(board.within(null).latestId)
+        assertSame(board, board.within(text))
+    }
 }
