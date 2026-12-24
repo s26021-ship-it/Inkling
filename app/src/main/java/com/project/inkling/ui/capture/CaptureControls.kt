@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -46,6 +47,8 @@ internal fun CaptureControlRow(
     onShutterClick: () -> Unit,
     onChooseBook: () -> Unit,
     modifier: Modifier = Modifier,
+    isShutterEnabled: Boolean = true,
+    isEnabled: Boolean = true,
 ) {
     val isLargeFont = isLargeFontScale()
     Row(
@@ -56,16 +59,21 @@ internal fun CaptureControlRow(
         verticalAlignment = Alignment.Top,
     ) {
         val sideModifier = if (isLargeFont) Modifier.weight(1f) else Modifier.width(SideColumnWidth)
-        PickPhotoButton(onClick = onPickPhotoClick, modifier = sideModifier)
-        ShutterButton(onClick = onShutterClick)
-        SelectedBookButton(book = book, onClick = onChooseBook, modifier = sideModifier)
+        PickPhotoButton(onPickPhotoClick, isEnabled, sideModifier)
+        ShutterButton(onClick = onShutterClick, isEnabled = isShutterEnabled)
+        SelectedBookButton(book, onChooseBook, isEnabled, sideModifier)
     }
 }
 
 @Composable
-private fun PickPhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PickPhotoButton(
+    onClick: () -> Unit,
+    isEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     SideButton(
         onClick = onClick,
+        isEnabled = isEnabled,
         modifier = modifier,
         tile = {
             Icon(
@@ -91,10 +99,12 @@ private fun PickPhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
 private fun SelectedBookButton(
     book: SelectedBook?,
     onClick: () -> Unit,
+    isEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     SideButton(
         onClick = onClick,
+        isEnabled = isEnabled,
         modifier = modifier,
         onClickLabel = stringResource(R.string.capture_choose_book_action),
         tile = {
@@ -152,13 +162,20 @@ private fun SideButton(
     onClick: () -> Unit,
     tile: @Composable BoxScope.() -> Unit,
     modifier: Modifier = Modifier,
+    isEnabled: Boolean = true,
     onClickLabel: String? = null,
     label: @Composable () -> Unit,
 ) {
     Column(
         modifier = modifier
             .clip(InklingTheme.shapes.md)
-            .clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+            .alpha(if (isEnabled) 1f else DISABLED_ALPHA)
+            .clickable(
+                enabled = isEnabled,
+                onClickLabel = onClickLabel,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(top = InklingTheme.spacing.space16),
         verticalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space8),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -175,14 +192,19 @@ private fun SideButton(
 }
 
 @Composable
-private fun ShutterButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ShutterButton(
+    onClick: () -> Unit,
+    isEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val color = InklingTheme.colors.text.inverse
     val description = stringResource(R.string.capture_shutter)
     Canvas(
         modifier = modifier
             .size(ShutterSize)
             .clip(InklingTheme.shapes.full)
-            .clickable(role = Role.Button, onClick = onClick)
+            .alpha(if (isEnabled) 1f else DISABLED_ALPHA)
+            .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
     ) {
         drawCircle(color, radius = ShutterRingRadius.toPx(), style = Stroke(ShutterRingWidth.toPx()))
@@ -222,6 +244,7 @@ internal fun ManualInputButton(onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
+private const val DISABLED_ALPHA = 0.38f
 private val SideColumnWidth = 80.dp
 private val TileSize = 48.dp
 private val TileIconSize = 24.dp

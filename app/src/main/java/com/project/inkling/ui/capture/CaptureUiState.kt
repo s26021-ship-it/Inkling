@@ -10,10 +10,24 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class CaptureUiState(
     val book: SelectedBook? = null,
-    val isCameraAvailable: Boolean = true,
-    val viewfinderLineWidths: List<Int> = emptyList(),
+    val cameraPermission: CameraPermission = CameraPermission.UNKNOWN,
+    val cameraStatus: CameraStatus = CameraStatus.STARTING,
+    val hasFlash: Boolean = false,
+    val isFlashOn: Boolean = false,
+    val isRecognizing: Boolean = false,
     val sheet: CaptureSheetType? = null,
     val isPageRecognized: Boolean = false,
-)
+) {
+    /** 권한이 없으면 눌러서 안내를 다시 볼 수 있다. */
+    val isShutterEnabled: Boolean
+        get() = !isRecognizing &&
+            (cameraPermission == CameraPermission.DENIED || isCameraReady)
+
+    val isCameraReady: Boolean
+        get() = cameraPermission == CameraPermission.GRANTED && cameraStatus == CameraStatus.READY
+
+    val isCameraFailed: Boolean
+        get() = cameraPermission == CameraPermission.GRANTED && cameraStatus == CameraStatus.FAILED
+}
 
 enum class CaptureSheetType { NO_PERMISSION, RECOGNITION_FAILED }

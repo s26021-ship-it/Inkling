@@ -3,7 +3,6 @@ package com.project.inkling.ui.capture
 import androidx.lifecycle.SavedStateHandle
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.data.repository.sampleNewBook
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -18,13 +17,14 @@ class UnderlineViewModelTest {
 
     private val page = BookPage.fromText("첫 문장이야. 둘째 문장이야. 셋째 문장이야.")
     private val savedStateHandle = SavedStateHandle()
+    private val store = RecognizedPageStore().apply { put(page) }
 
     private fun TestScope.viewModel(
         fixture: RecordTestFixture = RecordTestFixture(backgroundScope),
-        source: CaptureSource = FakeCaptureSource(page),
+        store: RecognizedPageStore = this@UnderlineViewModelTest.store,
     ) = UnderlineViewModel(
         savedStateHandle,
-        source,
+        store,
         fixture.books,
         fixture.settings,
     )
@@ -153,45 +153,65 @@ class UnderlineViewModelTest {
     }
 
     @Test
-    fun missingPage_showsEmptyBoard_withoutCrash() = runTest {
+    fun processRestart_restoresPageAndHighlightsFromSavedState() = runTest {
         viewModel().onTextTapped(0)
 
-        val restored = viewModel(source = FakeCaptureSource(null))
+        val restored = viewModel(store = RecognizedPageStore())
 
-        assertEquals(HighlightBoard(), restored.uiState.value.board)
-        assertEquals(false, restored.uiState.value.canUndo)
-        assertEquals(PickedSelection(emptyList(), null, null), restored.pickedSelection())
+        assertEquals(page, restored.uiState.value.page)
+        assertEquals(listOf("첫 문장이야."), restored.quotes)
+        assertEquals(false, restored.uiState.value.isPageMissing)
     }
 
     @Test
-    fun latePage_restoresHighlightsWhenItArrives() = runTest {
-        viewModel().onTextTapped(0)
-        val arrival = CompletableDeferred<BookPage?>()
+    fun savedState_keepsEveryJoinerAndPageNumber() = runTest {
+        val joined = BookPage(
+            lines = listOf(
+                PageLine("무엇", LineJoiner.WITHIN_WORD),
+                PageLine("인지는 알 수", LineJoiner.SPACE),
+                PageLine("없었다.", LineJoiner.PARAGRAPH),
+                PageLine("다음 문단."),
+            ),
+            pageNumber = 92,
+        )
+        viewModel(store = RecognizedPageStore().apply { put(joined) })
 
-        val restored = viewModel(source = LateCaptureSource(arrival))
-        assertTrue(restored.quotes.isEmpty())
-        arrival.complete(page)
+        val restored = viewModel(store = RecognizedPageStore())
 
-        assertEquals(listOf("첫 문장이야."), restored.quotes)
+        assertEquals(joined, restored.uiState.value.page)
+        assertEquals(92, restored.pickedSelection().pageNumber)
     }
 
     @Test
-    fun shorterPage_dropsHighlightsBeyondItsLength() = runTest {
-        val first = viewModel()
-        first.onTextTapped(0)
-        first.onTextTapped(page.text.indexOf("셋째"))
+    fun newPage_clearsHighlights_evenWhileViewModelLives() = runTest {
+        val viewModel = viewModel()
+        viewModel.onTextTapped(0)
+        viewModel.onExitRequested(UnderlineExit.RETAKE)
 
-        val restored = viewModel(source = FakeCaptureSource(BookPage.fromText("첫 문장이야.")))
+        store.put(BookPage.fromText("새 문장이야."))
 
-        assertEquals(listOf("첫 문장이야."), restored.quotes)
-        assertEquals(listOf("첫 문장이야."), restored.pickedSelection().quotes)
+        assertTrue(viewModel.quotes.isEmpty())
+        assertEquals("새 문장이야.", viewModel.uiState.value.page?.text)
+        assertEquals(false, viewModel.uiState.value.canUndo)
+        assertEquals(false, viewModel.uiState.value.isLeaveDialogVisible)
+    }
+
+    @Test
+    fun noPageAnywhere_isReportedMissing_withoutCrash() = runTest {
+        val viewModel = viewModel(store = RecognizedPageStore())
+        viewModel.onTextTapped(0)
+
+        assertEquals(true, viewModel.uiState.value.isPageMissing)
+        assertEquals(PickedSelection(emptyList(), null, null), viewModel.pickedSelection())
     }
 
     @Test
     fun selection_carriesRecognizedPageNumber() = runTest {
-        val source = FakeCaptureSource(BookPage.fromText("한 문장.", pageNumber = 92))
+        val numbered = RecognizedPageStore().apply {
+            put(BookPage.fromText("한 문장.", pageNumber = 92))
+        }
 
-        assertEquals(92, viewModel(source = source).pickedSelection().pageNumber)
+        assertEquals(92, viewModel(store = numbered).pickedSelection().pageNumber)
     }
 
     @Test

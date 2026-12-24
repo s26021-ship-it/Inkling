@@ -50,7 +50,7 @@ class SmallWindowTest {
                 onPageRecognized = {},
                 onChooseBook = {},
                 onManualInput = {},
-                onOpenSettings = {},
+                platform = FakeCapturePlatform(),
                 viewModel = host.captureViewModel,
             )
         }

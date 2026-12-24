@@ -5,10 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.SettingsRepository
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -17,11 +18,12 @@ enum class UnderlineExit { BACK, RETAKE }
 
 class UnderlineViewModel(
     private val savedStateHandle: SavedStateHandle,
-    captureSource: CaptureSource,
+    pageStore: RecognizedPageStore,
     bookRepository: BookRepository,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
-    private val page = MutableStateFlow<BookPage?>(null)
+    // 앱이 꺼졌다 켜지면 저장소가 비므로 읽은 쪽을 함께 저장한다.
+    private val savedPage = savedStateHandle.getStateFlow<ArrayList<String>?>(KEY_PAGE, null)
 
     // 되돌리기 이력과 함께 저장한다. 첫 항목은 빈 상태이고 마지막이 지금 상태다.
     private val history =
@@ -33,9 +35,12 @@ class UnderlineViewModel(
     val uiState: StateFlow<UnderlineUiState>
 
     init {
-        viewModelScope.launch { page.value = captureSource.recognizedPage() }
+        // 화면이 살아 있는 채로 다시 찍을 수 있어 새 쪽이 올 때마다 받는다.
+        viewModelScope.launch {
+            pageStore.latest.filterNotNull().collect(::adopt)
+        }
         uiState = combine(
-            page,
+            savedPage.map { it?.toBookPage() },
             history,
             tool,
             pendingExit,
@@ -52,19 +57,31 @@ class UnderlineViewModel(
                 tool = UnderlineTool.valueOf(toolName),
                 canUndo = recognized != null && boards.size > 1,
                 isLeaveDialogVisible = exit != null,
+                isPageMissing = recognized == null,
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = UnderlineUiState(page = page.value),
+            initialValue = UnderlineUiState(page = page),
         )
     }
 
     private val board: HighlightBoard
         get() = history.value.last().toBoard().within(pageText)
 
+    private val page: BookPage?
+        get() = savedPage.value?.toBookPage()
+
     private val pageText: String?
-        get() = page.value?.text
+        get() = page?.text
+
+    // 다른 쪽이면 앞서 칠한 곳과 확인 창을 버린다.
+    private fun adopt(recognized: RecognizedPage) {
+        if (savedPage.value?.first() == recognized.id) return
+        savedStateHandle[KEY_PAGE] = recognized.toStrings()
+        savedStateHandle[KEY_HISTORY] = arrayListOf(HighlightBoard().toArray())
+        savedStateHandle[KEY_EXIT] = null
+    }
 
     // 책 선택 시트에서 고른 책. null이면 앞서 고른 것을 그대로 둔다.
     fun onBookChosen(bookId: String?) {
@@ -158,7 +175,7 @@ class UnderlineViewModel(
         return PickedSelection(
             quotes = board.highlights.map { quoteText(text, it.span) },
             bookId = selectedBookId,
-            pageNumber = page.value?.pageNumber,
+            pageNumber = page?.pageNumber,
         )
     }
 
@@ -177,6 +194,7 @@ class UnderlineViewModel(
         const val KEY_TOOL = "tool"
         const val KEY_EXIT = "exit"
         const val KEY_BOOK = "bookId"
+        const val KEY_PAGE = "page"
         const val MAX_UNDO_STEPS = 50
     }
 }
@@ -185,6 +203,21 @@ data class PickedSelection(
     val quotes: List<String>,
     val bookId: String?,
     val pageNumber: Int?,
+)
+
+// Bundle에 담을 수 있도록 [id, 쪽수, 이음 방법, 줄 글, …]로 바꾼다. 모르는 쪽수는 빈 글이다.
+private fun RecognizedPage.toStrings(): ArrayList<String> = ArrayList<String>().also { values ->
+    values.add(id)
+    values.add(page.pageNumber?.toString().orEmpty())
+    page.lines.forEach { line ->
+        values.add(line.joiner.name)
+        values.add(line.text)
+    }
+}
+
+private fun List<String>.toBookPage(): BookPage = BookPage(
+    lines = drop(2).chunked(2) { (joiner, text) -> PageLine(text, LineJoiner.valueOf(joiner)) },
+    pageNumber = this[1].toIntOrNull(),
 )
 
 // Bundle에 담을 수 있도록 [가장 최근 id, id, 시작, 끝, …]로 바꾼다. 고른 칠이 없으면 0이다.

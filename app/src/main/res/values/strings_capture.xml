@@ -30,4 +30,9 @@
     <string name="capture_action_add_sentence">%1$s 담기</string>
     <string name="capture_action_remove_sentence">%1$s 빼기</string>
     <string name="capture_picked_state">담은 문장 %1$s개</string>
+    <string name="capture_reading">글자를 읽고 있어요</string>
+    <string name="capture_camera_failed">카메라를 열지 못했어요</string>
+    <string name="capture_camera_failed_description">사진 고르기나 직접 입력은 쓸 수 있어요.</string>
+    <string name="capture_flash_on">켜짐</string>
+    <string name="capture_flash_off">꺼짐</string>
 </resources>

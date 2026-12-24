@@ -27,6 +27,10 @@ fun UnderlineRoute(
     LaunchedEffect(selectedBookId) {
         viewModel.onBookChosen(selectedBookId)
     }
+    // 앱이 꺼졌다 켜져 읽은 글이 없으면 다시 찍는다.
+    LaunchedEffect(uiState.isPageMissing) {
+        if (uiState.isPageMissing) onRetake()
+    }
     fun leave(exit: UnderlineExit) = when (exit) {
         UnderlineExit.BACK -> onBack()
         UnderlineExit.RETAKE -> onRetake()
