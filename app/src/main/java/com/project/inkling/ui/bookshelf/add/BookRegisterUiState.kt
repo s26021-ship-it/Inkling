@@ -1,0 +1,46 @@
+package com.project.inkling.ui.bookshelf.add
+
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Immutable
+import com.project.inkling.domain.CoverColor
+
+/** 직접 등록의 입력 칸. 값은 ViewModel이 가진다. */
+@Immutable
+data class BookRegisterFields(
+    val title: TextFieldState,
+    val author: TextFieldState,
+    val publisher: TextFieldState,
+    val pageCount: TextFieldState,
+)
+
+/** 제목과 저자가 같은, 이미 책장에 있는 책. */
+@Immutable
+data class SameBook(
+    val bookId: String,
+    val title: String,
+    val author: String,
+    val publisher: String?,
+    val coverColor: CoverColor?,
+    val quoteCount: Int,
+)
+
+enum class BookRegisterSheet { Search, Color }
+
+@Immutable
+data class BookRegisterUiState(
+    val fields: BookRegisterFields,
+    val searchQuery: TextFieldState,
+    /** null이면 표지 이미지 자리를 보여 준다. */
+    val coverColor: CoverColor? = CoverColor.DEFAULT_MANUAL,
+    /** 검색으로 채운 표지를 그대로 쓰는 상태. 표지 색 묶음 대신 출처 줄을 보여 준다. */
+    val isCoverFetched: Boolean = false,
+    val sameBook: SameBook? = null,
+    val canSave: Boolean = false,
+    val isSaving: Boolean = false,
+    val isDirty: Boolean = false,
+    val sheet: BookRegisterSheet? = null,
+    val isLeaveDialogShown: Boolean = false,
+    val search: BookSearchState = BookSearchState.Idle,
+    /** 담은 책 id. 한 번 쓰고 비운다. */
+    val addedBookId: String? = null,
+)
