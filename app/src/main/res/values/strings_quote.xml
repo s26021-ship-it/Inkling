@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quote_back">뒤로</string>
+    <string name="quote_list_search_placeholder">문장이나 책 제목</string>
+    <string name="quote_list_sort_latest">최신순</string>
+    <string name="quote_list_sort_book">책별</string>
+    <string name="quote_list_more_month">%1$s월 문장 %2$s개 더 보기</string>
+    <string name="quote_list_more_book">문장 %1$s개 더 보기</string>
+    <string name="quote_list_empty_title">아직 모은 문장이 없어요</string>
+    <string name="quote_list_empty_description">마음에 남은 문장을 찍어 모아 보세요.</string>
+    <string name="quote_list_empty_action">첫 문장 찍기</string>
+    <string name="quote_list_no_result_title">찾는 문장이 없어요</string>
+    <string name="quote_list_no_result_description">다른 낱말로 검색해 보세요.</string>
+    <string name="quote_list_no_result_action">검색어 지우기</string>
+    <string name="quote_toast_deleted">문장을 삭제했어요</string>
+    <string name="quote_toast_undo">되돌리기</string>
+    <string name="quote_toast_edited">고쳤어요</string>
+    <string name="quote_detail_share">문장 공유하기</string>
+    <string name="quote_detail_thought_title">나의 생각</string>
+    <string name="quote_detail_thought_edit">고치기</string>
+    <string name="quote_detail_thought_date">%1$s에 남긴 생각</string>
+    <string name="quote_detail_underlined_date">%1$s에 밑줄</string>
+    <string name="quote_detail_page_underlined_date">%1$s · %2$s에 밑줄</string>
+    <string name="quote_detail_other_quotes">이 책의 다른 문장</string>
+    <string name="quote_menu_share">공유하기</string>
+    <string name="quote_menu_copy">문장 복사하기</string>
+    <string name="quote_menu_delete">삭제하기</string>
+    <string name="quote_edit_quote_label">문장</string>
+    <string name="quote_edit_placeholder">문장을 적어 주세요</string>
+    <string name="quote_edit_save">저장하기</string>
+    <string name="quote_edit_leave_title">쓰던 내용을 두고\n나갈까요?</string>
+    <string name="quote_edit_leave_description">지금 나가면 쓴 내용이 저장되지 않아요.</string>
+    <string name="quote_edit_leave">나가기</string>
+    <string name="quote_edit_keep">계속 쓰기</string>
+</resources>

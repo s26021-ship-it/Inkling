@@ -1,0 +1,190 @@
+package com.project.inkling.ui.quote
+
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.project.inkling.data.repository.RecordTestFixture
+import com.project.inkling.ui.quote.detail.MoreSelection
+import com.project.inkling.ui.quote.detail.QuoteDetailContent
+import com.project.inkling.ui.quote.detail.QuoteDetailExit
+import com.project.inkling.ui.quote.detail.QuoteDetailViewModel
+import com.project.inkling.ui.quote.detail.QuoteMoreAction
+import com.project.inkling.ui.quote.detail.QuoteThoughtState
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class QuoteDetailViewModelTest {
+    @Test
+    fun savingWhileStillWriting_keepsTheInput() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val viewModel = viewModel(fixture)
+
+        viewModel.write("생각 ")
+        viewModel.saveThought()
+        settle()
+
+        assertEquals("생각 ", fixture.thought())
+        assertTrue(viewModel.content().thought is QuoteThoughtState.Write)
+
+        viewModel.finishThought()
+        settle()
+        assertEquals("생각 ", (viewModel.content().thought as QuoteThoughtState.Read).text)
+    }
+
+    @Test
+    fun unsavedDraft_isReportedOnlyWhenSavingWouldChangeSomething() = runViewModelTest {
+        val viewModel = viewModel(fixtureOf(testQuote("1")))
+        assertFalse(viewModel.hasUnsavedThought)
+
+        viewModel.write("  ")
+        assertFalse(viewModel.hasUnsavedThought)
+        viewModel.write("초안")
+        assertTrue(viewModel.hasUnsavedThought)
+        viewModel.saveThought()
+        assertFalse(viewModel.hasUnsavedThought)
+        viewModel.draft().clearText()
+        assertTrue(viewModel.hasUnsavedThought)
+    }
+
+    @Test
+    fun blankThought_isNotSavedButClearingASavedDraftRemovesIt() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val viewModel = viewModel(fixture)
+        val updatedAt = fixture.quote().updatedAt
+        fixture.time.advanceBy(1.seconds)
+
+        viewModel.write("   ")
+        viewModel.finishThought()
+        assertEquals(updatedAt, fixture.quote().updatedAt)
+
+        viewModel.write("지울 생각")
+        viewModel.saveThought()
+        viewModel.draft().clearText()
+        viewModel.finishThought()
+        settle()
+
+        assertNull(fixture.thought())
+    }
+
+    @Test
+    fun oldDraft_doesNotOverwriteALaterEdit() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val viewModel = viewModel(fixture)
+        viewModel.write("처음")
+        viewModel.finishThought()
+
+        fixture.quotes.updateThought("1", "고친 생각")
+        viewModel.saveThought()
+        viewModel.finishThought()
+        settle()
+
+        assertEquals("고친 생각", fixture.thought())
+    }
+
+    @Test
+    fun clearedViewModel_savesTheDraft() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val store = ViewModelStore()
+        val viewModel = ViewModelProvider.create(
+            store,
+            viewModelFactory { initializer { viewModel(fixture) } },
+        )[QuoteDetailViewModel::class]
+        viewModel.write("남길 생각")
+
+        store.clear()
+        settle()
+
+        assertEquals("남길 생각", fixture.thought())
+    }
+
+    @Test
+    fun delete_keepsTheThoughtAndLeavesPurgingToTheList() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val viewModel = viewModel(fixture)
+        viewModel.write("지워도 남는 생각")
+
+        viewModel.delete(30.seconds)
+        viewModel.delete(30.seconds)
+        settle()
+
+        val exit = viewModel.uiState.value.exit
+        assertEquals("1", (exit as QuoteDetailExit.Deleted).quoteId)
+        pass(32.seconds - 1.milliseconds)
+        assertTrue(fixture.quotes.restoreQuote("1"))
+        assertEquals("지워도 남는 생각", fixture.thought())
+        viewModel.onExitConsumed()
+        assertNull(viewModel.uiState.value.exit)
+    }
+
+    @Test
+    fun quoteRemovedElsewhere_goesBack() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val viewModel = viewModel(fixture)
+
+        fixture.quotes.deleteQuote("1")
+        settle()
+
+        assertEquals(QuoteDetailExit.Back, viewModel.uiState.value.exit)
+    }
+
+    @Test
+    fun otherQuotes_areFromTheSameBookByPage() = runViewModelTest {
+        val fixture = fixtureOf(
+            testQuote("1", page = 98),
+            testQuote("2", page = 120),
+            testQuote("3", page = 9),
+            testQuote("4", bookId = "other"),
+        )
+        val viewModel = viewModel(fixture)
+        settle()
+
+        assertEquals(listOf("3", "2"), viewModel.content().otherQuotes.map { it.id })
+    }
+
+    @Test
+    fun moreSelection_ignoresSecondChoiceAndDropsItWhenSheetComesBack() {
+        val selection = MoreSelection()
+        selection.onSheetMoved(100f)
+        assertTrue(selection.select(QuoteMoreAction.SHARE))
+        selection.onSheetMoved(300f)
+        assertFalse(selection.select(QuoteMoreAction.DELETE))
+
+        selection.onSheetMoved(100f)
+
+        assertNull(selection.take())
+        assertTrue(selection.select(QuoteMoreAction.COPY))
+        assertEquals(QuoteMoreAction.COPY, selection.take())
+    }
+
+    private fun viewModel(fixture: RecordTestFixture) = QuoteDetailViewModel(
+        quoteId = "1",
+        quoteRepository = fixture.quotes,
+        currentTime = fixture.time,
+        applicationScope = CoroutineScope(Dispatchers.Main),
+    )
+
+    private fun QuoteDetailViewModel.content() =
+        uiState.value.content as QuoteDetailContent.Content
+
+    private fun QuoteDetailViewModel.draft() =
+        (content().thought as QuoteThoughtState.Write).state
+
+    private fun QuoteDetailViewModel.write(text: String) {
+        draft().setTextAndPlaceCursorAtEnd(text)
+    }
+
+    private suspend fun RecordTestFixture.quote() = quotes.observeQuote("1").first()!!.quote
+
+    private suspend fun RecordTestFixture.thought() = quote().thought
+}
