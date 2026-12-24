@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ShortUnderlineCurve와 같은 곡선. 선이 잘리지 않게 y를 1.5 내렸고 색은 위젯에서 입힌다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="4dp"
+    android:viewportWidth="56"
+    android:viewportHeight="4">
+    <path
+        android:pathData="M0,1.9906C8,0.7906 16,2.7906 25,1.7906C34,0.7906 43,2.7906 56,1.5906"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+</vector>

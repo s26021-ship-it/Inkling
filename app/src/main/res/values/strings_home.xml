@@ -1,0 +1,23 @@
+<resources>
+    <string name="home_profile">내 정보</string>
+    <string name="home_daily_quote">오늘의 문장</string>
+    <string name="home_other_quote">다른 문장</string>
+    <string name="home_share">공유</string>
+    <string name="home_finished_count">%1$s권</string>
+    <string name="home_finished_label">올해 읽은 책</string>
+    <string name="home_recent_title">최근에 모은 문장</string>
+    <string name="home_recent_all">전체</string>
+    <string name="home_daily_author_page">%1$s, %2$s</string>
+    <string name="home_empty_title">아직 모은 문장이 없어요</string>
+    <string name="home_empty_description">마음에 남은 한 줄을 찍어서 모아보세요.</string>
+    <string name="home_empty_action">첫 문장 찍기</string>
+    <string name="home_empty_step_capture">페이지 찍기</string>
+    <string name="home_empty_step_pick">문장 고르기</string>
+    <string name="home_empty_step_save">저장하기</string>
+
+    <string name="notification_guide_title">첫 문장을 모았어요</string>
+    <string name="notification_guide_question">모은 문장을 매일 하나씩 보내드릴까요?</string>
+    <string name="notification_guide_description">매일 %1$s에 알려드려요.\n시간은 내 정보에서 바꿀 수 있어요.</string>
+    <string name="notification_guide_later">나중에</string>
+    <string name="notification_guide_accept">알림 받기</string>
+</resources>
