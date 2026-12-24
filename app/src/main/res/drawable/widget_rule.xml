@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 큰 문장 위젯의 곧은 선. 길이와 굵기는 손그림 밑줄과 같고 색은 위젯에서 입힌다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="4dp"
+    android:viewportWidth="56"
+    android:viewportHeight="4">
+    <path
+        android:pathData="M1,2L55,2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 공유 카드 전용 폴더만 연다. -->
+    <cache-path
+        name="share_cards"
+        path="share_cards/" />
+</paths>
