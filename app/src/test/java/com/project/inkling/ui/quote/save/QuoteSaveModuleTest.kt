@@ -1,0 +1,16 @@
+package com.project.inkling.ui.quote.save
+
+import com.project.inkling.di.appModule
+import org.junit.Test
+import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.dsl.module
+import org.koin.test.verify.verify
+
+class QuoteSaveModuleTest {
+    @OptIn(KoinExperimentalAPI::class)
+    @Test
+    fun quoteSaveModule_hasEveryConstructorDependency() {
+        module { includes(appModule, quoteSaveModule) }
+            .verify(extraTypes = listOf(QuoteSaveArgs::class))
+    }
+}
