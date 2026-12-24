@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">내 정보</string>
+    <string name="settings_back">뒤로</string>
+    <!-- 화면에 보이는 숫자는 %s로 받는다. %d는 기기 언어에 따라 현지 숫자로 바뀐다. -->
+    <string name="settings_finished_book_count">%1$s권</string>
+    <string name="settings_finished_book_label">올해 읽은 책</string>
+    <string name="settings_quote_count">%1$s개</string>
+    <string name="settings_quote_label">모은 문장</string>
+    <string name="settings_monthly_quote_label">이번 달 문장</string>
+    <string name="settings_section_notification">알림</string>
+    <string name="settings_section_app">앱 정보</string>
+    <string name="settings_section_records">기록 관리</string>
+    <string name="settings_daily_quote_notification">오늘의 문장 알림</string>
+    <string name="settings_notification_time">알림 시간</string>
+    <string name="settings_terms">이용약관</string>
+    <string name="settings_privacy_policy">개인정보 처리방침</string>
+    <string name="settings_app_version">앱 버전</string>
+    <string name="settings_create_backup">백업 파일 만들기</string>
+    <string name="settings_import_backup">백업 파일 가져오기</string>
+    <string name="settings_delete_records">모든 기록 지우기</string>
+    <string name="settings_permission_off">기기 설정에서 알림이 꺼져 있어요</string>
+    <string name="settings_open_notification_settings">설정 열기</string>
+    <string name="settings_preparing">아직 준비 중이에요</string>
+    <string name="settings_delete_dialog_title">모든 기록을 지울까요?</string>
+    <string name="settings_delete_dialog_description">모은 문장 %1$s개와 책 기록이 모두 삭제돼요.\n되돌릴 수 없어요.</string>
+    <string name="settings_delete_dialog_cancel">취소</string>
+    <string name="settings_delete_dialog_confirm">삭제하기</string>
+    <string name="settings_time_am">오전</string>
+    <string name="settings_time_pm">오후</string>
+    <string name="settings_time_value">%1$s %2$s</string>
+    <string name="settings_time_hour">%1$s시</string>
+    <string name="settings_time_minute">%1$s분</string>
+    <string name="settings_time_hour_up">1시간 늘리기</string>
+    <string name="settings_time_hour_down">1시간 줄이기</string>
+    <string name="settings_time_minute_up">5분 늘리기</string>
+    <string name="settings_time_minute_down">5분 줄이기</string>
+    <string name="settings_time_confirm">이 시간으로 바꾸기</string>
+</resources>
