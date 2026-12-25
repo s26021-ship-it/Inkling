@@ -8,6 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.project.inkling.domain.BookSearchResult
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LargeFontSheetPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.theme.InklingTheme
 
 private val previewDemians = listOf(
@@ -50,36 +53,42 @@ private fun AddPreview(
 }
 
 @Preview(name = "책 추가", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookAddResultsPreview() {
     AddPreview("데미안", BookSearchState.Results("데미안", previewDemians))
 }
 
 @Preview(name = "책 추가(검색 결과 없음)", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookAddNoResultsPreview() {
     AddPreview("달빛 서재", BookSearchState.NoResults("달빛 서재"))
 }
 
 @Preview(name = "책 추가(문장 저장 중)", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookAddSelectingPreview() {
     AddPreview("데미안", BookSearchState.Results("데미안", previewDemians), isSelecting = true)
 }
 
 @Preview(name = "책 추가(처음)", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookAddIdlePreview() {
     AddPreview("", BookSearchState.Idle)
 }
 
 @Preview(name = "책 추가(검색할 수 없음)", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookAddUnavailablePreview() {
     AddPreview("데미안", BookSearchState.Unavailable("데미안"))
 }
 
 @Preview(name = "책 검색 시트 내용", widthDp = 390, showBackground = true)
+@LargeFontSheetPreview
 @Composable
 private fun BookSearchSheetContentPreview() {
     InklingTheme {
@@ -91,5 +100,28 @@ private fun BookSearchSheetContentPreview() {
                 onSelect = {},
             )
         }
+    }
+}
+
+@LargeFontPreview
+@Composable
+private fun BookAddLongTitlePreview() {
+    val first = previewDemians.first()
+    val longBook = first.copy(result = first.result.copy(title = LongPreviewTitle))
+    AddPreview("데미안", BookSearchState.Results("데미안", listOf(longBook)))
+}
+
+@LargeFontPreview
+@Composable
+private fun BookAddToastPreview() {
+    InklingTheme {
+        BookAddScreen(
+            uiState = BookAddUiState(
+                query = TextFieldState("데미안"),
+                search = BookSearchState.Results("데미안", previewDemians),
+                toastId = 1,
+            ),
+            onEvent = {},
+        )
     }
 }

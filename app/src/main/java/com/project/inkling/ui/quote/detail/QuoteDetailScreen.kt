@@ -2,6 +2,7 @@ package com.project.inkling.ui.quote.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,7 @@ fun QuoteDetailScreen(
     onThoughtFocusLost: () -> Unit,
     onToastDismiss: (toastId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    bodyOverlay: @Composable (PaddingValues) -> Unit = {},
 ) {
     val content = uiState.content as? QuoteDetailContent.Content
     val focusManager = LocalFocusManager.current
@@ -150,6 +152,7 @@ fun QuoteDetailScreen(
             onDismiss = { onToastDismiss(it.id) },
             contentPadding = innerPadding,
         )
+        bodyOverlay(innerPadding)
     }
     if (uiState.isMoreOpen && content != null) {
         QuoteMoreSheet(

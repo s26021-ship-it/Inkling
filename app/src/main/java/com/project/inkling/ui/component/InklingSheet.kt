@@ -1,6 +1,8 @@
 package com.project.inkling.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,10 +40,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.project.inkling.R
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -89,6 +95,7 @@ fun InklingSheet(
         SheetCloser(sheetState, coroutineScope, onHidden = { currentOnDismissRequest() })
     }
     val close: () -> Unit = closer::close
+    val closeFromContent: () -> Unit = closer::closeAfterSelection
 
     ModalBottomSheet(
         // 뒤로 가기, 바깥 누름, 끌어내림도 같은 길로 닫아 알림이 한 번만 가게 한다.
@@ -113,6 +120,7 @@ fun InklingSheet(
                 .fillMaxWidth()
                 // 그림자 자리는 투명해서 뒤 화면처럼 보이므로 눌러도 닫히게 한다.
                 .pointerInput(Unit) { detectTapGestures { close() } }
+                .ignoreTapsWhileClosing(closer)
                 .padding(top = if (isCompact) 0.dp else SheetShadowMargin),
             contentAlignment = Alignment.TopCenter,
         ) {
@@ -122,7 +130,7 @@ fun InklingSheet(
                 showsHandle = !isCompact,
                 contentSpacing = contentSpacing,
                 isContentScrollable = isContentScrollable,
-                content = { content(close) },
+                content = { content(closeFromContent) },
             )
         }
     }
@@ -138,16 +146,67 @@ private class SheetCloser(
     private var hideJob: Job? = null
     private var isClosed = false
 
+    private var isHidingSelection = false
+    private var isResumePending = false
+
+    /** 본문에서 고른 동작을 두고 닫는 중이다. */
+    val isSelectionClosing: Boolean
+        get() = isHidingSelection || isResumePending
+
+    fun sheetOffset(): Float = sheetState.requireOffset()
+
+    fun resumeClose() {
+        // 한 프레임 기다리는 동안 들어온 탭도 삼키도록 먼저 표시한다.
+        isResumePending = true
+        coroutineScope.launch {
+            // 손을 뗀 뒤 Material이 시작하는 정착 움직임보다 나중에 내린다.
+            withFrameNanos {}
+            isResumePending = false
+            closeAfterSelection()
+        }
+    }
+
+    fun closeAfterSelection() {
+        if (isClosed) return
+        isHidingSelection = true
+        close()
+    }
+
     fun close() {
         if (isClosed || hideJob?.isActive == true) return
         hideJob = coroutineScope.launch {
             // 내려가는 중에 다시 끌어올리면 여기서 취소되어, 다음 닫기를 새로 받는다.
-            sheetState.hide()
-            isClosed = true
-            onHidden()
+            try {
+                sheetState.hide()
+                isClosed = true
+                onHidden()
+            } finally {
+                isHidingSelection = false
+            }
         }
     }
 }
+
+/**
+ * 본문에서 고른 뒤 내려가는 시트를 누르면 시트가 붙잡혀 멈추고, 고른 동작이 다음 닫기 때 실행된다.
+ * 그런 탭은 삼키고 마저 내린다. 끌어올려 선택을 거두는 것은 그대로 둔다.
+ */
+private fun Modifier.ignoreTapsWhileClosing(closer: SheetCloser): Modifier =
+    pointerInput(closer) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!closer.isSelectionClosing) return@awaitEachGesture
+            val downOffset = closer.sheetOffset()
+            var event: PointerEvent
+            do {
+                event = awaitPointerEvent(PointerEventPass.Initial)
+            } while (event.changes.any { it.pressed })
+            if (abs(closer.sheetOffset() - downOffset) <= viewConfiguration.touchSlop) {
+                event.changes.forEach { it.consume() }
+                closer.resumeClose()
+            }
+        }
+    }
 
 /** 키보드가 움직이는 매 프레임이 아니라 보임 여부가 바뀔 때만 다시 그린다. */
 @Composable
@@ -259,6 +318,7 @@ private val SheetTitleRowHeight = 44.dp
 
 /** 시트는 별도 창에서 숨은 상태로 시작해 멈춘 Preview에 나오지 않는다. 창 안의 면만 그린다. */
 @Preview(name = "시트", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun SheetSurfacePreview() {
     InklingTheme {

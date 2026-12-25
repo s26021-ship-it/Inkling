@@ -16,4 +16,9 @@ class RecognizedPageStore {
     fun put(page: BookPage) {
         mutableLatest.value = RecognizedPage(UUID.randomUUID().toString(), page)
     }
+
+    /** 촬영 흐름이 끝나면 읽은 글을 메모리에 남기지 않는다. */
+    fun clear() {
+        mutableLatest.value = null
+    }
 }

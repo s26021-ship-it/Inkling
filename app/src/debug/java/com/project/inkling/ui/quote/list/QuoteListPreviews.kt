@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.project.inkling.domain.QuoteSort
+import com.project.inkling.ui.component.LargeFontPreview
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.YearMonth
 
@@ -120,25 +121,31 @@ internal fun QuoteListSample(uiState: QuoteListUiState) {
 private fun QuoteListPreview() = QuoteListSample(QuoteListSamples.list)
 
 @Preview(name = "지운 뒤", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteListDeletedPreview() = QuoteListSample(QuoteListSamples.afterDelete)
 
 @Preview(name = "책별", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteListByBookPreview() = QuoteListSample(QuoteListSamples.byBook)
 
 @Preview(name = "검색 결과 없음", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteListNoResultPreview() = QuoteListSample(QuoteListSamples.noResult)
 
 @Preview(name = "빈 목록", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteListEmptyPreview() = QuoteListSample(QuoteListSamples.empty)
 
 @Preview(name = "긴 글과 저자 없음", widthDp = 320, heightDp = 640)
+@LargeFontPreview
 @Composable
 private fun QuoteListLongPreview() = QuoteListSample(QuoteListSamples.longText)
 
 @Preview(name = "불러오는 중", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteListLoadingPreview() = QuoteListSample(QuoteListUiState())

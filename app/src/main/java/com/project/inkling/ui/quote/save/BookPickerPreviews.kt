@@ -7,6 +7,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.ui.component.LargeFontSheetPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.theme.InklingTheme
 
 private val SampleBooks = listOf(
@@ -36,19 +38,37 @@ private fun BookPickerPreviewContent(uiState: BookPickerUiState) {
 }
 
 @Preview(name = "책 선택", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun BookPickerPreview() = BookPickerPreviewContent(
     BookPickerUiState(TextFieldState(), isLoading = false, books = SampleBooks),
 )
 
 @Preview(name = "책 선택, 책 없음", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun BookPickerNoBooksPreview() = BookPickerPreviewContent(
     BookPickerUiState(TextFieldState(), isLoading = false, hasNoBooks = true),
 )
 
 @Preview(name = "책 선택, 검색 결과 없음", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun BookPickerNoResultPreview() = BookPickerPreviewContent(
     BookPickerUiState(TextFieldState("없는 책"), isLoading = false),
 )
+
+@LargeFontSheetPreview
+@Composable
+private fun BookPickerLongTitlePreview() = BookPickerPreviewContent(
+    BookPickerUiState(
+        TextFieldState(),
+        isLoading = false,
+        books = listOf(SampleBooks.first().copy(title = LongPreviewTitle)),
+    ),
+)
+
+@LargeFontSheetPreview
+@Composable
+private fun BookPickerLoadingPreview() =
+    BookPickerPreviewContent(BookPickerUiState(TextFieldState()))

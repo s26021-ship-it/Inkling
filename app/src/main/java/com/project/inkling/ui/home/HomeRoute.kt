@@ -1,5 +1,6 @@
 package com.project.inkling.ui.home
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -15,6 +16,7 @@ fun HomeRoute(
     onAllQuotesClick: () -> Unit,
     onCaptureClick: () -> Unit,
     modifier: Modifier = Modifier,
+    bodyOverlay: @Composable (PaddingValues) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -28,5 +30,6 @@ fun HomeRoute(
         onAllQuotesClick = onAllQuotesClick,
         onCaptureClick = onCaptureClick,
         modifier = modifier,
+        bodyOverlay = bodyOverlay,
     )
 }

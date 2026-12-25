@@ -39,6 +39,8 @@ import com.project.inkling.ui.component.InklingToastHost
 import com.project.inkling.ui.component.InklingToastMessage
 import com.project.inkling.ui.component.InklingToggleMenuRow
 import com.project.inkling.ui.component.InklingTopBar
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.ShareCard
 import com.project.inkling.ui.component.inklingContentWidth
 import com.project.inkling.ui.format.shareSourceText
@@ -263,6 +265,7 @@ private val PreviewContent = ShareUiState.Content(
 )
 
 @Preview(name = "8-1248 공유 카드", widthDp = 390, heightDp = 909)
+@LargeFontPreview
 @Composable
 private fun ShareContentPreview() = ShareScreenPreviewContent(PreviewContent)
 
@@ -273,5 +276,38 @@ private fun ShareWithoutOptionsPreview() = ShareScreenPreviewContent(
 )
 
 @Preview(name = "문장 없음", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun ShareMissingPreview() = ShareScreenPreviewContent(ShareUiState.NotFound)
+
+@LargeFontPreview
+@Composable
+private fun ShareLongTitlePreview() =
+    ShareScreenPreviewContent(PreviewContent.copy(bookTitle = LongPreviewTitle))
+
+@LargeFontPreview
+@Composable
+private fun ShareLoadingPreview() =
+    ShareScreenPreviewContent(ShareUiState.Loading)
+
+@LargeFontPreview
+@Composable
+private fun ShareColorPickerPreview() =
+    ShareScreenPreviewContent(PreviewContent.copy(isColorPickerOpen = true))
+
+@LargeFontPreview
+@Composable
+private fun ShareExportingPreview() =
+    ShareScreenPreviewContent(PreviewContent.copy(pendingExport = ShareExport.Share))
+
+@LargeFontPreview
+@Composable
+private fun ShareSavedNoticePreview() = ShareScreenPreviewContent(
+    PreviewContent.copy(notice = ShareNotice(1, ShareNotice.IMAGE_SAVED)),
+)
+
+@LargeFontPreview
+@Composable
+private fun ShareSaveFailedNoticePreview() = ShareScreenPreviewContent(
+    PreviewContent.copy(notice = ShareNotice(1, ShareNotice.IMAGE_SAVE_FAILED)),
+)

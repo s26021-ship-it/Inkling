@@ -13,7 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -27,15 +30,18 @@ import com.project.inkling.ui.component.ButtonPair
 import com.project.inkling.ui.component.ButtonPairStyle
 import com.project.inkling.ui.component.InklingButtonAction
 import com.project.inkling.ui.component.InklingSheet
+import com.project.inkling.ui.component.LargeFontSheetPreview
 import com.project.inkling.ui.component.PrimaryActionButton
 import com.project.inkling.ui.component.SecondaryActionButton
 import com.project.inkling.ui.component.breakingAtSpaces
+import com.project.inkling.ui.permission.NotificationPermission
+import com.project.inkling.ui.permission.rememberNotificationPermission
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
+import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 첫 문장을 저장한 화면 위에 한 번 띄우는 알림 안내. 언제 띄울지는 부르는 화면이 정한다.
@@ -46,6 +52,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun NotificationGuideRoute(
     onClosed: () -> Unit,
     viewModel: NotificationGuideViewModel = koinViewModel(),
+    permission: NotificationPermission? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnClosed by rememberUpdatedState(onClosed)
@@ -55,9 +62,23 @@ fun NotificationGuideRoute(
             currentOnClosed()
         }
     }
+    // 권한을 허용하든 거절하든 답을 받은 뒤에 닫는다.
+    var closeAfterRequest by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val devicePermission = rememberNotificationPermission(
+        onResult = { closeAfterRequest?.invoke() ?: viewModel.onSheetDismissed() },
+    )
+    val notificationPermission = permission ?: devicePermission
     NotificationGuideSheet(
         notificationTime = uiState.notificationTime,
-        onAcceptClick = viewModel::onAcceptClick,
+        onAcceptClick = { close ->
+            viewModel.onAcceptClick()
+            if (notificationPermission.isGranted) {
+                close()
+            } else {
+                closeAfterRequest = close
+                notificationPermission.request()
+            }
+        },
         onDismissRequest = viewModel::onSheetDismissed,
     )
 }
@@ -65,7 +86,7 @@ fun NotificationGuideRoute(
 @Composable
 fun NotificationGuideSheet(
     notificationTime: LocalTime,
-    onAcceptClick: () -> Unit,
+    onAcceptClick: (close: () -> Unit) -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -77,10 +98,7 @@ fun NotificationGuideSheet(
         NotificationGuideContent(
             notificationTime = notificationTime,
             onLaterClick = close,
-            onAcceptClick = {
-                onAcceptClick()
-                close()
-            },
+            onAcceptClick = { onAcceptClick(close) },
         )
     }
 }
@@ -172,6 +190,7 @@ private val BellIconSize = 32.dp
 
 /** 시트는 별도 창에서 숨은 상태로 시작해 멈춘 Preview에 나오지 않아 본문만 그린다. */
 @Preview(name = "66-2954 알림 받기 안내", widthDp = 390, showBackground = true)
+@LargeFontSheetPreview
 @Composable
 private fun NotificationGuideContentPreview() {
     InklingTheme {

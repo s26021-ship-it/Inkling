@@ -7,6 +7,7 @@ data class SettingsActions(
     val onBackClick: () -> Unit = {},
     val onNotificationToggle: (Boolean) -> Unit = {},
     val onOpenNotificationSettings: () -> Unit = {},
+    val onRequestNotificationPermission: () -> Unit = onOpenNotificationSettings,
     val onNotificationTimeClick: () -> Unit = {},
     val onPickerTimeChange: (LocalTime) -> Unit = {},
     val onPickerTimeConfirm: () -> Unit = {},

@@ -46,6 +46,8 @@ import com.project.inkling.ui.component.InklingIconButton
 import com.project.inkling.ui.component.InklingTextArea
 import com.project.inkling.ui.component.InklingTextAreaStyle
 import com.project.inkling.ui.component.InklingTopBar
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.RatingInput
 import com.project.inkling.ui.component.breakingAtSpaces
 import com.project.inkling.ui.component.inklingContentWidth
@@ -55,9 +57,9 @@ import com.project.inkling.ui.format.labelRes
 import com.project.inkling.ui.format.toInklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
-import java.time.LocalDate
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import java.time.LocalDate
 
 /** @param onClose 저장했거나 그만둘 때. 책 상세로 돌아간다. */
 @Composable
@@ -325,6 +327,7 @@ private val previewContent = ReviewUiState.Content(
 )
 
 @Preview(widthDp = 390, heightDp = 938)
+@LargeFontPreview
 @Composable
 private fun ReviewPreview() {
     InklingTheme {
@@ -333,6 +336,7 @@ private fun ReviewPreview() {
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun ReviewEmptyPreview() {
     InklingTheme {
@@ -348,3 +352,51 @@ private fun ReviewEmptyPreview() {
         )
     }
 }
+
+@Composable
+private fun ReviewPreviewContent(uiState: ReviewUiState) {
+    InklingTheme {
+        ReviewScreen(uiState, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
+    }
+}
+
+@LargeFontPreview
+@Composable
+private fun ReviewLongTitlePreview() =
+    ReviewPreviewContent(
+        previewContent.copy(book = previewContent.book.copy(title = LongPreviewTitle)),
+    )
+
+@LargeFontPreview
+@Composable
+private fun ReviewLoadingPreview() =
+    ReviewPreviewContent(ReviewUiState.Loading)
+
+@LargeFontPreview
+@Composable
+private fun ReviewErrorPreview() =
+    ReviewPreviewContent(previewContent.copy(error = ReviewError.INVALID_PERIOD))
+
+@LargeFontPreview
+@Composable
+private fun ReviewSaveFailedPreview() =
+    ReviewPreviewContent(previewContent.copy(error = ReviewError.SAVE_FAILED))
+
+@LargeFontPreview
+@Composable
+private fun ReviewExitPreview() =
+    ReviewPreviewContent(previewContent.copy(dialog = ReviewDialog.ExitConfirm))
+
+@LargeFontPreview
+@Composable
+private fun ReviewDatePickerPreview() =
+    ReviewPreviewContent(
+        previewContent.copy(
+            dialog = ReviewDialog.DatePicker(DateTarget.END, LocalDate.of(2026, 11, 24)),
+        ),
+    )
+
+@LargeFontPreview
+@Composable
+private fun ReviewSavingPreview() =
+    ReviewPreviewContent(previewContent.copy(isSaving = true))

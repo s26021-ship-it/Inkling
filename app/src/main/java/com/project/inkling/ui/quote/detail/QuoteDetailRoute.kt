@@ -2,6 +2,7 @@ package com.project.inkling.ui.quote.detail
 
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -36,6 +37,7 @@ fun QuoteDetailRoute(
     modifier: Modifier = Modifier,
     isEdited: Boolean = false,
     onEditedConsumed: () -> Unit = {},
+    bodyOverlay: @Composable (PaddingValues) -> Unit = {},
     viewModel: QuoteDetailViewModel = koinViewModel(key = "detail:$quoteId") {
         parametersOf(quoteId)
     },
@@ -104,5 +106,6 @@ fun QuoteDetailRoute(
         },
         onToastDismiss = viewModel::dismissToast,
         modifier = modifier,
+        bodyOverlay = bodyOverlay,
     )
 }

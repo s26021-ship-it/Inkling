@@ -28,7 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -151,7 +151,7 @@ class SettingsRouteTest {
     }
 
     @Test
-    fun losingPermission_closesTimeSheetAndKeepsSavedValue() {
+    fun losingPermission_closesTimeSheetAndTurningOnAsksForIt() {
         rule.setContent(route)
         rule.onNodeWithText("알림 시간").performClick()
 
@@ -162,7 +162,8 @@ class SettingsRouteTest {
 
         rule.onNodeWithText("이 시간으로 바꾸기").assertDoesNotExist()
         assertEquals(1, openSettingsCount)
-        assertFalse(savedSettings().isNotificationEnabled)
+        // 권한 없이 켜려 한 뜻은 남아, 허용하고 돌아오면 켜진 모양이 된다.
+        assertTrue(savedSettings().isNotificationEnabled)
     }
 
     private fun savedSettings() = runBlocking { settings.observeSettings().first() }

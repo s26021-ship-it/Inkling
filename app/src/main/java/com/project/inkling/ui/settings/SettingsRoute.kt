@@ -27,6 +27,7 @@ fun SettingsRoute(
     onRecordsCleared: () -> Unit,
     modifier: Modifier = Modifier,
     isNotificationPermitted: Boolean = true,
+    onRequestNotificationPermission: () -> Unit = onOpenNotificationSettings,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,6 +50,11 @@ fun SettingsRoute(
             onBackClick = onBackClick,
             onNotificationToggle = viewModel::setNotificationEnabled,
             onOpenNotificationSettings = onOpenNotificationSettings,
+            // 켜려던 뜻을 먼저 남긴다. 권한이 생기면 그대로 켜진 모양이 된다.
+            onRequestNotificationPermission = {
+                viewModel.setNotificationEnabled(true)
+                onRequestNotificationPermission()
+            },
             onNotificationTimeClick = viewModel::openTimePicker,
             onPickerTimeChange = viewModel::selectPickerTime,
             onPickerTimeConfirm = viewModel::confirmPickerTime,

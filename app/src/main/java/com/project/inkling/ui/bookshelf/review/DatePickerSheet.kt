@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -40,6 +41,7 @@ import com.project.inkling.ui.component.InklingButtonSize
 import com.project.inkling.ui.component.InklingIconButton
 import com.project.inkling.ui.component.InklingSecondaryButton
 import com.project.inkling.ui.component.InklingSheet
+import com.project.inkling.ui.component.LargeFontSheetPreview
 import com.project.inkling.ui.format.dateText
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
@@ -272,6 +274,7 @@ private val DayCircleSize = 40.dp
 private val TodayBorderWidth = 1.dp
 
 @Preview(widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun DatePickerContentPreview() {
     InklingTheme {
@@ -281,6 +284,8 @@ private fun DatePickerContentPreview() {
             endDate = LocalDate.of(2026, 11, 20),
             today = LocalDate.of(2026, 11, 24),
             onDateSelected = {},
+            // 시트의 좌우 여백과 같게 두어야 7칸이 잘리지 않는다.
+            modifier = Modifier.padding(horizontal = InklingTheme.spacing.space20),
         )
     }
 }
