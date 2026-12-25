@@ -13,7 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -30,6 +33,8 @@ import com.project.inkling.ui.component.InklingSheet
 import com.project.inkling.ui.component.PrimaryActionButton
 import com.project.inkling.ui.component.SecondaryActionButton
 import com.project.inkling.ui.component.breakingAtSpaces
+import com.project.inkling.ui.permission.NotificationPermission
+import com.project.inkling.ui.permission.rememberNotificationPermission
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.LocalTime
@@ -46,6 +51,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun NotificationGuideRoute(
     onClosed: () -> Unit,
     viewModel: NotificationGuideViewModel = koinViewModel(),
+    permission: NotificationPermission? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnClosed by rememberUpdatedState(onClosed)
@@ -55,9 +61,23 @@ fun NotificationGuideRoute(
             currentOnClosed()
         }
     }
+    // 권한을 허용하든 거절하든 답을 받은 뒤에 닫는다.
+    var closeAfterRequest by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val devicePermission = rememberNotificationPermission(
+        onResult = { closeAfterRequest?.invoke() ?: viewModel.onSheetDismissed() },
+    )
+    val notificationPermission = permission ?: devicePermission
     NotificationGuideSheet(
         notificationTime = uiState.notificationTime,
-        onAcceptClick = viewModel::onAcceptClick,
+        onAcceptClick = { close ->
+            viewModel.onAcceptClick()
+            if (notificationPermission.isGranted) {
+                close()
+            } else {
+                closeAfterRequest = close
+                notificationPermission.request()
+            }
+        },
         onDismissRequest = viewModel::onSheetDismissed,
     )
 }
@@ -65,7 +85,7 @@ fun NotificationGuideRoute(
 @Composable
 fun NotificationGuideSheet(
     notificationTime: LocalTime,
-    onAcceptClick: () -> Unit,
+    onAcceptClick: (close: () -> Unit) -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -77,10 +97,7 @@ fun NotificationGuideSheet(
         NotificationGuideContent(
             notificationTime = notificationTime,
             onLaterClick = close,
-            onAcceptClick = {
-                onAcceptClick()
-                close()
-            },
+            onAcceptClick = { onAcceptClick(close) },
         )
     }
 }

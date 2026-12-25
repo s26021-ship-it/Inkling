@@ -79,6 +79,7 @@ fun BookListRoute(
     onBookClick: (bookId: String) -> Unit,
     onTabSelected: (InklingTab) -> Unit,
     modifier: Modifier = Modifier,
+    bodyOverlay: @Composable (PaddingValues) -> Unit = {},
     viewModel: BookListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,6 +93,7 @@ fun BookListRoute(
         onSortSelected = viewModel::onSortSelected,
         onSortSheetDismissed = viewModel::onSortSheetDismissed,
         modifier = modifier,
+        bodyOverlay = bodyOverlay,
     )
 }
 
@@ -106,6 +108,7 @@ fun BookListScreen(
     onSortSelected: (BookSort) -> Unit,
     onSortSheetDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    bodyOverlay: @Composable (PaddingValues) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -142,6 +145,7 @@ fun BookListScreen(
                 )
             }
         }
+        bodyOverlay(innerPadding)
     }
     if (uiState is BookListUiState.Content && uiState.isSortSheetVisible) {
         SortSheet(

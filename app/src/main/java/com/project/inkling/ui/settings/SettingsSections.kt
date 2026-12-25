@@ -45,7 +45,7 @@ internal fun NotificationSection(content: SettingsUiState.Content, actions: Sett
                     if (content.isNotificationPermitted) {
                         actions.onNotificationToggle(isChecked)
                     } else {
-                        actions.onOpenNotificationSettings()
+                        actions.onRequestNotificationPermission()
                     }
                 },
             )

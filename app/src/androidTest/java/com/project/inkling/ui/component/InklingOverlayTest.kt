@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -113,6 +114,23 @@ class InklingOverlayTest {
             close.performSemanticsAction(SemanticsActions.OnClick)
             rule.mainClock.advanceTimeByFrame()
         }
+
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun sheet_secondTapWhileHidingStillDismisses() {
+        var calls = 0
+        setSheet { calls++ }
+        val choice = rule.onNodeWithText("고르기")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+
+        choice.performTouchInput { click() }
+        rule.mainClock.advanceTimeBy(48)
+        // 내려가는 중의 터치가 시트를 붙잡으면 골라 둔 동작이 다음 닫기 때 실행된다.
+        choice.performTouchInput { click() }
+        rule.mainClock.advanceTimeBy(2_000)
 
         assertEquals(1, calls)
     }

@@ -20,9 +20,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.ui.home.HomeRoute
 import com.project.inkling.ui.home.NotificationGuideRoute
-import com.project.inkling.ui.home.homeModule
+import com.project.inkling.ui.permission.NotificationPermission
 import com.project.inkling.ui.share.ShareRoute
-import com.project.inkling.ui.share.shareModule
 import com.project.inkling.ui.theme.InklingColors
 import com.project.inkling.ui.theme.InklingTheme
 import java.io.File
@@ -31,25 +30,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.koin.core.context.loadKoinModules
 import org.koin.mp.KoinPlatform
 
-/**
- * 화면 모듈을 앱의 Koin에 올려 ViewModel까지 실제로 이어 누른다. debug 견본 데이터를 쓴다.
- * 앱이 모듈을 직접 등록한 뒤에도 정의를 지우지 않도록 내리지 않는다.
- */
+/** 앱의 Koin에 올라간 ViewModel까지 실제로 이어 누른다. debug 견본 데이터를 쓴다. */
 class FeatureRouteTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-
-    @Before
-    fun setUp() = loadKoinModules(listOf(homeModule, shareModule))
 
     @Test
     fun home_otherQuoteChangesTheCard() {
@@ -104,7 +95,9 @@ class FeatureRouteTest {
     @Test
     fun notificationGuide_acceptSavesSettingsAndClosesOnce() {
         var closedCount = 0
-        show { NotificationGuideRoute(onClosed = { closedCount++ }) }
+        show {
+            NotificationGuideRoute(onClosed = { closedCount++ }, permission = permission)
+        }
         waitForText("알림 받기")
 
         compose.onNodeWithText("알림 받기").performClick()
@@ -112,6 +105,7 @@ class FeatureRouteTest {
         compose.waitForIdle()
 
         assertEquals(1, closedCount)
+        assertEquals(0, permission.requestCount)
         assertTrue(settings().isNotificationEnabled)
         assertTrue(settings().isNotificationGuideSeen)
     }
@@ -131,7 +125,9 @@ class FeatureRouteTest {
     ) {
         val wasEnabled = settings().isNotificationEnabled
         var closedCount = 0
-        show { NotificationGuideRoute(onClosed = { closedCount++ }) }
+        show {
+            NotificationGuideRoute(onClosed = { closedCount++ }, permission = permission)
+        }
         waitForText("알림 받기")
 
         compose.button().performClick()
@@ -142,6 +138,20 @@ class FeatureRouteTest {
         assertEquals(wasEnabled, settings().isNotificationEnabled)
         assertTrue(settings().isNotificationGuideSeen)
     }
+
+    /** 권한 요청 창은 시험에서 누를 수 없어 이미 허용한 것으로 둔다. */
+    private class GrantedPermission : NotificationPermission {
+        var requestCount = 0
+        override val isGranted = true
+
+        override fun request() {
+            requestCount++
+        }
+
+        override fun openSettings() = Unit
+    }
+
+    private val permission = GrantedPermission()
 
     private fun settings() = runBlocking {
         KoinPlatform.getKoin().get<SettingsRepository>().observeSettings().first()

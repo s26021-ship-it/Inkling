@@ -4,17 +4,27 @@
 
 ## 현재 상태
 
-개발 초기 단계입니다. Android Studio의 Compose 템플릿에 글꼴(Playfair Display, Noto Serif KR, Noto Sans KR)·텍스트 스타일과 디자인 토큰(색·간격·모서리·그림자), 아이콘·런처 아이콘, 기본 컴포넌트(버튼, 상단바, 하단 탭바·고정 바, 입력 칸, 선택 컴포넌트, 메뉴 행, 빈 상태, 토스트, 시트, 다이얼로그), 책과 문장 컴포넌트(표지, 책 카드·행, 별점, 문장 행, 공유 카드, 색 고르기 등)를 추가한 상태이며, 실행하면 "Hello Android!" 화면이 나타납니다. 컴포넌트는 `ui/component/`의 `ComponentCatalog.kt`, `BookCatalog.kt`, `QuoteCatalog.kt` Preview에서 볼 수 있습니다.
+개발 초기 단계입니다. 실행하면 처음 한 번은 시작하기 화면이 나오고 이어서 홈이 열립니다. 그다음부터는 바로 홈이 열립니다. 화면은 Navigation 3로 연결돼 있으며, 홈과 책장 목록에는 하단 탭 3개(오늘, 밑줄 긋기, 책장)가 있습니다. 촬영 화면에서는 CameraX 카메라와 ML Kit 한국어 글자 인식이 동작하고, 사진 고르기와 직접 입력도 할 수 있습니다.
 
-화면이 함께 쓸 모델과 Repository도 있습니다. 데이터베이스를 만들기 전이라 기록을 메모리에만 두므로 앱을 끄면 사라집니다. debug 빌드는 견본 데이터로, 출시 빌드는 빈 상태로 시작합니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 아래의 화면과 기능은 아직 구현되지 않았습니다. 작업 현황과 다음 할 일은 [`docs/HANDOFF.md`](docs/HANDOFF.md)에 정리합니다.
+기록(책, 문장 등)은 메모리에 임시로 저장하므로 앱이 종료되면 사라집니다. DataStore에는 시작 화면과 알림 안내를 봤는지만 남깁니다. debug 빌드는 견본 데이터로, 출시 빌드는 빈 상태로 시작합니다.
 
-화면과 기능에 쓸 라이브러리 가운데 지금 쓰는 것은 Koin(의존성 주입)과 코루틴입니다. 촬영 화면은 CameraX와 ML Kit 한국어 인식을 쓰며, 화면 이동이 연결되기 전이라 앱에서 들어갈 수는 없습니다. 데이터베이스와 네트워크를 사용하는 코드는 아직 없습니다. 카메라 권한은 촬영 화면에 들어갈 때 묻고, 사진은 파일로 남기지 않습니다. 다만 라이브러리가 요구하는 권한(인터넷, 네트워크 상태, 절전 해제, 부팅 완료, 포그라운드 서비스)과 앱 시작 시 초기화(WorkManager, ML Kit, OkHttp)는 이미 적용됩니다.
+아직 구현되지 않은 것은 다음과 같습니다.
+
+- 데이터베이스 저장
+- 도서관 API를 이용한 책 검색(debug 빌드는 견본 검색, 출시 빌드는 "쓸 수 없음")
+- 알림 예약(알림 권한 요청까지만 합니다)
+- 백업 파일 만들기와 가져오기(버튼만 있습니다)
+- 로그인
+
+카메라 권한은 촬영 화면에 들어갈 때 묻고, 촬영한 사진은 파일로 남기지 않습니다. 알림 권한은 알림을 받겠다고 누를 때 묻습니다. 다만 라이브러리가 요구하는 권한(인터넷, 네트워크 상태, 절전 해제, 부팅 완료, 포그라운드 서비스)과 앱 시작 시 초기화(WorkManager, ML Kit, OkHttp)는 이미 적용됩니다.
+
+공통 컴포넌트는 `ui/component/`의 `ComponentCatalog.kt`, `BookCatalog.kt`, `QuoteCatalog.kt` Preview에서 볼 수 있습니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 작업 현황과 다음 할 일은 [`docs/HANDOFF.md`](docs/HANDOFF.md)에 정리합니다.
 
 ## 디자인
 
 화면 디자인은 Figma 파일 "Inkling v3"를 기준으로 합니다.
 
-디자인 기준 예정 화면은 다음과 같습니다. 별도의 PRD 파일은 없습니다. 제품 조건은 [`docs/HANDOFF.md`](docs/HANDOFF.md)의 "공통 조건 원문"에 있으며, 아래는 예정 항목을 간추린 목록입니다.
+별도의 PRD 파일은 없습니다. 제품 조건은 [`docs/HANDOFF.md`](docs/HANDOFF.md)의 "공통 조건 원문"에, 제품 의도는 [`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md)에 있습니다. 앱의 주요 흐름은 다음과 같습니다.
 
 - 마음에 남은 문장을 사진으로 찍어 모으기
 - 모은 기록을 책장에서 보기
@@ -89,11 +99,16 @@ Inkling/
 │       │   │   ├── MainActivity.kt   # 앱 진입점
 │       │   │   ├── InklingApplication.kt # Koin 시작
 │       │   │   ├── data/repository/  # Repository 인터페이스와 메모리 임시 구현
+│       │   │   ├── data/settings/    # DataStore를 쓰는 설정 저장
 │       │   │   ├── di/               # Koin 모듈
 │       │   │   ├── domain/           # 모델과 규칙
 │       │   │   ├── ui/component/     # 공통 컴포넌트와 Preview 카탈로그
 │       │   │   ├── ui/format/        # 모델을 화면 값으로 바꾸는 함수
-│       │   │   └── ui/theme/         # 색·글꼴·간격·모서리·그림자 토큰, 아이콘, 테마
+│       │   │   ├── ui/navigation/    # 화면 이동
+│       │   │   ├── ui/permission/    # 알림 권한 요청
+│       │   │   ├── ui/theme/         # 색·글꼴·간격·모서리·그림자 토큰, 아이콘, 테마
+│       │   │   ├── ui/<기능>/        # start, home, bookshelf, capture, quote, share, settings 화면
+│       │   │   └── widget/           # Glance 위젯
 │       │   ├── res/                  # 리소스
 │       │   └── AndroidManifest.xml
 │       ├── debug/                    # 견본 데이터와 견본 책 검색
@@ -119,7 +134,7 @@ Inkling/
 | Lint | `./gradlew lintDebug` |
 | 계측 테스트 (기기 또는 에뮬레이터 필요) | `./gradlew connectedDebugAndroidTest` |
 
-현재 테스트는 템플릿의 예제 테스트와 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`, `ShadowTest`), 아이콘 단위 테스트(`IconTest`), 컴포넌트 단위 테스트, 모델·Repository·Koin 구성 단위 테스트와 계측 테스트(배치, 줄바꿈, 접근성 의미, 토스트, 시트·다이얼로그, 책·문장 컴포넌트, 색 고르기)가 있습니다.
+현재 테스트는 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`, `ShadowTest`), 아이콘 단위 테스트(`IconTest`), 컴포넌트 단위 테스트, 모델·Repository·Koin 구성 단위 테스트와 계측 테스트(배치, 줄바꿈, 접근성 의미, 토스트, 시트·다이얼로그, 책·문장 컴포넌트, 색 고르기)가 있고, 기능별 화면·ViewModel·화면 이동 테스트도 있습니다.
 
 ## 라이선스
 

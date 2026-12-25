@@ -1,0 +1,42 @@
+package com.project.inkling.ui.navigation
+
+import androidx.compose.runtime.getValue
+import androidx.navigation3.runtime.EntryProviderScope
+import com.project.inkling.ui.home.HomeRoute
+import com.project.inkling.ui.permission.rememberNotificationPermission
+import com.project.inkling.ui.settings.SettingsRoute
+import com.project.inkling.ui.share.ShareRoute
+
+/** 홈, 설정, 공유 카드. */
+internal fun EntryProviderScope<AppKey>.mainEntries(
+    navigator: AppNavigator,
+    deletedQuotes: DeletedQuoteViewModel,
+) {
+    screen<AppKey.Home> { key ->
+        HomeRoute(
+            onQuoteClick = { navigator.push(key, AppKey.QuoteDetail(it)) },
+            onShareClick = { navigator.push(key, AppKey.Share(it)) },
+            onProfileClick = { navigator.push(key, AppKey.Settings()) },
+            onBooksClick = { navigator.selectTab(key, AppTab.BOOKS) },
+            onAllQuotesClick = { navigator.push(key, AppKey.QuoteList()) },
+            onCaptureClick = { navigator.push(key, AppKey.Capture(bookId = null)) },
+            bodyOverlay = { DeletedQuoteToast(deletedQuotes, it) },
+        )
+    }
+    screen<AppKey.Settings> { key ->
+        val permission = rememberNotificationPermission(opensSettingsWhenBlocked = true)
+        SettingsRoute(
+            onBackClick = { navigator.close(key) },
+            onOpenNotificationSettings = permission::openSettings,
+            // 백업 만들기와 가져오기는 기능을 만들 때 연결한다.
+            onCreateBackup = {},
+            onImportBackup = {},
+            onRecordsCleared = navigator::reset,
+            isNotificationPermitted = permission.isGranted,
+            onRequestNotificationPermission = permission::request,
+        )
+    }
+    screen<AppKey.Share> { key ->
+        ShareRoute(quoteId = key.quoteId, onBackClick = { navigator.close(key) })
+    }
+}

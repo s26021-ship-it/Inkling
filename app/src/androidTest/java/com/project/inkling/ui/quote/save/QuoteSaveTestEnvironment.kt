@@ -7,12 +7,15 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import com.project.inkling.data.repository.InitialRecords
 import com.project.inkling.data.repository.InitialRecordsProvider
-import com.project.inkling.di.appModule
+import androidx.test.platform.app.InstrumentationRegistry
+import com.project.inkling.di.appModules
+import com.project.inkling.di.startInklingKoin
 import com.project.inkling.domain.Book
 import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.ReadingStatus
 import java.time.Instant
 import org.junit.rules.ExternalResource
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -51,13 +54,19 @@ internal class KoinRecordsRule(private val books: () -> List<Book>) : ExternalRe
                 }
             }
         }
-        startKoin { modules(appModule, quoteSaveModule, records) }
+        startKoin {
+            androidContext(targetContext())
+            modules(appModules + records)
+        }
     }
 
     override fun after() {
         stopKoin()
-        startKoin { modules(appModule) }
+        // 뒤의 테스트가 앱과 같은 구성을 쓰도록 되돌린다.
+        startInklingKoin(targetContext())
     }
+
+    private fun targetContext() = InstrumentationRegistry.getInstrumentation().targetContext
 }
 
 /** MainActivity와 같은 시스템 바와 키보드 설정 */

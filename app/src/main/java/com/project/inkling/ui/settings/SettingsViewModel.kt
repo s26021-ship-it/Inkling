@@ -63,7 +63,7 @@ class SettingsViewModel(
         initialValue = SettingsUiState.Loading,
     )
 
-    // 켬 여부만 저장한다. 권한 요청과 알림 예약은 하지 않는다.
+    // 켬 여부만 저장한다. 권한은 화면이 요청하고, 알림 예약은 하지 않는다.
     fun setNotificationEnabled(isEnabled: Boolean) {
         viewModelScope.launch { settingsRepository.setNotificationEnabled(isEnabled) }
     }

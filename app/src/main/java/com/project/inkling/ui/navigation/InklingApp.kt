@@ -1,0 +1,62 @@
+package com.project.inkling.ui.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.project.inkling.data.repository.QuoteRepository
+import com.project.inkling.ui.start.StartScreen
+import com.project.inkling.ui.start.StartViewModel
+import com.project.inkling.ui.theme.InklingTheme
+import kotlinx.coroutines.flow.first
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * 앱 화면 전체. 시작 화면을 본 적이 없으면 뒤로 가기 목록 밖에서 시작 화면을 보인다.
+ *
+ * @param widgetQuoteId 위젯에서 누른 문장. 처리하면 [onWidgetQuoteHandled]를 부른다.
+ */
+@Composable
+fun InklingApp(widgetQuoteId: String?, onWidgetQuoteHandled: () -> Unit) {
+    val stacks = rememberAppStacks()
+    val startViewModel = koinViewModel<StartViewModel>()
+    val isStartScreenSeen by startViewModel.isStartScreenSeen.collectAsStateWithLifecycle()
+    val quoteRepository = koinInject<QuoteRepository>()
+
+    LaunchedEffect(widgetQuoteId, isStartScreenSeen) {
+        val isSeen = isStartScreenSeen ?: return@LaunchedEffect
+        val quoteId = widgetQuoteId ?: return@LaunchedEffect
+        // 다른 앱도 보낼 수 있는 값이라 있는 문장만 연다.
+        if (isSeen && quoteRepository.observeQuote(quoteId).first() != null) {
+            stacks.navigator.pushOnTop(AppKey.QuoteDetail(quoteId))
+        }
+        onWidgetQuoteHandled()
+    }
+
+    when (isStartScreenSeen) {
+        // 읽기 전에는 어느 화면도 잠깐 보이지 않게 비운다.
+        null -> Box(
+            Modifier
+                .fillMaxSize()
+                .background(InklingTheme.colors.bg.page),
+        )
+
+        false -> {
+            val toastId by startViewModel.preparingToastId.collectAsStateWithLifecycle()
+            StartScreen(
+                preparingToastId = toastId,
+                onStartClick = startViewModel::start,
+                onTermsClick = startViewModel::showPreparingToast,
+                onPrivacyPolicyClick = startViewModel::showPreparingToast,
+                onToastDismiss = startViewModel::dismissToast,
+            )
+        }
+
+        true -> InklingNavDisplay(stacks)
+    }
+}

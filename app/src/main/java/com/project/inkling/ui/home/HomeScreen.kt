@@ -1,5 +1,6 @@
 package com.project.inkling.ui.home
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,6 +79,8 @@ fun HomeScreen(
     onAllQuotesClick: () -> Unit,
     onCaptureClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // 다른 화면에서 넘어온 토스트를 하단 바 위에 겹친다.
+    bodyOverlay: @Composable (PaddingValues) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -115,6 +118,7 @@ fun HomeScreen(
                 modifier = bodyModifier,
             )
         }
+        bodyOverlay(innerPadding)
     }
 }
 

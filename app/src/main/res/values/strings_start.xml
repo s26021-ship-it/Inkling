@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_tagline">마음에 남은 한 줄을 모으는 곳</string>
+    <string name="start_description">책 페이지를 찍고, 밑줄을 긋고,\n오늘의 문장으로 다시 만나요.</string>
+    <string name="start_action">시작하기</string>
+    <string name="start_agreement">시작하면 %1$s과 %2$s에 동의하게 돼요</string>
+    <string name="start_agreement_terms">이용약관</string>
+    <string name="start_agreement_privacy">개인정보 처리방침</string>
+</resources>
