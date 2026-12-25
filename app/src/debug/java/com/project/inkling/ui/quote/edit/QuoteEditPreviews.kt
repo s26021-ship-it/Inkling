@@ -3,6 +3,8 @@ package com.project.inkling.ui.quote.edit
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.theme.InklingTheme
 
 // Figma 107-3403과 같은 내용의 견본이다.
@@ -46,13 +48,24 @@ internal fun QuoteEditSample(uiState: QuoteEditUiState) {
 private fun QuoteEditPreview() = QuoteEditSample(QuoteEditSamples.edit)
 
 @Preview(name = "빈 문장", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteEditBlankPreview() = QuoteEditSample(QuoteEditSamples.blank)
 
 @Preview(name = "나가기 확인", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteEditLeavePreview() = QuoteEditSample(QuoteEditSamples.leaving)
 
 @Preview(name = "불러오는 중", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteEditLoadingPreview() = QuoteEditSample(QuoteEditUiState())
+
+@LargeFontPreview
+@Composable
+private fun QuoteEditLongTitlePreview() {
+    val content = QuoteEditSamples.edit.content as QuoteEditContent.Content
+    val longContent = content.copy(bookTitle = LongPreviewTitle)
+    QuoteEditSample(QuoteEditSamples.edit.copy(content = longContent))
+}

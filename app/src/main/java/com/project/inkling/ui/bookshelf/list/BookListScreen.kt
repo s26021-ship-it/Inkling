@@ -36,9 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -63,6 +63,8 @@ import com.project.inkling.ui.component.InklingLargeTopBar
 import com.project.inkling.ui.component.InklingSearchField
 import com.project.inkling.ui.component.InklingSheet
 import com.project.inkling.ui.component.InklingTab
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.StatusRow
 import com.project.inkling.ui.component.breakingAtSpaces
 import com.project.inkling.ui.component.inklingContentWidth
@@ -491,6 +493,7 @@ private fun BookListPreviewContent(uiState: BookListUiState) {
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookListPreview() {
     BookListPreviewContent(
@@ -506,7 +509,42 @@ private fun BookListPreview() {
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookListEmptyPreview() {
     BookListPreviewContent(BookListUiState.Empty)
 }
+
+private fun previewContent(
+    books: List<BookListItem> = previewBooks,
+    isSortSheetVisible: Boolean = false,
+) = BookListUiState.Content(
+    bookCount = 2,
+    query = TextFieldState(),
+    statusFilter = null,
+    sort = BookSort.RATING_HIGH,
+    isSortSheetVisible = isSortSheetVisible,
+    books = books,
+)
+
+@LargeFontPreview
+@Composable
+private fun BookListLongTitlePreview() =
+    BookListPreviewContent(
+        previewContent(previewBooks.map { it.copy(title = LongPreviewTitle) }),
+    )
+
+@LargeFontPreview
+@Composable
+private fun BookListNoResultPreview() =
+    BookListPreviewContent(previewContent(emptyList()))
+
+@LargeFontPreview
+@Composable
+private fun BookListLoadingPreview() =
+    BookListPreviewContent(BookListUiState.Loading)
+
+@LargeFontPreview
+@Composable
+private fun BookListSortSheetPreview() =
+    BookListPreviewContent(previewContent(isSortSheetVisible = true))

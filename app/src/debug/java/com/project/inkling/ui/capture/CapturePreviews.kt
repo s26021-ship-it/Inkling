@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LargeFontSheetPreview
 import com.project.inkling.ui.theme.InklingTheme
 
 private val sampleBook = SelectedBook(id = "sample", title = "어린 왕자", author = "생텍쥐페리")
@@ -49,10 +51,12 @@ private fun SheetContentPreview(type: CaptureSheetType) {
 }
 
 @Preview(name = "7-434 촬영", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun CaptureScreenPreview() = CapturePreview(cameraState)
 
 @Preview(name = "읽는 중", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun ReadingCapturePreview() = CapturePreview(cameraState.copy(isRecognizing = true))
 
@@ -62,6 +66,7 @@ private fun FailedCameraPreview() =
     CapturePreview(cameraState.copy(cameraStatus = CameraStatus.FAILED))
 
 @Preview(name = "책 없음, 빈 뷰파인더", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun EmptyCapturePreview() = CapturePreview(CaptureUiState())
 
@@ -74,10 +79,12 @@ private fun LargeFontCapturePreview() = CapturePreview(
 )
 
 @Preview(name = "107-3704 권한 없음 시트 본문", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun NoPermissionSheetPreview() = SheetContentPreview(CaptureSheetType.NO_PERMISSION)
 
 @Preview(name = "8-1677 인식 실패 시트 본문", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun FailedSheetPreview() = SheetContentPreview(CaptureSheetType.RECOGNITION_FAILED)
 
@@ -87,14 +94,17 @@ private fun UnderlinePreview(uiState: UnderlineUiState) {
 }
 
 @Preview(name = "7-554 밑줄 긋기", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun UnderlineScreenPreview() = UnderlinePreview(underlineState(0, 2))
 
 @Preview(name = "93-3088 칠하기 전", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun EmptyUnderlinePreview() = UnderlinePreview(underlineState())
 
 @Preview(name = "담은 문장이 많고 지우개", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun ManyQuotesPreview() =
     UnderlinePreview(underlineState(0, 1, 2, 3, 4).copy(tool = UnderlineTool.ERASER))
@@ -104,6 +114,7 @@ private fun ManyQuotesPreview() =
 private fun LargeFontUnderlinePreview() = UnderlinePreview(underlineState(0))
 
 @Preview(name = "나가기 확인", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun LeaveDialogPreview() =
     UnderlinePreview(underlineState(0).copy(isLeaveDialogVisible = true))

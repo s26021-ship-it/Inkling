@@ -3,6 +3,8 @@ package com.project.inkling.ui.quote.save
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.theme.InklingTheme
 
 private const val SAMPLE_QUOTE = "네 장미를 그토록 소중하게 만든 건\n네가 장미에게 들인 시간이야."
@@ -54,18 +56,22 @@ private fun DirectInputPreviewContent(uiState: QuoteSaveUiState) {
 }
 
 @Preview(name = "문장 저장", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteSavePreview() = QuoteSavePreviewContent(sampleState())
 
 @Preview(name = "책 고르기 전", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteSaveNoBookPreview() = QuoteSavePreviewContent(sampleState(book = null))
 
 @Preview(name = "여러 문장", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteSaveMultiplePreview() = QuoteSavePreviewContent(sampleState(sampleQuotes()))
 
 @Preview(name = "여러 문장, 고치기와 생각, 토스트", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteSaveEditingPreview() = QuoteSavePreviewContent(
     sampleState(
@@ -78,6 +84,7 @@ private fun QuoteSaveEditingPreview() = QuoteSavePreviewContent(
 )
 
 @Preview(name = "직접 입력, 빈 값", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun DirectInputEmptyPreview() = DirectInputPreviewContent(
     sampleState(
@@ -88,12 +95,39 @@ private fun DirectInputEmptyPreview() = DirectInputPreviewContent(
 )
 
 @Preview(name = "직접 입력", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun DirectInputPreview() = DirectInputPreviewContent(
     sampleState(quotes = listOf(sampleDraft("1", SAMPLE_QUOTE, isEditing = true))),
 )
 
 @Preview(name = "나가기 확인", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun LeaveDialogPreview() =
     QuoteSavePreviewContent(sampleState(leaveTarget = LeaveTarget.CLOSE))
+
+@LargeFontPreview
+@Composable
+private fun QuoteSaveLongTitlePreview() =
+    QuoteSavePreviewContent(sampleState(book = SampleBook.copy(title = LongPreviewTitle)))
+
+@LargeFontPreview
+@Composable
+private fun DirectInputLongTitlePreview() = DirectInputPreviewContent(
+    sampleState(
+        quotes = listOf(sampleDraft("1", SAMPLE_QUOTE, isEditing = true)),
+        book = SampleBook.copy(title = LongPreviewTitle),
+    ),
+)
+
+@LargeFontPreview
+@Composable
+private fun QuoteSaveSavingPreview() =
+    QuoteSavePreviewContent(sampleState().copy(isSaving = true, isSaveEnabled = false))
+
+@LargeFontPreview
+@Composable
+private fun QuoteSaveBookMissingPreview() = QuoteSavePreviewContent(
+    sampleState(book = null, toast = QuoteSaveToast(1, QuoteSaveToastType.BOOK_MISSING)),
+)

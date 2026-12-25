@@ -1,6 +1,5 @@
 package com.project.inkling.ui.home
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -55,6 +55,8 @@ import com.project.inkling.ui.component.InklingDivider
 import com.project.inkling.ui.component.InklingEmptyState
 import com.project.inkling.ui.component.InklingSectionHeader
 import com.project.inkling.ui.component.InklingTab
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.RecentQuoteRow
 import com.project.inkling.ui.component.RecordTile
 import com.project.inkling.ui.component.breakingAtSpaces
@@ -580,14 +582,17 @@ private val PreviewContent = HomeUiState.Content(
 )
 
 @Preview(name = "6-197 오늘의 문장", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun HomeContentPreview() = HomeScreenPreviewContent(PreviewContent)
 
 @Preview(name = "12-1804 문장 없음", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun HomeEmptyPreview() = HomeScreenPreviewContent(HomeUiState.Empty)
 
 @Preview(name = "읽는 중", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun HomeLoadingPreview() = HomeScreenPreviewContent(HomeUiState.Loading)
 
@@ -598,7 +603,7 @@ private fun HomeLongContentPreview() = HomeScreenPreviewContent(
         dailyQuote = DailyQuoteCardState(
             LocalDate.of(2026, 12, 21),
             PreviewQuote.copy(
-                bookTitle = "아주 긴 제목을 가진 책의 이야기와 그 뒤에 이어지는 부제",
+                bookTitle = LongPreviewTitle,
                 author = "",
                 coverColor = CoverColor.DEFAULT_MANUAL,
             ),

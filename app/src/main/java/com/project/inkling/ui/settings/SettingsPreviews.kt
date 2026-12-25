@@ -2,6 +2,8 @@ package com.project.inkling.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LargeFontSheetPreview
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.LocalTime
 
@@ -22,34 +24,41 @@ private fun SettingsPreview(uiState: SettingsUiState) {
 }
 
 @Preview(name = "로딩", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun SettingsLoadingPreview() = SettingsPreview(SettingsUiState.Loading)
 
 @Preview(name = "알림 켬", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun SettingsContentPreview() = SettingsPreview(SampleContent)
 
 @Preview(name = "알림 권한 없음", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun SettingsPermissionOffPreview() =
     SettingsPreview(SampleContent.copy(isNotificationPermitted = false))
 
 @Preview(name = "삭제 확인", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun SettingsDeleteDialogPreview() =
     SettingsPreview(SampleContent.copy(deleteDialog = DeleteRecordsDialog(quoteCount = 48)))
 
 @Preview(name = "지우는 중", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun SettingsClearingPreview() = SettingsPreview(
     SampleContent.copy(deleteDialog = DeleteRecordsDialog(quoteCount = 48, isClearing = true)),
 )
 
 @Preview(name = "토스트", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun SettingsToastPreview() = SettingsPreview(SampleContent.copy(toastId = 1))
 
 @Preview(name = "기록 없음", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun SettingsEmptyPreview() = SettingsPreview(SettingsUiState.Content())
 
@@ -65,6 +74,7 @@ private fun SettingsLargeValuePreview() = SettingsPreview(
 )
 
 @Preview(name = "알림 시간 선택", widthDp = 350)
+@LargeFontSheetPreview
 @Composable
 private fun NotificationTimePreview() {
     InklingTheme {

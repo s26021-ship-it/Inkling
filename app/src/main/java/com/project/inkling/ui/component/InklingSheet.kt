@@ -318,6 +318,7 @@ private val SheetTitleRowHeight = 44.dp
 
 /** 시트는 별도 창에서 숨은 상태로 시작해 멈춘 Preview에 나오지 않는다. 창 안의 면만 그린다. */
 @Preview(name = "시트", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun SheetSurfacePreview() {
     InklingTheme {

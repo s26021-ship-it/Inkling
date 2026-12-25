@@ -7,6 +7,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LargeFontSheetPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.LocalDate
 
@@ -75,23 +78,28 @@ internal fun QuoteDetailSample(uiState: QuoteDetailUiState) {
 private fun QuoteDetailPreview() = QuoteDetailSample(QuoteDetailSamples.withThought)
 
 @Preview(name = "생각 없음", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteDetailNoThoughtPreview() = QuoteDetailSample(QuoteDetailSamples.withoutThought)
 
 @Preview(name = "쪽수·저자·다른 문장 없음", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteDetailAlonePreview() = QuoteDetailSample(QuoteDetailSamples.alone)
 
 @Preview(name = "고친 뒤", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteDetailEditedPreview() = QuoteDetailSample(QuoteDetailSamples.edited)
 
 @Preview(name = "불러오는 중", widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun QuoteDetailLoadingPreview() = QuoteDetailSample(QuoteDetailUiState())
 
 // 시트는 정지 Preview에 나오지 않아 본문만 그린다.
 @Preview(name = "더보기 메뉴", widthDp = 390)
+@LargeFontSheetPreview
 @Composable
 private fun QuoteMoreContentPreview() {
     InklingTheme {
@@ -104,3 +112,17 @@ private fun QuoteMoreContentPreview() {
         }
     }
 }
+
+@LargeFontPreview
+@Composable
+private fun QuoteDetailLongTitlePreview() {
+    val content = QuoteDetailSamples.withThought.content as QuoteDetailContent.Content
+    QuoteDetailSample(
+        QuoteDetailSamples.withThought.copy(content = content.copy(bookTitle = LongPreviewTitle)),
+    )
+}
+
+// 시트는 별도 창이라 대화형 Preview나 에뮬레이터에서 본다.
+@LargeFontPreview
+@Composable
+private fun QuoteDetailMoreSheetPreview() = QuoteDetailSample(QuoteDetailSamples.more)

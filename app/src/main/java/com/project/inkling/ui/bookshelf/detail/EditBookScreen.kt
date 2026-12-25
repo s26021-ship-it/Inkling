@@ -40,6 +40,8 @@ import com.project.inkling.ui.component.InklingFieldLabel
 import com.project.inkling.ui.component.InklingIconButton
 import com.project.inkling.ui.component.InklingTextField
 import com.project.inkling.ui.component.InklingTopBar
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.inklingContentWidth
 import com.project.inkling.ui.component.isLargeFontScale
 import com.project.inkling.ui.format.toCoverColor
@@ -298,27 +300,56 @@ private val DigitsOnly = InputTransformation {
 private const val YEAR_MAX_LENGTH = 4
 private const val PAGE_MAX_LENGTH = 5
 
-@Preview(widthDp = 390, heightDp = 844)
+private fun previewState(title: String = "달빛 서재", dialog: EditBookDialog? = null) =
+    EditBookUiState.Content(
+        source = BookSource.MANUAL,
+        fields = EditBookFields(
+            TextFieldState(title),
+            TextFieldState("홍길동"),
+            TextFieldState(),
+            TextFieldState(),
+            TextFieldState(),
+        ),
+        coverColor = CoverColor.DEFAULT_MANUAL,
+        canSave = true,
+        hasChanges = false,
+        isSaving = false,
+        dialog = dialog,
+    )
+
 @Composable
-private fun EditBookPreview() {
+private fun EditBookPreviewContent(uiState: EditBookUiState) {
     InklingTheme {
-        EditBookScreen(
-            EditBookUiState.Content(
-                source = BookSource.MANUAL,
-                fields = EditBookFields(
-                    TextFieldState("달빛 서재"),
-                    TextFieldState("홍길동"),
-                    TextFieldState(),
-                    TextFieldState(),
-                    TextFieldState(),
-                ),
-                coverColor = CoverColor.DEFAULT_MANUAL,
-                canSave = true,
-                hasChanges = false,
-                isSaving = false,
-                dialog = null,
-            ),
-            {}, {}, {}, {}, {}, {},
-        )
+        EditBookScreen(uiState, {}, {}, {}, {}, {}, {})
     }
 }
+
+@Preview(widthDp = 390, heightDp = 844)
+@LargeFontPreview
+@Composable
+private fun EditBookPreview() = EditBookPreviewContent(previewState())
+
+@LargeFontPreview
+@Composable
+private fun EditBookLongTitlePreview() =
+    EditBookPreviewContent(previewState(LongPreviewTitle))
+
+@LargeFontPreview
+@Composable
+private fun EditBookLoadingPreview() =
+    EditBookPreviewContent(EditBookUiState.Loading)
+
+@LargeFontPreview
+@Composable
+private fun EditBookExitPreview() =
+    EditBookPreviewContent(previewState(dialog = EditBookDialog.EXIT_CONFIRM))
+
+@LargeFontPreview
+@Composable
+private fun EditBookColorPreview() =
+    EditBookPreviewContent(previewState(dialog = EditBookDialog.COLOR_PICKER))
+
+@LargeFontPreview
+@Composable
+private fun EditBookSavingPreview() =
+    EditBookPreviewContent(previewState(LongPreviewTitle).copy(isSaving = true))

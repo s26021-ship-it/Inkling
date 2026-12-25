@@ -49,6 +49,8 @@ import com.project.inkling.ui.component.InklingSectionHeader
 import com.project.inkling.ui.component.InklingToastHost
 import com.project.inkling.ui.component.InklingToastMessage
 import com.project.inkling.ui.component.InklingTopBar
+import com.project.inkling.ui.component.LargeFontPreview
+import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.QuoteRow
 import com.project.inkling.ui.component.breakingAtSpaces
 import com.project.inkling.ui.component.fieldContainer
@@ -58,9 +60,9 @@ import com.project.inkling.ui.format.dateText
 import com.project.inkling.ui.format.pageText
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
-import java.time.LocalDate
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import java.time.LocalDate
 
 /** 책 상세에서 다른 화면으로 가는 동작. */
 data class BookDetailNavigation(
@@ -625,12 +627,14 @@ private fun BookDetailPreviewContent(content: BookDetailUiState.Content) {
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookDetailPreview() {
     BookDetailPreviewContent(previewContent)
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookDetailNoRecordPreview() {
     BookDetailPreviewContent(
@@ -642,12 +646,81 @@ private fun BookDetailNoRecordPreview() {
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@LargeFontPreview
 @Composable
 private fun BookDetailSavedPreview() {
     BookDetailPreviewContent(
         previewContent.copy(
             quotes = previewContent.quotes.map { it.copy(isJustSaved = true) },
             savedQuoteCount = 1,
+        ),
+    )
+}
+
+@LargeFontPreview
+@Composable
+private fun BookDetailLongTitlePreview() {
+    BookDetailPreviewContent(
+        previewContent.copy(book = previewContent.book.copy(title = LongPreviewTitle)),
+    )
+}
+
+@LargeFontPreview
+@Composable
+private fun BookDetailLoadingPreview() {
+    InklingTheme {
+        BookDetailScreen(BookDetailUiState.Loading, previewNavigation, BookDetailActions())
+    }
+}
+
+// 시트와 다이얼로그는 별도 창이라 대화형 Preview나 에뮬레이터에서 본다.
+@LargeFontPreview
+@Composable
+private fun BookDetailMorePreview() {
+    BookDetailPreviewContent(
+        previewContent.copy(
+            book = previewContent.book.copy(title = LongPreviewTitle),
+            overlay = BookDetailOverlay.MORE,
+        ),
+    )
+}
+
+@LargeFontPreview
+@Composable
+private fun BookDetailStatusSheetPreview() {
+    BookDetailPreviewContent(previewContent.copy(overlay = BookDetailOverlay.STATUS))
+}
+
+@LargeFontPreview
+@Composable
+private fun BookDetailDeleteDialogPreview() {
+    BookDetailPreviewContent(
+        previewContent.copy(
+            book = previewContent.book.copy(title = LongPreviewTitle),
+            overlay = BookDetailOverlay.DELETE_CONFIRM,
+        ),
+    )
+}
+
+@LargeFontPreview
+@Composable
+private fun BookDetailToastPreview() {
+    BookDetailPreviewContent(
+        previewContent.copy(toast = BookDetailToast.StatusChanged(1, ReadingStatus.FINISHED)),
+    )
+}
+
+@LargeFontPreview
+@Composable
+private fun BookDetailInfoExpandedPreview() {
+    BookDetailPreviewContent(
+        previewContent.copy(
+            book = previewContent.book.copy(
+                title = LongPreviewTitle,
+                isbn = "9788937460449",
+                description = "한 소년이 자기 자신에게 이르는 길을 그린 소설이에요. ".repeat(4).trim(),
+            ),
+            isInfoExpanded = true,
         ),
     )
 }

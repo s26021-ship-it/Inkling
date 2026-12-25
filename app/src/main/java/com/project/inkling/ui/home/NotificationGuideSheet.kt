@@ -30,6 +30,7 @@ import com.project.inkling.ui.component.ButtonPair
 import com.project.inkling.ui.component.ButtonPairStyle
 import com.project.inkling.ui.component.InklingButtonAction
 import com.project.inkling.ui.component.InklingSheet
+import com.project.inkling.ui.component.LargeFontSheetPreview
 import com.project.inkling.ui.component.PrimaryActionButton
 import com.project.inkling.ui.component.SecondaryActionButton
 import com.project.inkling.ui.component.breakingAtSpaces
@@ -37,10 +38,10 @@ import com.project.inkling.ui.permission.NotificationPermission
 import com.project.inkling.ui.permission.rememberNotificationPermission
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
+import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 첫 문장을 저장한 화면 위에 한 번 띄우는 알림 안내. 언제 띄울지는 부르는 화면이 정한다.
@@ -189,6 +190,7 @@ private val BellIconSize = 32.dp
 
 /** 시트는 별도 창에서 숨은 상태로 시작해 멈춘 Preview에 나오지 않아 본문만 그린다. */
 @Preview(name = "66-2954 알림 받기 안내", widthDp = 390, showBackground = true)
+@LargeFontSheetPreview
 @Composable
 private fun NotificationGuideContentPreview() {
     InklingTheme {
