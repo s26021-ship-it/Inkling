@@ -1,8 +1,12 @@
 package com.project.inkling.ui.component
 
 import android.os.SystemClock
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,29 +25,35 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
+import com.project.inkling.ui.theme.InklingMotion
 import com.project.inkling.ui.theme.InklingTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -62,6 +72,10 @@ data class InklingToastMessage(
  *
  * `Scaffold`의 본문에서 화면 내용 다음에 두고 [contentPadding]에 `innerPadding`을 넘긴다.
  * 표시 상태는 화면이 가진다. [onAction]과 [onDismiss]를 받으면 넘어온 토스트를 상태에서 지운다.
+ * 사라지는 움직임이 나오도록 토스트가 없을 때도 null을 넘겨 늘 부른다.
+ *
+ * @param risenToastId 이미 올라온 토스트의 id. 같은 토스트를 여러 화면이 이어서 보여 주면 값을 함께 써서,
+ * 화면을 옮길 때 다시 올라오지 않게 한다.
  */
 @Composable
 fun InklingToastHost(
@@ -70,8 +84,71 @@ fun InklingToastHost(
     onDismiss: (InklingToastMessage) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    risenToastId: MutableState<Long?> = rememberSaveable { mutableStateOf(null) },
 ) {
-    if (toast == null) return
+    var lastToast by remember { mutableStateOf<InklingToastMessage?>(null) }
+    SideEffect { if (toast != null) lastToast = toast }
+    // 토스트가 사라지면 id도 지워, 같은 id를 다시 쓰는 다음 토스트가 올라오게 한다.
+    LaunchedEffect(toast == null) { if (toast == null) risenToastId.value = null }
+
+    val shownToast = toast ?: lastToast ?: return
+    // 앞 토스트를 누르던 손이 새 토스트의 동작으로 이어지지 않도록 통째로 새로 만든다.
+    key(shownToast.id) {
+        if (toast != null) ToastTimeoutEffect(toast = toast, onDismiss = onDismiss)
+        MovingToast(
+            toast = shownToast,
+            isLeaving = toast == null,
+            startsRisen = risenToastId.value == shownToast.id,
+            onRisen = { risenToastId.value = shownToast.id },
+            onLeft = { lastToast = null },
+            onAction = { onAction(shownToast) },
+            onDismiss = { onDismiss(shownToast) },
+            contentPadding = contentPadding,
+            modifier = modifier,
+        )
+    }
+}
+
+private enum class ToastPhase { Below, Shown, Left }
+
+@Composable
+private fun MovingToast(
+    toast: InklingToastMessage,
+    isLeaving: Boolean,
+    startsRisen: Boolean,
+    onRisen: () -> Unit,
+    onLeft: () -> Unit,
+    onAction: () -> Unit,
+    onDismiss: () -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    // 멈춘 그림인 Preview에서는 첫 모습이 곧 마지막 모습이다.
+    val isStill = LocalInspectionMode.current
+    val phase = remember {
+        MutableTransitionState(if (startsRisen || isStill) ToastPhase.Shown else ToastPhase.Below)
+    }
+    phase.targetState = if (isLeaving) ToastPhase.Left else ToastPhase.Shown
+    if (phase.currentState == ToastPhase.Left) SideEffect(onLeft)
+    // 다 올라온 뒤에 알린다. 시작할 때 알리면 곧 닫힐 화면이 먼저 알려, 다음 화면에서 올라오지 않는다.
+    if (phase.currentState == ToastPhase.Shown && !isLeaving) SideEffect(onRisen)
+
+    val transition = rememberTransition(phase, label = "toast")
+    val toastAlpha by transition.animateFloat(
+        transitionSpec = { toastMotion(targetState) },
+        label = "toastAlpha",
+    ) { if (it == ToastPhase.Shown) 1f else HIDDEN_ALPHA }
+    val spacing = InklingTheme.spacing
+    val drop by transition.animateDp(
+        transitionSpec = { toastMotion(targetState) },
+        label = "toastDrop",
+    ) {
+        when (it) {
+            ToastPhase.Below -> spacing.space16
+            ToastPhase.Shown -> 0.dp
+            ToastPhase.Left -> spacing.space8
+        }
+    }
 
     // 낮은 창에서 키보드까지 올라오면 자리가 모자라 글이 잘린다. 이때 상단바 위로는 겹쳐도 되게 한다.
     val layoutDirection = LocalLayoutDirection.current
@@ -83,6 +160,11 @@ fun InklingToastHost(
     Box(
         modifier = modifier
             .fillMaxSize()
+            // 투명한 레이어는 자기 크기로 잘린다. 토스트에 걸면 그림자가 잘리므로 화면 크기에 건다.
+            .graphicsLayer {
+                alpha = toastAlpha
+                translationY = drop.toPx()
+            }
             .padding(bottomAndSides)
             .consumeWindowInsets(bottomAndSides)
             .windowInsetsPadding(
@@ -94,21 +176,26 @@ fun InklingToastHost(
             .padding(bottom = InklingTheme.spacing.space16),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // 앞 토스트를 누르던 손이 새 토스트의 동작으로 이어지지 않도록 통째로 새로 만든다.
-        key(toast.id) {
-            ToastTimeoutEffect(toast = toast, onDismiss = onDismiss)
-            InklingToast(
-                toast = toast,
-                onAction = { onAction(toast) },
-                onDismiss = { onDismiss(toast) },
-            )
-        }
+        InklingToast(
+            toast = toast,
+            isLeaving = isLeaving,
+            onAction = onAction,
+            onDismiss = onDismiss,
+        )
     }
 }
+
+private fun <T> toastMotion(target: ToastPhase): FiniteAnimationSpec<T> =
+    if (target == ToastPhase.Left) {
+        tween(InklingMotion.SHORT, easing = InklingMotion.exit)
+    } else {
+        tween(InklingMotion.MEDIUM, easing = InklingMotion.enter)
+    }
 
 @Composable
 private fun InklingToast(
     toast: InklingToastMessage,
+    isLeaving: Boolean,
     onAction: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -120,14 +207,20 @@ private fun InklingToast(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .semantics {
-                liveRegion = LiveRegionMode.Polite
-                paneTitle = paneName
-                dismiss {
-                    onDismiss()
-                    true
-                }
-            }
+            .then(
+                if (isLeaving) {
+                    Modifier.clearAndSetSemantics {}
+                } else {
+                    Modifier.semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        paneTitle = paneName
+                        dismiss {
+                            onDismiss()
+                            true
+                        }
+                    }
+                },
+            )
             .floatingSurface(colors.bg.camera, shape, InklingTheme.shadows.floating)
             .heightIn(min = ToastMinHeight),
         verticalAlignment = Alignment.CenterVertically,
@@ -151,11 +244,8 @@ private fun InklingToast(
                 modifier = Modifier
                     .sizeIn(minWidth = ToastActionMinSize, minHeight = ToastActionMinSize)
                     .clip(shape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(color = colors.text.inverse),
-                        role = Role.Button,
-                        onClick = onAction,
+                    .then(
+                        if (isLeaving) Modifier else Modifier.darkSurfaceClick(onClick = onAction),
                     )
                     .padding(start = spacing.space12, end = spacing.space16),
                 contentAlignment = Alignment.CenterEnd,
@@ -220,5 +310,8 @@ internal fun remainingToastMillis(deadlineMillis: Long, nowMillis: Long): Long =
     (deadlineMillis - nowMillis).coerceAtLeast(0L)
 
 private const val TOAST_TIMEOUT_MILLIS = 5_000L
+
+// 0이면 접근성 서비스가 보이지 않는 것으로 보고 토스트가 나타난 것을 알리지 않을 수 있다.
+private const val HIDDEN_ALPHA = 0.01f
 private val ToastMinHeight = 52.dp
 private val ToastActionMinSize = 48.dp

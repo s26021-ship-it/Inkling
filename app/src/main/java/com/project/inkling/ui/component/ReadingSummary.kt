@@ -193,7 +193,8 @@ private data class SummaryCells(
 )
 
 /**
- * 독서 상태, 읽은 기간, 모은 문장을 가로로 놓을 때의 칸. 날짜가 들어가면 셋을 같게 나누고, 모자라면 글에 맞춰 나눈다.
+ * 독서 상태, 읽은 기간, 모은 문장을 가로로 놓을 때의 칸. 기간이 한 줄에 들어가면 셋을 같게 나누고, 모자라면
+ * 글에 맞춰 나눈다. 그래도 모자랄 때만 기간을 두 줄로 쓰고 같은 순서로 나눈다.
  *
  * 글꼴이 크거나 그래도 모자라면 null이고, 세로로 쌓는다.
  */
@@ -218,26 +219,29 @@ private fun summaryCells(
         textWidth(statusLabel, valueStyle) + StatusIconSpacing + StatusIconSize,
         textWidth(stringResource(R.string.reading_status), labelStyle),
     )
-    val periodWidth = maxOf(
-        textWidth(periodLabel, labelStyle),
-        period.withBreakAfterDash()
-            .split(ZERO_WIDTH_SPACE)
-            .maxOf { textWidth(it, valueStyle) },
-    )
+    val periodLabelWidth = textWidth(periodLabel, labelStyle)
+    val oneLinePeriodWidth = textWidth(period, valueStyle)
+    val brokenPeriodWidth = period.withBreakAfterDash()
+        .split(ZERO_WIDTH_SPACE)
+        .maxOf { textWidth(it, valueStyle) }
     val quotesWidth = maxOf(
         textWidth(quoteCount, valueStyle),
         textWidth(stringResource(R.string.collected_quotes), labelStyle),
     )
-    val neededWidths = listOf(statusWidth, periodWidth, quotesWidth)
-        .map { it + InklingTheme.spacing.space4 }
-    val equalWidth = totalWidth / neededWidths.size
-    val spareWidth = totalWidth - neededWidths.fold(0.dp) { sum, width -> sum + width }
-    val widths = when {
-        neededWidths.all { it <= equalWidth } -> neededWidths.map { equalWidth }
-        spareWidth >= 0.dp -> neededWidths.map { it + spareWidth / neededWidths.size }
-        else -> return null
-    }
-    val isPeriodOneLine = textWidth(period, valueStyle) <= widths[1]
+    val cellInset = InklingTheme.spacing.space4
+    fun neededWidths(periodWidth: Dp): List<Dp> =
+        listOf(statusWidth, maxOf(periodLabelWidth, periodWidth), quotesWidth)
+            .map { it + cellInset }
+
+    val brokenWidths = neededWidths(brokenPeriodWidth)
+    val equalWidths = brokenWidths.map { totalWidth / brokenWidths.size }
+        .takeIf { equal -> brokenWidths.zip(equal).all { (needed, width) -> needed <= width } }
+    val widths = equalWidths?.takeIf { oneLinePeriodWidth <= it[1] }
+        ?: neededWidths(oneLinePeriodWidth).spreadOver(totalWidth)
+        ?: equalWidths
+        ?: brokenWidths.spreadOver(totalWidth)
+        ?: return null
+    val isPeriodOneLine = oneLinePeriodWidth <= widths[1]
     return if (isPeriodOneLine) {
         SummaryCells(widths, valueHeight = 0.dp, extraPadding = 0.dp)
     } else {
@@ -248,6 +252,12 @@ private fun summaryCells(
             extraPadding = InklingTheme.spacing.space12,
         )
     }
+}
+
+/** 남는 폭을 칸마다 똑같이 더한다. 모자라면 null이다. */
+private fun List<Dp>.spreadOver(totalWidth: Dp): List<Dp>? {
+    val spareWidth = totalWidth - fold(0.dp) { sum, width -> sum + width }
+    return if (spareWidth >= 0.dp) map { it + spareWidth / size } else null
 }
 
 // 좁은 칸에서 날짜 중간이 아니라 줄표 뒤에서 줄을 바꾼다.

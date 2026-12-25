@@ -3,6 +3,7 @@ package com.project.inkling.ui.component
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -37,14 +38,16 @@ internal class UnderlineCurve(
     }
 }
 
-/** [curve]를 [topLeft]에서 [width]만큼 긋는다. */
+/** [curve]를 [topLeft]에서 [width]만큼 긋는다. [progress]가 1보다 작으면 왼쪽부터 그 비율까지만 긋는다. */
 internal fun DrawScope.drawUnderlineCurve(
     curve: UnderlineCurve,
     topLeft: Offset,
     width: Float,
     color: Color,
+    progress: Float = 1f,
 ) {
-    val path = curve.toPath(width, density)
+    val wholePath = curve.toPath(width, density)
+    val path = if (progress < 1f) wholePath.firstPart(progress) else wholePath
     path.translate(topLeft)
     drawPath(
         path = path,
@@ -53,16 +56,35 @@ internal fun DrawScope.drawUnderlineCurve(
     )
 }
 
-/** 줄마다 글자 폭에 맞춰 밑줄을 긋는다. 빈 줄에는 긋지 않는다. */
+private fun Path.firstPart(fraction: Float): Path {
+    val measure = PathMeasure()
+    measure.setPath(this, forceClosed = false)
+    return Path().also { part ->
+        measure.getSegment(0f, measure.length * fraction, part, startWithMoveTo = true)
+    }
+}
+
+/**
+ * 줄마다 글자 폭에 맞춰 밑줄을 긋는다. 빈 줄에는 긋지 않는다.
+ *
+ * [progress]는 전체를 얼마나 그었는지(0~1)이다. 첫 줄부터 차례로 긋는다.
+ */
 internal fun DrawScope.drawQuoteUnderlines(
     textLayout: TextLayoutResult,
     appearance: UnderlinedQuoteAppearance,
+    progress: Float = 1f,
 ) {
     val overhang = appearance.underlineOverhang.toPx()
-    repeat(textLayout.lineCount) { line ->
-        val left = textLayout.getLineLeft(line)
-        val right = textLayout.getLineRight(line).coerceAtMost(textLayout.size.width.toFloat())
-        if (right > left) {
+    fun leftOf(line: Int) = textLayout.getLineLeft(line)
+    fun rightOf(line: Int) =
+        textLayout.getLineRight(line).coerceAtMost(textLayout.size.width.toFloat())
+    val writtenLines = (0 until textLayout.lineCount).filter { rightOf(it) > leftOf(it) }
+    writtenLines.forEachIndexed { order, line ->
+        val lineProgress = (progress * writtenLines.size - order).coerceIn(0f, 1f)
+        // 0만큼 그어도 둥근 끝이 점으로 남는다.
+        if (lineProgress > 0f) {
+            val left = leftOf(line)
+            val right = rightOf(line)
             val lineTop = textLayout.getLineTop(line)
             val lineHeight = textLayout.getLineBottom(line) - lineTop
             drawUnderlineCurve(
@@ -74,6 +96,7 @@ internal fun DrawScope.drawQuoteUnderlines(
                 ),
                 width = right - left + overhang * 2,
                 color = appearance.underlineColor,
+                progress = lineProgress,
             )
         }
     }

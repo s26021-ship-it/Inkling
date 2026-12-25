@@ -45,7 +45,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -54,6 +53,7 @@ import com.project.inkling.R
 import com.project.inkling.domain.BookSort
 import com.project.inkling.domain.ReadingStatus
 import com.project.inkling.ui.component.BookCard
+import com.project.inkling.ui.component.EmptyStateActionStyle
 import com.project.inkling.ui.component.InklingBottomTabBar
 import com.project.inkling.ui.component.InklingButtonAction
 import com.project.inkling.ui.component.InklingChip
@@ -67,6 +67,7 @@ import com.project.inkling.ui.component.LargeFontPreview
 import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.StatusRow
 import com.project.inkling.ui.component.breakingAtSpaces
+import com.project.inkling.ui.component.darkSurfaceClick
 import com.project.inkling.ui.component.inklingContentWidth
 import com.project.inkling.ui.component.isLargeFontScale
 import com.project.inkling.ui.format.labelRes
@@ -91,6 +92,7 @@ fun BookListRoute(
         onBookClick = onBookClick,
         onTabSelected = onTabSelected,
         onStatusFilterSelected = viewModel::onStatusFilterSelected,
+        onShowAllClick = viewModel::onShowAllClick,
         onSortClick = viewModel::onSortClick,
         onSortSelected = viewModel::onSortSelected,
         onSortSheetDismissed = viewModel::onSortSheetDismissed,
@@ -106,6 +108,7 @@ fun BookListScreen(
     onBookClick: (bookId: String) -> Unit,
     onTabSelected: (InklingTab) -> Unit,
     onStatusFilterSelected: (ReadingStatus?) -> Unit,
+    onShowAllClick: () -> Unit,
     onSortClick: () -> Unit,
     onSortSelected: (BookSort) -> Unit,
     onSortSheetDismissed: () -> Unit,
@@ -143,6 +146,7 @@ fun BookListScreen(
                     content = uiState,
                     onBookClick = onBookClick,
                     onStatusFilterSelected = onStatusFilterSelected,
+                    onShowAllClick = onShowAllClick,
                     onSortClick = onSortClick,
                 )
             }
@@ -208,7 +212,7 @@ private fun AddBookButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .padding(end = InklingTheme.spacing.space8)
             .size(AddButtonTouchSize)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .darkSurfaceClick(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -262,6 +266,7 @@ private fun BookGrid(
     content: BookListUiState.Content,
     onBookClick: (bookId: String) -> Unit,
     onStatusFilterSelected: (ReadingStatus?) -> Unit,
+    onShowAllClick: () -> Unit,
     onSortClick: () -> Unit,
 ) {
     val spacing = InklingTheme.spacing
@@ -298,12 +303,20 @@ private fun BookGrid(
         }
         if (content.books.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }, key = NO_RESULT_KEY) {
-                Text(
-                    text = stringResource(R.string.bookshelf_no_result),
+                InklingEmptyState(
+                    icon = InklingIcons.Search,
+                    title = stringResource(R.string.bookshelf_no_result),
+                    description = stringResource(R.string.bookshelf_no_result_description),
+                    action = InklingButtonAction(
+                        text = stringResource(R.string.bookshelf_no_result_action),
+                        onClick = {
+                            // 키보드가 남으면 돌아온 목록을 가린다.
+                            focusManager.clearFocus()
+                            onShowAllClick()
+                        },
+                    ),
                     modifier = Modifier.fillMaxWidth(),
-                    color = InklingTheme.colors.text.secondary,
-                    style = InklingTheme.typography.bodyMd.breakingAtSpaces(),
-                    textAlign = TextAlign.Center,
+                    actionStyle = EmptyStateActionStyle.Secondary,
                 )
             }
         }
@@ -488,7 +501,7 @@ private val previewBooks = listOf(
 @Composable
 private fun BookListPreviewContent(uiState: BookListUiState) {
     InklingTheme {
-        BookListScreen(uiState, {}, {}, {}, {}, {}, {}, {})
+        BookListScreen(uiState, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 

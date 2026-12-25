@@ -147,15 +147,13 @@ internal fun DeletedQuoteToast(
     contentPadding: PaddingValues,
 ) {
     val notice by deletedQuotes.notice.collectAsStateWithLifecycle()
-    val shown = notice ?: return
+    val text = stringResource(R.string.quote_toast_deleted)
+    val actionLabel = stringResource(R.string.quote_toast_undo)
     InklingToastHost(
-        toast = InklingToastMessage(
-            id = shown.deletionId,
-            text = stringResource(R.string.quote_toast_deleted),
-            actionLabel = stringResource(R.string.quote_toast_undo),
-        ),
+        toast = notice?.let { InklingToastMessage(id = it.deletionId, text, actionLabel) },
         onAction = { deletedQuotes.undo(it.id) },
         onDismiss = { deletedQuotes.dismiss(it.id) },
         contentPadding = contentPadding,
+        risenToastId = deletedQuotes.risenToastId,
     )
 }

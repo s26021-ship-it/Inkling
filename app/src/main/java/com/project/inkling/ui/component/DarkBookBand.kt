@@ -1,7 +1,6 @@
 package com.project.inkling.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -57,7 +55,7 @@ fun DarkBookBand(
                 .fillMaxWidth()
                 .clip(shape)
                 .background(colors.card.night.background)
-                .clickable(role = Role.Button, onClick = onClick)
+                .darkSurfaceClick(onClick = onClick)
                 .heightIn(min = BookBandMinHeight)
                 .padding(
                     start = spacing.space20,

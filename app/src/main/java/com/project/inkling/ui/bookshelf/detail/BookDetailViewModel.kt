@@ -60,13 +60,16 @@ class BookDetailViewModel(
         overlayName,
         toast,
         combine(exit, savedStateHandle.getStateFlow(KEY_EXIT_HANDLED, false), ::Pair),
-    ) { isExpanded, overlay, shownToast, (exitReason, isExitHandled) ->
+        savedStateHandle.getStateFlow(KEY_SAVED_UNDERLINE_DRAWN, false),
+    ) { isExpanded, overlay, shownToast, (exitReason, isExitHandled), isUnderlineDrawn ->
         ScreenState(
             isInfoExpanded = isExpanded,
             overlay = BookDetailOverlay.valueOf(overlay),
             toast = shownToast,
             exit = exitReason,
             isExitHandled = isExitHandled,
+            // 남은 문장 수가 아니라 저장한 수를 본다. 여러 문장을 저장하고 지워도 긋지 않는다.
+            isSavedUnderlinePending = savedIds.size == 1 && !isUnderlineDrawn,
         )
     }
 
@@ -99,6 +102,7 @@ class BookDetailViewModel(
                     overlay = screen.overlay,
                     toast = screen.toast,
                     exit = screen.exit,
+                    isSavedUnderlinePending = screen.isSavedUnderlinePending,
                 )
             }
         }
@@ -210,6 +214,11 @@ class BookDetailViewModel(
             toast.value = null
             exit.value = BookDetailExit.DELETED
         }
+    }
+
+    // 방금 저장한 문장의 밑줄을 긋기 시작했다. 다녀오거나 회전해도 다시 긋지 않는다.
+    fun onSavedUnderlineStarted() {
+        savedStateHandle[KEY_SAVED_UNDERLINE_DRAWN] = true
     }
 
     // 화면이 이동을 마쳤다. 다시 보내지 않는다.
@@ -333,6 +342,7 @@ class BookDetailViewModel(
         val toast: BookDetailToast?,
         val exit: BookDetailExit?,
         val isExitHandled: Boolean,
+        val isSavedUnderlinePending: Boolean,
     )
 
     private companion object {
@@ -347,6 +357,7 @@ class BookDetailViewModel(
         const val KEY_AUTO_START = "autoFillStart"
         const val KEY_AUTO_END = "autoFillEnd"
         const val KEY_SAVED_TOAST_SHOWN = "savedToastShown"
+        const val KEY_SAVED_UNDERLINE_DRAWN = "savedUnderlineDrawn"
         const val KEY_EXIT_HANDLED = "exitHandled"
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }

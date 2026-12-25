@@ -10,7 +10,9 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasSetTextAction
@@ -61,6 +63,7 @@ class BookshelfScreenTest {
             onBookClick = { events += it },
             onTabSelected = { events += it },
             onStatusFilterSelected = { events += it },
+            onShowAllClick = { events += "showAll" },
             onSortClick = { events += "sort" },
             onSortSelected = { events += it },
             onSortSheetDismissed = { events += "dismiss" },
@@ -98,6 +101,23 @@ class BookshelfScreenTest {
         rule.onNodeWithText("조건에 맞는 책이 없어요").assertIsDisplayed()
         rule.onNode(hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithText("전체").assertIsDisplayed()
+        rule.onNodeWithText("검색어나 독서 상태를 바꿔보세요.").assertIsDisplayed()
+
+        rule.onNodeWithText("전체 책 보기").performClick()
+
+        assertEquals(listOf<Any?>("showAll"), events)
+    }
+
+    @Test
+    fun showAllWhileSearching_leavesTheSearchField() {
+        setContent { List(listContent().copy(books = emptyList())) }
+        rule.onNode(hasSetTextAction()).performClick().assertIsFocused()
+
+        rule.onNodeWithText("전체 책 보기").performClick()
+
+        // 포커스가 남으면 키보드도 남아 돌아온 목록을 가린다.
+        rule.onNode(hasSetTextAction()).assertIsNotFocused()
+        assertEquals(listOf<Any?>("showAll"), events)
     }
 
     @Test

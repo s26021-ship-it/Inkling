@@ -77,6 +77,8 @@ sealed interface BookDetailUiState {
         val overlay: BookDetailOverlay,
         val toast: BookDetailToast?,
         val exit: BookDetailExit? = null,
+        /** 한 문장만 저장했고 그 문장의 밑줄을 아직 긋지 않았다. */
+        val isSavedUnderlinePending: Boolean = false,
     ) : BookDetailUiState
 
     data class Closed(val exit: BookDetailExit?) : BookDetailUiState

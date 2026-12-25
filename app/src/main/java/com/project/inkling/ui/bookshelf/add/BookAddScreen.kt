@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.project.inkling.R
+import com.project.inkling.ui.component.EmptyStateActionStyle
 import com.project.inkling.ui.component.InklingButtonAction
 import com.project.inkling.ui.component.InklingEmptyState
 import com.project.inkling.ui.component.InklingIconButton
@@ -175,6 +176,7 @@ private fun SearchEmptyState(title: String, description: String, onRegisterClick
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = InklingTheme.spacing.space48 * 2),
+        actionStyle = EmptyStateActionStyle.Secondary,
     )
 }
 

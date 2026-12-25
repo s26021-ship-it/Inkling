@@ -1,5 +1,6 @@
 package com.project.inkling.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
@@ -151,5 +152,15 @@ class TokenTest {
         val lighter = maxOf(first.luminance(), second.luminance())
         val darker = minOf(first.luminance(), second.luminance())
         return (lighter + 0.05f) / (darker + 0.05f)
+    }
+
+    @Test
+    fun motionFollowsDesignSpec() {
+        with(InklingMotion) {
+            assertEquals(listOf(100, 150, 220, 400), listOf(PRESS, SHORT, MEDIUM, LONG))
+            assertEquals(CubicBezierEasing(0.2f, 0f, 0f, 1f), standard)
+            assertEquals(CubicBezierEasing(0f, 0f, 0f, 1f), enter)
+            assertEquals(CubicBezierEasing(0.3f, 0f, 1f, 1f), exit)
+        }
     }
 }

@@ -335,10 +335,26 @@ class BookComponentTest {
     }
 
     @Test
+    fun readingSummary_at390dpScreen_keepsLongestPeriodOnOneLine() {
+        val period = "2026.11.12–2026.12.20"
+        rule.setContent {
+            SizedContent(350.dp) {
+                ReadingSummary("완독", period, 3, {}, Modifier.testTag("summary"), periodDays = 39)
+            }
+        }
+
+        assertEquals(listOf(period), unmerged(period).visibleLines())
+        assertTrue(unmerged(period).showsWholeText())
+        assertEquals(listOf("완독"), unmerged("완독").visibleLines())
+        assertNear(80.dp, tagBounds("summary").height)
+    }
+
+    // 폭이 350dp면 긴 날짜도 한 줄이라, 두 줄이 되는 좁은 화면의 폭으로 본다.
+    @Test
     fun readingSummary_twoLinePeriod_keepsLabelsLevelAndPadding() {
         var period by mutableStateOf("11.2–11.20")
         rule.setContent {
-            SizedContent(350.dp) {
+            SizedContent(300.dp) {
                 ReadingSummary("완독", period, 3, {}, Modifier.testTag("summary"), periodDays = 19)
             }
         }

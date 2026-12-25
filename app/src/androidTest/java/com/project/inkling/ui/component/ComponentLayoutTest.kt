@@ -230,6 +230,16 @@ class ComponentLayoutTest {
             Triple("빈 상태", 232) {
                 InklingEmptyState(InklingIcons.Books, "책이 없어요", "책을 담아보세요.", action, it)
             },
+            Triple("보조 버튼 빈 상태", 232) {
+                InklingEmptyState(
+                    icon = InklingIcons.Search,
+                    title = "책이 없어요",
+                    description = "조건을 바꿔보세요.",
+                    action = action,
+                    modifier = it,
+                    actionStyle = EmptyStateActionStyle.Secondary,
+                )
+            },
             Triple("구분선", 1) { InklingDivider(it) },
         )
         rule.setContent {

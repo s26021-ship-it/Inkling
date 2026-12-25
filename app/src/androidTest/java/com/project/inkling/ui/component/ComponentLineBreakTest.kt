@@ -1,8 +1,10 @@
 package com.project.inkling.ui.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -59,6 +61,27 @@ class ComponentLineBreakTest {
         assertBreaksAtSpaces("아직 담은 책이 없어요")
         assertBreaksAtSpaces("읽었거나 읽고 있는 책을 담아보세요.")
         assertBreaksAtSpaces("여기에서 첫 책 추가하기")
+    }
+
+    @Test
+    fun readOnlyQuotes_breakAtSpaces() {
+        val quote = "그는 오래도록 창밖을 바라보았다."
+        rule.setContent {
+            InklingTheme {
+                Column(Modifier.requiredWidth(300.dp)) {
+                    RecentQuoteRow("$quote 최근", "데미안", "헤르만 헤세", null, "", onClick = {})
+                    QuoteRow("$quote 이 문장을 모았다.", thought = "$quote 그 모습이 오래 남았다.")
+                    UnderlinedQuoteStyle.entries.forEach { style ->
+                        UnderlinedQuote("$quote ${style.name}", style)
+                    }
+                }
+            }
+        }
+
+        assertBreaksAtSpaces("$quote 최근")
+        assertBreaksAtSpaces("$quote 이 문장을 모았다.")
+        assertBreaksAtSpaces("$quote 그 모습이 오래 남았다.")
+        UnderlinedQuoteStyle.entries.forEach { assertBreaksAtSpaces("$quote ${it.name}") }
     }
 
     @Test

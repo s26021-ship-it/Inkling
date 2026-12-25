@@ -122,6 +122,8 @@ private fun BookDetailEntry(key: AppKey.BookDetail, navigator: AppNavigator) {
             moreViewModel.onDeletedConsumed()
         }
     }
+    // 문장을 저장한 직후, 안내를 본 적이 없으면 한 번 띄운다. 시트가 다 내려가야 본 것으로 남는다.
+    val isGuideSeen = if (key.savedQuoteIds.isEmpty()) true else rememberNotificationGuideSeen()
     val deletedQuoteId = result.deletedQuoteId
     val deletionId = result.deletionId
 
@@ -145,6 +147,8 @@ private fun BookDetailEntry(key: AppKey.BookDetail, navigator: AppNavigator) {
             null
         },
         onDeletedQuoteHandled = { navigator.consumeDeletedQuote(key) },
+        // 설정을 읽기 전에는 안내가 뜰지 모르므로 덮인 것으로 본다.
+        isCovered = isGuideSeen != true,
     )
 
     moreQuote?.let { quote ->
@@ -177,28 +181,27 @@ private fun BookDetailEntry(key: AppKey.BookDetail, navigator: AppNavigator) {
     LaunchedEffect(result.isEdited, isDeletionPending) {
         if (result.isEdited && isDeletionPending) navigator.consumeEdited(key)
     }
-    if (result.isEdited && !isDeletionPending) {
+    // 삭제 토스트가 뜨면 사라지는 움직임과 겹치지 않게 바로 치운다.
+    if (!isDeletionPending) {
+        val editedText = stringResource(R.string.quote_toast_edited)
         InklingToastHost(
-            toast = InklingToastMessage(
-                id = EDITED_TOAST_ID,
-                text = stringResource(R.string.quote_toast_edited),
-            ),
+            toast = if (result.isEdited) InklingToastMessage(EDITED_TOAST_ID, editedText) else null,
             onAction = {},
             onDismiss = { navigator.consumeEdited(key) },
             contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
         )
     }
-    if (key.savedQuoteIds.isNotEmpty()) NotificationGuide()
+    if (isGuideSeen == false) NotificationGuideRoute(onClosed = {})
 }
 
-/** 문장을 저장한 직후, 안내를 본 적이 없으면 한 번 띄운다. */
+/** 알림 안내를 봤는지. 설정을 아직 읽지 못했으면 null이다. */
 @Composable
-private fun NotificationGuide() {
+private fun rememberNotificationGuideSeen(): Boolean? {
     val settingsRepository = koinInject<SettingsRepository>()
     val isSeen by remember(settingsRepository) {
         settingsRepository.observeSettings().map { it.isNotificationGuideSeen }
     }.collectAsStateWithLifecycle(initialValue = null)
-    if (isSeen == false) NotificationGuideRoute(onClosed = {})
+    return isSeen
 }
 
 private const val EDITED_TOAST_ID = 1L

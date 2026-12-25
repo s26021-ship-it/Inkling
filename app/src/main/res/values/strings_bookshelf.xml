@@ -13,6 +13,8 @@
     <string name="bookshelf_sort_rating_low">별점 낮은 순</string>
     <string name="bookshelf_sort_title_order">제목</string>
     <string name="bookshelf_no_result">조건에 맞는 책이 없어요</string>
+    <string name="bookshelf_no_result_description">검색어나 독서 상태를 바꿔보세요.</string>
+    <string name="bookshelf_no_result_action">전체 책 보기</string>
     <string name="bookshelf_empty_title">아직 담은 책이 없어요</string>
     <string name="bookshelf_empty_description">읽었거나 읽고 있는 책을 담아보세요.</string>
     <string name="bookshelf_empty_action">첫 책 추가하기</string>
