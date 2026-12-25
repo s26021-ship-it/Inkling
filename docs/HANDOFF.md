@@ -5,9 +5,9 @@
 ## 현재 상태
 
 - 지금 상태는 `git log`와 열린 이슈, 마일스톤 [`[UI] 화면 50개 구현`](https://github.com/s26021-ship-it/Inkling/milestone/1)으로 확인합니다.
-- 끝난 것: 프로젝트 초기 설정, 글꼴, 디자인 토큰, 아이콘(#1~#4), 라이브러리와 빌드 설정([#11](https://github.com/s26021-ship-it/Inkling/issues/11), [PR #12](https://github.com/s26021-ship-it/Inkling/pull/12)), 라이브러리 비교와 구조 초안([#10](https://github.com/s26021-ship-it/Inkling/issues/10), [PR #13](https://github.com/s26021-ship-it/Inkling/pull/13)), 화면 컴포넌트와 화면(#16, #17, #19~#25, #35. PR #28~#34, #36이 `develop`에 병합됨)
+- 끝난 것: 프로젝트 초기 설정, 글꼴, 디자인 토큰, 아이콘(#1~#4), 라이브러리와 빌드 설정([#11](https://github.com/s26021-ship-it/Inkling/issues/11), [PR #12](https://github.com/s26021-ship-it/Inkling/pull/12)), 라이브러리 비교와 구조 초안([#10](https://github.com/s26021-ship-it/Inkling/issues/10), [PR #13](https://github.com/s26021-ship-it/Inkling/pull/13)), 화면 컴포넌트와 화면(#16, #17, #19~#25, #35. PR #28~#34, #36이 `develop`에 병합됨), 화면 이동과 시작하기([#18](https://github.com/s26021-ship-it/Inkling/issues/18), [PR #37](https://github.com/s26021-ship-it/Inkling/pull/37))
 - 남은 A0 작업: 도서관 API 동작 확인([#9](https://github.com/s26021-ship-it/Inkling/issues/9)). `docs/API_NOTES.md`가 아직 없어 A0은 끝나지 않았습니다.
-- 화면 이동과 시작하기(#18)는 `feat/#18-navigation` 브랜치에서 구현했고 아직 병합 전입니다. 앱을 켜면 시작하기(처음 한 번) 또는 홈이 열리고 화면끼리 이어져 있습니다. 모든 경로를 손으로 눌러 보지는 않았습니다. 책 상세의 "문장 추가"·"생각 남기기"·문장 누르기·공유, 홈의 공유, 문장 고치기의 책 바꾸기, 홈 화면 위젯 누르기와 갱신, 공유 그림 정리는 기기에서 확인하지 않았습니다. 저장한 기록은 앱을 끄면 사라지고, "시작 화면 봄"과 "알림 안내 봄"만 DataStore에 남습니다.
+- 화면 이동과 시작하기(#18)는 2026-12-25 `develop`에 병합했습니다. 앱을 켜면 시작하기(처음 한 번) 또는 홈이 열리고 화면끼리 이어져 있습니다. 모든 경로를 손으로 눌러 보지는 않았습니다. 책 상세의 "문장 추가"·"생각 남기기"·문장 누르기·공유, 홈의 공유, 문장 고치기의 책 바꾸기, 홈 화면 위젯 누르기와 갱신, 공유 그림 정리는 기기에서 확인하지 않았습니다. 저장한 기록은 앱을 끄면 사라지고, "시작 화면 봄"과 "알림 안내 봄"만 DataStore에 남습니다.
 - 한계: 작성 중인 문장 저장·직접 입력 내용은 앱 프로세스가 끝나면 사라집니다. DB 단계의 Draft에서 해결합니다.
 - 설정에서 알림을 켜다 권한을 거절해도 "켬"은 저장됩니다. 지금은 이대로 두며 사용자 확인 예정입니다.
 - 동작하지 않는 것: 백업 파일 만들기와 가져오기(버튼만 있음), 알림 예약(권한 요청까지만), DB, 도서관 검색(debug는 견본, 출시 빌드는 "쓸 수 없음"), 로그인.
@@ -22,7 +22,7 @@
 |---|---|---|---|
 | ① | 기본 컴포넌트 | [#16](https://github.com/s26021-ship-it/Inkling/issues/16) | 완료(`develop` 병합) |
 | ② | 책과 문장 컴포넌트 | [#17](https://github.com/s26021-ship-it/Inkling/issues/17) | 완료(`develop` 병합) |
-| ③ | 이동 구조와 시작하기 | [#18](https://github.com/s26021-ship-it/Inkling/issues/18) | 구현 끝, 병합 전 |
+| ③ | 이동 구조와 시작하기 | [#18](https://github.com/s26021-ship-it/Inkling/issues/18) | 완료(`develop` 병합) |
 | ④ | 책 추가와 직접 등록 | [#19](https://github.com/s26021-ship-it/Inkling/issues/19) | 완료(`develop` 병합) |
 | ⑤ | 책장, 책 상세, 감상 | [#20](https://github.com/s26021-ship-it/Inkling/issues/20) | 완료(`develop` 병합) |
 | ⑥ | 촬영과 밑줄 긋기 | [#21](https://github.com/s26021-ship-it/Inkling/issues/21) | 완료(`develop` 병합) |
@@ -132,7 +132,7 @@ UI 작업 중 정한 것(사용자, 2026-12-23):
 
 ## 다음에 할 일
 
-1. #18을 병합한 뒤 애니메이션 작업을 합니다. 그 뒤에는 사용자가 지시한 단계만 합니다. 이슈 → `develop`에서 브랜치 → PR 순서이고, 범위별로 나눕니다. A2는 화면 목록에 없으며, 내용은 사용자의 단계 지시를 따릅니다.
+1. 다음은 애니메이션 작업입니다. 그 뒤에는 사용자가 지시한 단계만 합니다. 이슈 → `develop`에서 브랜치 → PR 순서이고, 범위별로 나눕니다. A2는 화면 목록에 없으며, 내용은 사용자의 단계 지시를 따릅니다.
 2. #9는 마지막에 합니다. 도서관이 인증키를 승인하고 사용자가 `local.properties`에 `NL_API_KEY`를 넣은 뒤 시작합니다.
    - 발급됨, 키 넣음(2026-12-24), 실제 호출은 아직 확인 안 함. [확인 페이지](https://www.nl.go.kr/NL/contents/N31101020000.do)(로그인 필요)
    - 키가 있는지는 `grep -c '^NL_API_KEY=.' local.properties`로만 확인합니다. 값은 출력하지 않습니다.
