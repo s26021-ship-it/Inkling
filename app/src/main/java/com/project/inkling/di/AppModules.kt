@@ -1,6 +1,7 @@
 package com.project.inkling.di
 
 import android.content.Context
+import com.project.inkling.notification.notificationModule
 import com.project.inkling.ui.bookshelf.add.bookAddModule
 import com.project.inkling.ui.bookshelf.bookshelfModule
 import com.project.inkling.ui.capture.captureModule
@@ -22,6 +23,7 @@ val appModules = listOf(
     captureModule,
     homeModule,
     navigationModule,
+    notificationModule,
     quoteModule,
     quoteSaveModule,
     settingsModule,

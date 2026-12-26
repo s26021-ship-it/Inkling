@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_name">오늘의 문장</string>
+    <string name="notification_channel_description">정한 시간에 모은 문장을 하나씩 보내드려요</string>
+    <string name="notification_title">오늘의 문장</string>
+    <string name="notification_public_text">오늘의 문장이 도착했어요</string>
+</resources>

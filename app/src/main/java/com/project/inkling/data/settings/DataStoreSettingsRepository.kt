@@ -1,60 +1,108 @@
 package com.project.inkling.data.settings
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import com.project.inkling.data.repository.InMemorySettingsRepository
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.domain.AppSettings
 import java.io.IOException
+import java.time.LocalTime
+import java.time.temporal.ChronoField
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 /**
- * 시작 화면과 알림 안내를 봤는지만 [dataStore]에 남기고, 나머지 설정은 [memory]에 맡긴다.
- * 파일을 읽거나 쓰지 못해도 이번 실행에서는 [memory]의 값으로 이어 간다.
+ * 시작 화면과 알림 안내를 봤는지, 알림 켬과 시간을 [dataStore]에 남기고, 마지막에 고른 책은
+ * [memory]에 맡긴다. 파일에 쓰지 못해도 이번 실행에서는 바꾼 값으로 이어 간다.
  */
 class DataStoreSettingsRepository(
     private val memory: InMemorySettingsRepository,
     private val dataStore: DataStore<Preferences>,
 ) : SettingsRepository by memory {
+    // 파일을 읽지 못하면 알림도 꺼짐으로 읽혀, 이번 실행에서는 예약한 알림이 취소된다.
     private val stored: Flow<Preferences> = dataStore.data.catch { exception ->
         if (exception is IOException) emit(emptyPreferences()) else throw exception
     }
 
+    // 끈 것도 남겨야 하므로 "봄"처럼 파일의 값과 합치지 않고 덮어쓴다.
+    private val changedNotification = MutableStateFlow(ChangedNotification())
+
     override fun observeSettings(): Flow<AppSettings> =
-        combine(memory.observeSettings(), stored) { settings, preferences ->
+        combine(
+            memory.observeSettings(),
+            stored,
+            changedNotification,
+        ) { settings, preferences, changed ->
             settings.copy(
                 isStartScreenSeen =
                     settings.isStartScreenSeen || preferences[StartScreenSeen] == true,
                 isNotificationGuideSeen =
                     settings.isNotificationGuideSeen || preferences[NotificationGuideSeen] == true,
+                isNotificationEnabled = changed.isEnabled
+                    ?: preferences[NotificationEnabled]
+                    ?: settings.isNotificationEnabled,
+                notificationTime = (changed.minuteOfDay ?: preferences[NotificationMinute])
+                    ?.toTimeOrNull()
+                    ?: settings.notificationTime,
             )
         }
 
     override suspend fun markStartScreenSeen() {
         memory.markStartScreenSeen()
-        store(StartScreenSeen)
+        store { preferences -> preferences[StartScreenSeen] = true }
     }
 
     override suspend fun markNotificationGuideSeen() {
         memory.markNotificationGuideSeen()
-        store(NotificationGuideSeen)
+        store { preferences -> preferences[NotificationGuideSeen] = true }
     }
 
-    private suspend fun store(key: Preferences.Key<Boolean>) {
+    override suspend fun setNotificationEnabled(isEnabled: Boolean) {
+        changedNotification.update { it.copy(isEnabled = isEnabled) }
+        store { preferences -> preferences[NotificationEnabled] = isEnabled }
+    }
+
+    override suspend fun setNotificationTime(time: LocalTime) {
+        val minuteOfDay = time.get(ChronoField.MINUTE_OF_DAY)
+        changedNotification.update { it.copy(minuteOfDay = minuteOfDay) }
+        store { preferences -> preferences[NotificationMinute] = minuteOfDay }
+    }
+
+    private suspend fun store(change: (MutablePreferences) -> Unit) {
         try {
-            dataStore.edit { preferences -> preferences[key] = true }
+            // 누르고 바로 화면을 떠나면 viewModelScope가 취소되어 저장이 사라질 수 있다.
+            withContext(NonCancellable) {
+                dataStore.edit { preferences -> change(preferences) }
+            }
         } catch (_: IOException) {
-            // 다음 실행에서 한 번 더 보일 뿐이라 알리지 않는다.
+            // 다음 실행에서 예전 값으로 보일 뿐이라 알리지 않는다.
         }
     }
 
+    private fun Int.toTimeOrNull(): LocalTime? =
+        takeIf { it in 0 until MINUTES_PER_DAY }?.let { LocalTime.of(it / 60, it % 60) }
+
+    /** 이번 실행에서 바꾼 알림 설정. null은 바꾸지 않은 것이다. */
+    private data class ChangedNotification(
+        val isEnabled: Boolean? = null,
+        val minuteOfDay: Int? = null,
+    )
+
     private companion object {
+        const val MINUTES_PER_DAY = 24 * 60
         val StartScreenSeen = booleanPreferencesKey("start_screen_seen")
         val NotificationGuideSeen = booleanPreferencesKey("notification_guide_seen")
+        val NotificationEnabled = booleanPreferencesKey("notification_enabled")
+        val NotificationMinute = intPreferencesKey("notification_minute")
     }
 }

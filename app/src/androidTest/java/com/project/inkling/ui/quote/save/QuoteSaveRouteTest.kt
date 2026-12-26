@@ -29,22 +29,24 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
+import com.project.inkling.data.repository.RecordsRepository
 import com.project.inkling.ui.theme.InklingTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.koin.mp.KoinPlatform
 
 private const val KEYBOARD_TIMEOUT_MILLIS = 5_000L
 
 class QuoteSaveRouteTest {
-    private var books = SampleBooks
     private val rule = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(KoinRecordsRule { books }).around(rule)
+    val rules: RuleChain = RuleChain.outerRule(KoinRecordsRule { SampleBooks }).around(rule)
 
     private val calls = mutableListOf<String>()
     private var savedQuoteCount = 0
@@ -204,7 +206,7 @@ class QuoteSaveRouteTest {
 
     @Test
     fun sheet_withoutBooks_showsEmptyState() {
-        books = emptyList()
+        runBlocking { KoinPlatform.getKoin().get<RecordsRepository>().clearAllRecords() }
         setContent {
             BookPickerSheet(
                 selectedBookId = null,
