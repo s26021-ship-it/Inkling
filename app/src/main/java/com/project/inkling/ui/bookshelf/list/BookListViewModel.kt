@@ -1,6 +1,7 @@
 package com.project.inkling.ui.bookshelf.list
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
@@ -116,6 +117,14 @@ class BookListViewModel(
     // 상태 칩을 골라 목록을 거른다. null은 전체다.
     fun onStatusFilterSelected(status: ReadingStatus?) {
         savedStateHandle[KEY_STATUS] = status?.name.orEmpty()
+    }
+
+    // 검색어와 상태 칩을 풀어 전체 책을 보여 준다. 정렬은 그대로 둔다.
+    fun onShowAllClick() {
+        query.clearText()
+        // 검색어 저장은 한 박자 늦으므로, 이전 검색어로 거른 목록이 끼어들지 않게 직접 비운다.
+        savedStateHandle[KEY_QUERY] = ""
+        savedStateHandle[KEY_STATUS] = ""
     }
 
     // 정렬 시트를 연다.

@@ -87,11 +87,13 @@ data class BookDetailActions(
     val onToastAction: (Long) -> Unit = {},
     val onToastDismissed: (Long) -> Unit = {},
     val onDeleteConfirmed: () -> Unit = {},
+    val onSavedUnderlineStarted: () -> Unit = {},
 )
 
 /**
  * @param savedQuoteIds 방금 저장한 문장. 비어 있지 않으면 문장 목록까지 내린 저장 완료 상태로 연다.
  * @param deletedQuote 문장 화면에서 지우고 돌아온 문장. 받으면 [onDeletedQuoteHandled]를 부른다.
+ * @param isCovered 시트가 이 화면을 덮었거나 덮을지 아직 모르는지. 그동안 저장한 문장의 밑줄을 긋지 않는다.
  */
 @Composable
 fun BookDetailRoute(
@@ -101,6 +103,7 @@ fun BookDetailRoute(
     savedQuoteIds: List<String> = emptyList(),
     deletedQuote: DeletedQuote? = null,
     onDeletedQuoteHandled: () -> Unit = {},
+    isCovered: Boolean = false,
     viewModel: BookDetailViewModel = koinViewModel {
         parametersOf(bookId, SavedQuoteIds(savedQuoteIds))
     },
@@ -140,9 +143,11 @@ fun BookDetailRoute(
                 onToastAction = viewModel::onToastAction,
                 onToastDismissed = viewModel::onToastDismissed,
                 onDeleteConfirmed = viewModel::onDeleteConfirmed,
+                onSavedUnderlineStarted = viewModel::onSavedUnderlineStarted,
             )
         },
         modifier = modifier,
+        isCovered = isCovered,
     )
 }
 
@@ -152,6 +157,7 @@ fun BookDetailScreen(
     navigation: BookDetailNavigation,
     actions: BookDetailActions,
     modifier: Modifier = Modifier,
+    isCovered: Boolean = false,
 ) {
     val content = uiState as? BookDetailUiState.Content
     val sectionGapPx = with(LocalDensity.current) { InklingTheme.spacing.space32.roundToPx() }
@@ -220,6 +226,7 @@ fun BookDetailScreen(
                         navigation = navigation,
                         actions = actions,
                         listState = listState,
+                        isCovered = isCovered,
                         contentPadding = PaddingValues(
                             start = spacing.space20,
                             top = spacing.space8,
@@ -261,6 +268,7 @@ private fun BookDetailList(
     navigation: BookDetailNavigation,
     actions: BookDetailActions,
     listState: LazyListState,
+    isCovered: Boolean,
     contentPadding: PaddingValues,
     quoteSectionMinHeight: Dp,
 ) {
@@ -304,7 +312,7 @@ private fun BookDetailList(
                 ) {
                     QuoteSectionHead(content, navigation, actions)
                     content.quotes.forEach { quote ->
-                        BookQuote(content, quote, navigation)
+                        BookQuote(content, quote, navigation, actions, isCovered)
                     }
                 }
             }
@@ -315,7 +323,7 @@ private fun BookDetailList(
                 }
             }
             items(content.quotes, key = { "quote-${it.id}" }) { quote ->
-                BookQuote(content, quote, navigation)
+                BookQuote(content, quote, navigation, actions, isCovered)
             }
         }
         if (content.isQuotesFirst) {
@@ -378,6 +386,8 @@ private fun BookQuote(
     content: BookDetailUiState.Content,
     quote: BookDetailQuote,
     navigation: BookDetailNavigation,
+    actions: BookDetailActions,
+    isCovered: Boolean,
 ) {
     val modifier = Modifier.padding(top = InklingTheme.spacing.space12)
     val page = quote.page?.let { pageText(it) }
@@ -409,6 +419,9 @@ private fun BookQuote(
             } else {
                 null
             },
+            isUnderlinePending = content.isSavedUnderlinePending,
+            isCovered = isCovered,
+            onUnderlineStarted = actions.onSavedUnderlineStarted,
         )
     } else {
         QuoteRow(

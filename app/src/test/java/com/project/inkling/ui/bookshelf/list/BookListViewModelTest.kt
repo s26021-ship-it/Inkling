@@ -66,6 +66,32 @@ class BookListViewModelTest {
     }
 
     @Test
+    fun showAll_clearsQueryAndStatusAndKeepsSort() = viewModelTest {
+        val fixture = RecordTestFixture(backgroundScope)
+        fixture.books.addBook(sampleNewBook("b"))
+        fixture.books.addBook(sampleNewBook("a").copy(status = ReadingStatus.READING))
+        val viewModel = BookListViewModel(handle, fixture.books)
+        collect(viewModel.uiState)
+        viewModel.onSortSelected(BookSort.TITLE)
+        viewModel.onStatusFilterSelected(ReadingStatus.WANT)
+        viewModel.content().query.setTextAndPlaceCursorAtEnd("없는 책")
+        applySnapshots()
+        assertEquals(0, viewModel.content().books.size)
+
+        viewModel.onShowAllClick()
+
+        // 검색어를 저장하는 흐름을 기다리지 않아도 바로 전체 책이 나온다.
+        assertEquals(listOf("a", "b"), viewModel.content().books.map(BookListItem::id))
+        applySnapshots()
+        assertEquals("", viewModel.content().query.text.toString())
+        assertNull(viewModel.content().statusFilter)
+        assertEquals(BookSort.TITLE, viewModel.content().sort)
+        assertEquals("", handle.get<String>("query"))
+        assertEquals("", handle.get<String>("status"))
+        assertEquals(BookSort.TITLE.name, handle.get<String>("sort"))
+    }
+
+    @Test
     fun coverColor_isUsedOnlyForManualBooks() = viewModelTest {
         val fixture = RecordTestFixture(backgroundScope)
         fixture.books.addBook(

@@ -54,7 +54,7 @@ fun QuoteRow(
         Text(
             text = quote,
             color = InklingTheme.colors.text.primary,
-            style = InklingTheme.typography.quoteList,
+            style = InklingTheme.typography.quoteList.breakingAtSpaces(),
         )
         if (!thought.isNullOrBlank()) {
             QuoteThought(thought)
@@ -112,7 +112,7 @@ private fun QuoteThought(thought: String) {
             text = thought,
             modifier = Modifier.snapToLineHeight(textStyle),
             color = contentColor,
-            style = textStyle,
+            style = textStyle.breakingAtSpaces(),
         )
     }
 }

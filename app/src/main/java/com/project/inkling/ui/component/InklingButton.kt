@@ -2,13 +2,11 @@ package com.project.inkling.ui.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -22,15 +20,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.project.inkling.ui.theme.InklingTheme
 
 enum class InklingButtonSize { Large, Medium, Small }
@@ -175,13 +178,16 @@ private fun InklingButtonLayout(
     @DrawableRes icon: Int? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressProgress by rememberPressProgress(interactionSource)
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isPressedInPreview = LocalPreviewInteraction.current is PressInteraction.Press
-    val containerColor = if (enabled && (isPressed || isFocused || isPressedInPreview)) {
-        pressedContainer
-    } else {
-        restingColors.container
+    // 포커스는 움직임 없이 색만 바꾼다. 크기는 누를 때만 줄어든다.
+    val showsPressedColor = isFocused || isPressedInPreview
+    fun containerColor(): Color = when {
+        !enabled -> restingColors.container
+        showsPressedColor || pressProgress == 1f -> pressedContainer
+        pressProgress == 0f -> restingColors.container
+        else -> lerp(restingColors.container, pressedContainer, pressProgress)
     }
     // Figma의 보조 버튼은 테두리가 여백 바깥에 더해져 폭만 2dp 넓다.
     val borderWidth = if (restingColors.border == null) 0.dp else ButtonBorderWidth
@@ -189,20 +195,31 @@ private fun InklingButtonLayout(
     Row(
         modifier = modifier
             .heightIn(min = metrics.minHeight)
-            .background(containerColor, metrics.shape)
-            .then(
-                if (restingColors.border == null) {
-                    Modifier
-                } else {
-                    Modifier.border(BorderStroke(borderWidth, restingColors.border), metrics.shape)
-                },
-            )
+            // 줄어든 만큼 누르는 영역까지 좁아지지 않도록 크기 변화보다 바깥에 둔다.
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
+            )
+            .graphicsLayer {
+                val scale = if (enabled) lerp(1f, PRESSED_SCALE, pressProgress) else 1f
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                drawOutline(
+                    outline = metrics.shape.createOutline(size, layoutDirection, this),
+                    color = containerColor(),
+                )
+            }
+            .then(
+                if (restingColors.border == null) {
+                    Modifier
+                } else {
+                    Modifier.border(BorderStroke(borderWidth, restingColors.border), metrics.shape)
+                },
             )
             .padding(
                 horizontal = metrics.horizontalPadding + borderWidth,
@@ -280,6 +297,7 @@ private fun buttonMetrics(size: InklingButtonSize): InklingButtonMetrics {
     }
 }
 
+private const val PRESSED_SCALE = 0.98f
 private const val DANGER_PRESSED_OVERLAY_ALPHA = 0.16f
 private val LargeButtonHeight = 56.dp
 private val MediumButtonHeight = 48.dp

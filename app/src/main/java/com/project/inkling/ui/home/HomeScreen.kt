@@ -1,5 +1,13 @@
 package com.project.inkling.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -59,7 +68,10 @@ import com.project.inkling.ui.component.LargeFontPreview
 import com.project.inkling.ui.component.LongPreviewTitle
 import com.project.inkling.ui.component.RecentQuoteRow
 import com.project.inkling.ui.component.RecordTile
+import com.project.inkling.ui.component.UnderlinedQuote
+import com.project.inkling.ui.component.UnderlinedQuoteStyle
 import com.project.inkling.ui.component.breakingAtSpaces
+import com.project.inkling.ui.component.darkSurfaceClick
 import com.project.inkling.ui.component.inklingContentWidth
 import com.project.inkling.ui.component.isLargeFontScale
 import com.project.inkling.ui.component.snapToLineHeight
@@ -67,6 +79,7 @@ import com.project.inkling.ui.format.dateText
 import com.project.inkling.ui.format.pageText
 import com.project.inkling.ui.format.toInklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
+import com.project.inkling.ui.theme.InklingMotion
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.LocalDate
 
@@ -284,7 +297,7 @@ private fun DailyQuoteCard(
             .fillMaxWidth()
             .clip(InklingTheme.shapes.lg)
             .background(colors.bg.brand)
-            .clickable(role = Role.Button, onClick = onQuoteClick)
+            .darkSurfaceClick(onClick = onQuoteClick)
             .padding(spacing.space20),
         verticalArrangement = Arrangement.spacedBy(spacing.space16),
     ) {
@@ -311,7 +324,7 @@ private fun DailyQuoteCard(
             Row(
                 modifier = Modifier
                     .clip(InklingTheme.shapes.xs)
-                    .clickable(role = Role.Button, onClick = onOtherQuoteClick),
+                    .darkSurfaceClick(onClick = onOtherQuoteClick),
                 horizontalArrangement = Arrangement.spacedBy(spacing.space4),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -329,17 +342,51 @@ private fun DailyQuoteCard(
                 )
             }
         }
-        Text(
-            text = quote.text,
-            color = colors.text.inverse,
-            style = typography.quoteHeroLong,
-        )
-        DailyQuoteBook(quote = quote, onShareClick = onShareClick)
+        AnimatedContent(
+            targetState = quote,
+            modifier = Modifier.fillMaxWidth(),
+            transitionSpec = { quoteChange() },
+            label = "dailyQuote",
+            contentKey = HomeQuote::id,
+        ) { shownQuote ->
+            // 사라지는 문장은 누를 수 없고, 화면 읽기가 새 문장과 함께 읽지 않는다.
+            val isLeaving = shownQuote.id != quote.id
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier),
+                verticalArrangement = Arrangement.spacedBy(spacing.space16),
+            ) {
+                UnderlinedQuote(text = shownQuote.text, style = UnderlinedQuoteStyle.OnDark)
+                DailyQuoteBook(
+                    quote = shownQuote,
+                    onShareClick = onShareClick.takeUnless { isLeaving },
+                )
+            }
+        }
     }
 }
 
+/** 이전 문장이 다 사라진 뒤에 새 문장이 나타나 글자가 겹쳐 보이지 않는다. 높이는 처음부터 함께 바뀐다. */
+private fun AnimatedContentTransitionScope<HomeQuote>.quoteChange(): ContentTransform =
+    fadeIn(
+        tween(
+            durationMillis = InklingMotion.MEDIUM,
+            delayMillis = InklingMotion.PRESS,
+            easing = InklingMotion.enter,
+        ),
+    ) togetherWith fadeOut(
+        tween(InklingMotion.PRESS, easing = InklingMotion.exit),
+    ) using SizeTransform(
+        // 밑줄이 글 밖으로 조금 나가므로 자르지 않는다.
+        clip = false,
+        sizeAnimationSpec = { _, _ ->
+            tween(InklingMotion.MEDIUM, easing = InklingMotion.standard)
+        },
+    )
+
 @Composable
-private fun DailyQuoteBook(quote: HomeQuote, onShareClick: () -> Unit) {
+private fun DailyQuoteBook(quote: HomeQuote, onShareClick: (() -> Unit)?) {
     val spacing = InklingTheme.spacing
     // 글꼴이 크면 공유 버튼 옆에 제목이 들어갈 자리가 없다.
     val isLargeFont = isLargeFontScale()
@@ -383,7 +430,7 @@ private fun DailyQuoteBook(quote: HomeQuote, onShareClick: () -> Unit) {
 
 // 네이비 카드 위의 둥근 버튼은 공통 버튼에 없는 모양이다.
 @Composable
-private fun SharePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SharePill(onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
     Row(
@@ -391,7 +438,7 @@ private fun SharePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .heightIn(min = SharePillHeight)
             .clip(InklingTheme.shapes.full)
             .background(colors.decoration.underline)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.darkSurfaceClick(onClick = onClick))
             .padding(horizontal = spacing.space16),
         horizontalArrangement = Arrangement.spacedBy(spacing.space4),
         verticalAlignment = Alignment.CenterVertically,

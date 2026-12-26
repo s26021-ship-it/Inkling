@@ -22,6 +22,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.project.inkling.ui.theme.InklingTheme
 
+/** 빈 상태의 버튼 모양. */
+enum class EmptyStateActionStyle {
+    /** 기록이 아예 없어 버튼이 다음 할 일일 때 */
+    Primary,
+
+    /** 검색하거나 거른 결과가 없어 조건을 고치는 것이 먼저일 때 */
+    Secondary,
+}
+
 /** 아직 내용이 없을 때 이유와 다음에 할 일을 보여 준다. 위치와 스크롤은 화면이 정한다. */
 @Composable
 fun InklingEmptyState(
@@ -30,6 +39,7 @@ fun InklingEmptyState(
     description: String,
     action: InklingButtonAction,
     modifier: Modifier = Modifier,
+    actionStyle: EmptyStateActionStyle = EmptyStateActionStyle.Primary,
 ) {
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
@@ -76,7 +86,10 @@ fun InklingEmptyState(
 
         Spacer(Modifier.height(spacing.space24))
 
-        PrimaryActionButton(action)
+        when (actionStyle) {
+            EmptyStateActionStyle.Primary -> PrimaryActionButton(action)
+            EmptyStateActionStyle.Secondary -> SecondaryActionButton(action)
+        }
     }
 }
 

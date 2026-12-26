@@ -33,6 +33,7 @@ import com.project.inkling.R
 import com.project.inkling.ui.component.BookCover
 import com.project.inkling.ui.component.BookCoverSize
 import com.project.inkling.ui.component.breakingAtSpaces
+import com.project.inkling.ui.component.darkSurfaceClick
 import com.project.inkling.ui.component.isLargeFontScale
 import com.project.inkling.ui.component.snapToLineHeight
 import com.project.inkling.ui.format.toInklingCoverColor
@@ -170,10 +171,9 @@ private fun SideButton(
         modifier = modifier
             .clip(InklingTheme.shapes.md)
             .alpha(if (isEnabled) 1f else DISABLED_ALPHA)
-            .clickable(
+            .darkSurfaceClick(
                 enabled = isEnabled,
                 onClickLabel = onClickLabel,
-                role = Role.Button,
                 onClick = onClick,
             )
             .padding(top = InklingTheme.spacing.space16),
@@ -220,7 +220,7 @@ internal fun ManualInputButton(onClick: () -> Unit, modifier: Modifier = Modifie
             .fillMaxWidth()
             .clip(InklingTheme.shapes.md)
             .background(InklingTheme.colors.decoration.underline)
-            .clickable(role = Role.Button, onClick = onClick)
+            .darkSurfaceClick(onClick = onClick)
             .heightIn(min = ManualButtonHeight)
             .padding(horizontal = InklingTheme.spacing.space16),
         horizontalArrangement = Arrangement.spacedBy(

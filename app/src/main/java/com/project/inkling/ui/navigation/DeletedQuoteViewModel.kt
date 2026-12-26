@@ -1,5 +1,7 @@
 package com.project.inkling.ui.navigation
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.repository.QuoteRepository
@@ -21,6 +23,9 @@ data class DeletedQuoteNotice(val quoteId: String, val deletionId: Long)
 class DeletedQuoteViewModel(private val quoteRepository: QuoteRepository) : ViewModel() {
     private val _notice = MutableStateFlow<DeletedQuoteNotice?>(null)
     val notice: StateFlow<DeletedQuoteNotice?> = _notice.asStateFlow()
+
+    /** 토스트를 그리는 화면이 바뀌어도 다시 올라오지 않도록 여러 화면이 함께 쓴다. */
+    val risenToastId: MutableState<Long?> = mutableStateOf(null)
 
     private var expiryJob: Job? = null
 

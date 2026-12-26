@@ -94,6 +94,7 @@ fun QuoteWithBookCard(
                         onClick = onEditRequest,
                     )
                     .quotePadding(),
+                breaksAtSpaces = false,
             )
         }
         bookBand()

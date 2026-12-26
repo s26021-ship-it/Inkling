@@ -174,6 +174,33 @@ class BookDetailViewModelTest {
     }
 
     @Test
+    fun savedOneQuote_drawsUnderlineOnce() = viewModelTest {
+        val fixture = fixture("old", "new")
+        val viewModel = viewModel(fixture, savedIds = listOf("new"))
+        assertTrue(viewModel.content().isSavedUnderlinePending)
+
+        // 긋기 전에 다시 만들어지면 아직 기다린다.
+        assertTrue(viewModel(fixture, savedIds = listOf("new")).content().isSavedUnderlinePending)
+
+        viewModel.onSavedUnderlineStarted()
+
+        assertFalse(viewModel.content().isSavedUnderlinePending)
+        assertFalse(viewModel(fixture, savedIds = listOf("new")).content().isSavedUnderlinePending)
+    }
+
+    @Test
+    fun savedSeveralQuotes_neverDrawUnderlineEvenIfOneIsLeft() = viewModelTest {
+        val fixture = fixture("a", "b")
+        val viewModel = viewModel(fixture, savedIds = listOf("a", "b"))
+        assertFalse(viewModel.content().isSavedUnderlinePending)
+
+        viewModel.onQuoteDeleted(fixture.delete("a"))
+
+        assertEquals(1, viewModel.content().savedQuoteCount)
+        assertFalse(viewModel.content().isSavedUnderlinePending)
+    }
+
+    @Test
     fun savedSeveralQuotes_countsOnlyExistingIds() = viewModelTest {
         val fixture = fixture("a", "b", "c")
         val viewModel = viewModel(fixture, savedIds = listOf("a", "b", "missing"))

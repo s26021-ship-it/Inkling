@@ -31,13 +31,20 @@ enum class UnderlinedQuoteStyle {
     Card,
 }
 
-/** 줄마다 손그림 밑줄을 그은 책 문장. */
+/**
+ * 줄마다 손그림 밑줄을 그은 책 문장.
+ *
+ * @param breaksAtSpaces 같은 자리에서 고치는 문장은 입력 칸과 줄 위치가 같도록 false로 둔다.
+ * @param underlineProgress 밑줄을 얼마나 그었는지(0~1). 그릴 때마다 읽는다.
+ */
 @Composable
 fun UnderlinedQuote(
     text: String,
     style: UnderlinedQuoteStyle,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
+    breaksAtSpaces: Boolean = true,
+    underlineProgress: () -> Float = { 1f },
 ) {
     val appearance = underlinedQuoteAppearance(style)
     var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -45,9 +52,15 @@ fun UnderlinedQuote(
         text = text,
         modifier = modifier
             .trimFirstLineTop(appearance)
-            .drawBehind { textLayout?.let { drawQuoteUnderlines(it, appearance) } },
+            .drawBehind {
+                textLayout?.let { drawQuoteUnderlines(it, appearance, underlineProgress()) }
+            },
         color = appearance.textColor,
-        style = appearance.textStyle,
+        style = if (breaksAtSpaces) {
+            appearance.textStyle.breakingAtSpaces()
+        } else {
+            appearance.textStyle
+        },
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { textLayout = it },

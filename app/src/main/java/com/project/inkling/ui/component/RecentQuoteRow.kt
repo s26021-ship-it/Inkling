@@ -54,7 +54,7 @@ fun RecentQuoteRow(
                 Text(
                     text = quote,
                     color = colors.text.primary,
-                    style = InklingTheme.typography.quoteList,
+                    style = InklingTheme.typography.quoteList.breakingAtSpaces(),
                     maxLines = if (isLargeFont) LARGE_FONT_QUOTE_MAX_LINES else QUOTE_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )

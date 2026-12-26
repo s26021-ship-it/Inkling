@@ -1,5 +1,7 @@
 package com.project.inkling.ui.bookshelf.detail
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,10 +19,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,12 +40,17 @@ import com.project.inkling.ui.component.UnderlinedQuoteStyle
 import com.project.inkling.ui.component.breakingAtSpaces
 import com.project.inkling.ui.component.reportSize
 import com.project.inkling.ui.theme.InklingIcons
+import com.project.inkling.ui.theme.InklingMotion
 import com.project.inkling.ui.theme.InklingTheme
 
 /**
  * 방금 저장한 문장 카드.
  *
  * [onAddThoughtClick]과 [onShareClick]이 모두 있을 때만 아래 동작 줄을 보여 준다.
+ *
+ * @param isUnderlinePending 아직 밑줄을 긋지 않은 문장인지. 카드가 처음 그려질 때의 값만 쓴다.
+ * @param isCovered 다른 면이 화면을 덮고 있는지. 덮인 동안은 밑줄을 긋지 않고 기다린다.
+ * @param onUnderlineStarted 밑줄을 긋기 시작할 때 부른다.
  */
 @Composable
 internal fun JustSavedQuoteCard(
@@ -48,7 +61,15 @@ internal fun JustSavedQuoteCard(
     modifier: Modifier = Modifier,
     onAddThoughtClick: (() -> Unit)? = null,
     onShareClick: (() -> Unit)? = null,
+    isUnderlinePending: Boolean = false,
+    isCovered: Boolean = false,
+    onUnderlineStarted: () -> Unit = {},
 ) {
+    val underlineProgress = rememberUnderlineProgress(
+        isPending = isUnderlinePending,
+        isCovered = isCovered,
+        onStarted = onUnderlineStarted,
+    )
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
     val shape = InklingTheme.shapes.lg
@@ -80,6 +101,7 @@ internal fun JustSavedQuoteCard(
                 text = text,
                 style = UnderlinedQuoteStyle.Card,
                 modifier = Modifier.padding(top = spacing.space4),
+                underlineProgress = { underlineProgress.value },
             )
             QuoteMark(
                 Modifier
@@ -126,6 +148,24 @@ internal fun JustSavedQuoteCard(
             }
         }
     }
+}
+
+@Composable
+private fun rememberUnderlineProgress(
+    isPending: Boolean,
+    isCovered: Boolean,
+    onStarted: () -> Unit,
+): State<Float> {
+    // 멈춘 그림인 Preview에서는 다 그은 모습을 보여 준다.
+    val isStill = LocalInspectionMode.current
+    val progress = remember { Animatable(if (isPending && !isStill) 0f else 1f) }
+    val currentOnStarted by rememberUpdatedState(onStarted)
+    LaunchedEffect(isCovered) {
+        if (isCovered || progress.value == 1f) return@LaunchedEffect
+        currentOnStarted()
+        progress.animateTo(1f, tween(InklingMotion.LONG, easing = InklingMotion.standard))
+    }
+    return progress.asState()
 }
 
 @Composable

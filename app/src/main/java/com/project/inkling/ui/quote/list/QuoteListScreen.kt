@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
 import com.project.inkling.domain.QuoteSort
+import com.project.inkling.ui.component.EmptyStateActionStyle
 import com.project.inkling.ui.component.InklingButtonAction
 import com.project.inkling.ui.component.InklingChip
 import com.project.inkling.ui.component.InklingChipGroup
@@ -201,6 +202,7 @@ private fun LazyListScope.noResultItem(onClearQuery: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = InklingTheme.spacing.space32),
+            actionStyle = EmptyStateActionStyle.Secondary,
         )
     }
 }
