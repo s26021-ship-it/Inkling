@@ -21,7 +21,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -105,28 +104,46 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun otherQuote_whenDeleted_returnsToDailyQuote() = runTest(dispatcher) {
+    fun otherQuote_whenDeleted_returnsToDailyQuoteUntilRestored() = runTest(dispatcher) {
         val home = Home(this)
         home.addQuotes("first", "second")
         val subscription = home.subscribe()
         home.viewModel.onOtherQuoteClick()
 
         home.fixture.quotes.deleteQuote("second")
-
         assertEquals("first", home.content().dailyQuote?.quote?.id)
+
+        home.fixture.quotes.restoreQuote("second")
+        assertEquals("second", home.content().dailyQuote?.quote?.id)
         subscription.cancel()
     }
 
     @Test
-    fun dailyQuotePendingDelete_hidesOnlyTheCard() = runTest(dispatcher) {
+    fun dailyQuotePendingDelete_showsTheNextQuoteUntilRestored() = runTest(dispatcher) {
         val home = Home(this)
         home.addQuotes("first", "second")
         val subscription = home.subscribe()
 
         home.fixture.quotes.deleteQuote("first")
 
-        assertNull(home.content().dailyQuote)
+        assertEquals("second", home.content().dailyQuote?.quote?.id)
         assertEquals(1, home.content().quoteCount)
+        home.fixture.quotes.restoreQuote("first")
+        assertEquals("first", home.content().dailyQuote?.quote?.id)
+        subscription.cancel()
+    }
+
+    @Test
+    fun otherQuote_staysWhenTheOriginalDailyQuoteIsDeleted() = runTest(dispatcher) {
+        val home = Home(this)
+        home.addQuotes("first", "second", "third")
+        val subscription = home.subscribe()
+        home.viewModel.onOtherQuoteClick()
+        home.viewModel.onOtherQuoteClick()
+
+        home.fixture.quotes.deleteQuote("first")
+
+        assertEquals("third", home.content().dailyQuote?.quote?.id)
         subscription.cancel()
     }
 

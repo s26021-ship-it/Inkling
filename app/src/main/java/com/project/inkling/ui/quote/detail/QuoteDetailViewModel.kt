@@ -7,13 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.project.inkling.data.repository.DeleteQuoteResult
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.domain.CurrentTime
 import com.project.inkling.domain.Quote
 import com.project.inkling.domain.QuoteWithBook
 import com.project.inkling.ui.format.toLocalDate
-import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -105,21 +103,15 @@ class QuoteDetailViewModel(
         _uiState.update { it.copy(isMoreOpen = false) }
     }
 
-    // 문장을 지운다. 완전히 지우는 일은 되돌리기 토스트를 띄우는 앞 화면이 맡는다.
-    fun delete(undoWindow: Duration) {
+    // 쓰던 생각을 저장한 뒤 화면을 닫고 지우라고 알린다. 삭제와 되돌리기는 이 화면보다 오래 사는 쪽이 맡는다.
+    fun delete() {
         if (isDeleting) return
-        // 저장소는 결과를 돌려주기 전에 null을 보낼 수 있어 먼저 표시한다.
+        // 그사이 문장이 사라져도 뒤로 가기로 바꾸지 않게 먼저 표시한다.
         isDeleting = true
         finishThought()
         viewModelScope.launch {
             saveJob?.join()
-            val exit = when (val deleteResult = quoteRepository.deleteQuote(quoteId, undoWindow)) {
-                is DeleteQuoteResult.Deleted ->
-                    QuoteDetailExit.Deleted(quoteId, deleteResult.deletionId)
-
-                DeleteQuoteResult.NotFound -> QuoteDetailExit.Back
-            }
-            _uiState.update { it.copy(exit = exit) }
+            _uiState.update { it.copy(exit = QuoteDetailExit.Deleted(quoteId)) }
         }
     }
 
@@ -172,6 +164,12 @@ class QuoteDetailViewModel(
                 .filter { it.id != quote.id }
                 .map { OtherQuote(it.id, it.text, it.page) },
         )
-        _uiState.update { it.copy(content = content) }
+        _uiState.update { shown ->
+            // 뒤에 있는 동안 지워졌다가 되돌아온 문장이면 돌아왔을 때 닫지 않는다.
+            shown.copy(
+                content = content,
+                exit = shown.exit.takeUnless { it == QuoteDetailExit.Back },
+            )
+        }
     }
 }

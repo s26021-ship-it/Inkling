@@ -22,6 +22,7 @@ import com.project.inkling.ui.quote.detail.QuoteDetailSamples
 import com.project.inkling.ui.quote.edit.QuoteEditContent
 import com.project.inkling.ui.quote.edit.QuoteEditSamples
 import com.project.inkling.ui.quote.edit.QuoteEditScreen
+import com.project.inkling.ui.quote.list.QuoteListDeletedSample
 import com.project.inkling.ui.quote.list.QuoteListSample
 import com.project.inkling.ui.quote.list.QuoteListSamples
 import com.project.inkling.ui.theme.InklingTheme
@@ -45,7 +46,7 @@ class QuoteScreenCaptureTest {
         assumeTrue(screenId != null)
         val screen: @Composable () -> Unit = when (screenId) {
             "8-1153" -> ({ QuoteListSample(QuoteListSamples.list) })
-            "66-2697" -> ({ QuoteListSample(QuoteListSamples.afterDelete) })
+            "66-2697" -> ({ QuoteListDeletedSample() })
             "8-1010" -> ({ QuoteDetailSample(QuoteDetailSamples.withThought) })
             "107-3485" -> ({ QuoteDetailSample(QuoteDetailSamples.withoutThought) })
             "107-3403" -> ({ EditableEditSample() })

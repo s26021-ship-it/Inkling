@@ -75,6 +75,7 @@ fun QuoteDetailScreen(
     onThoughtFocusLost: () -> Unit,
     onToastDismiss: (toastId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    isToastHidden: Boolean = false,
     bodyOverlay: @Composable (PaddingValues) -> Unit = {},
 ) {
     val content = uiState.content as? QuoteDetailContent.Content
@@ -144,14 +145,17 @@ fun QuoteDetailScreen(
                 }
             }
         }
-        InklingToastHost(
-            toast = uiState.editedToastId?.let {
-                InklingToastMessage(it, stringResource(R.string.quote_toast_edited))
-            },
-            onAction = {},
-            onDismiss = { onToastDismiss(it.id) },
-            contentPadding = innerPadding,
-        )
+        // 사라지는 움직임이 새 토스트와 겹치지 않게 통째로 뺀다.
+        if (!isToastHidden) {
+            InklingToastHost(
+                toast = uiState.editedToastId?.let {
+                    InklingToastMessage(it, stringResource(R.string.quote_toast_edited))
+                },
+                onAction = {},
+                onDismiss = { onToastDismiss(it.id) },
+                contentPadding = innerPadding,
+            )
+        }
         bodyOverlay(innerPadding)
     }
     if (uiState.isMoreOpen && content != null) {

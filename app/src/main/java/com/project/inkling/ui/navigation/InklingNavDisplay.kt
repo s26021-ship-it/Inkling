@@ -140,13 +140,16 @@ internal fun InklingNavDisplay(stacks: AppStacks, modifier: Modifier = Modifier)
 private fun AnimatedContentTransitionScope<Scene<AppKey>>.noTransition(): ContentTransform =
     EnterTransition.None togetherWith ExitTransition.None
 
-/** 받을 화면이 없는 문장 삭제의 되돌리기. */
+/** 지운 문장의 되돌리기. 화면을 옮겨도 이어서 보인다. */
 @Composable
 internal fun DeletedQuoteToast(
     deletedQuotes: DeletedQuoteViewModel,
     contentPadding: PaddingValues,
 ) {
     val notice by deletedQuotes.notice.collectAsStateWithLifecycle()
+    val skipsExit by deletedQuotes.skipsToastExit.collectAsStateWithLifecycle()
+    if (notice == null && skipsExit) return
+
     val text = stringResource(R.string.quote_toast_deleted)
     val actionLabel = stringResource(R.string.quote_toast_undo)
     InklingToastHost(

@@ -50,9 +50,22 @@ class WidgetContentTest {
         fixture.quotes.deleteQuote("quote")
 
         assertEquals(
-            DailyWidgetContent.Hidden,
+            DailyWidgetContent.Empty,
             observeDailyWidgetContent(fixture.quotes).first(),
         )
+    }
+
+    @Test
+    fun dailyContent_showsTheNextQuoteWhileTheDailyQuoteIsPendingDelete() = runTest {
+        val fixture = RecordTestFixture(backgroundScope)
+        fixture.books.addBook(sampleNewBook("book"))
+        fixture.quotes.addQuotes("book", listOf(sampleNewQuote("1"), sampleNewQuote("2")))
+        observeDailyWidgetContent(fixture.quotes).first()
+
+        fixture.quotes.deleteQuote("1")
+
+        val content = observeDailyWidgetContent(fixture.quotes).first()
+        assertEquals("2", (content as? DailyWidgetContent.Shown)?.quoteId)
     }
 
     @Test

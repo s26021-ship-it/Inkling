@@ -19,9 +19,6 @@ internal sealed interface DailyWidgetContent {
         val page: Int?,
     ) : DailyWidgetContent
 
-    /** 오늘의 문장이 삭제 대기 중이라 문장을 보이지 않는다. */
-    data object Hidden : DailyWidgetContent
-
     data object Empty : DailyWidgetContent
 }
 
@@ -34,7 +31,6 @@ internal fun dailyWidgetContent(state: DailyQuoteState): DailyWidgetContent = wh
         page = state.quote.quote.page,
     )
 
-    DailyQuoteState.Hidden -> DailyWidgetContent.Hidden
     DailyQuoteState.None -> DailyWidgetContent.Empty
 }
 

@@ -12,7 +12,7 @@ sealed interface HomeUiState {
 
     @Immutable
     data class Content(
-        // 오늘의 문장이 삭제 대기 중이면 null이고 카드만 숨긴다.
+        // 문장 수와 오늘의 문장은 따로 바뀌어, 그사이 잠깐 null일 수 있다.
         val dailyQuote: DailyQuoteCardState?,
         val finishedBookCount: Int,
         val quoteCount: Int,

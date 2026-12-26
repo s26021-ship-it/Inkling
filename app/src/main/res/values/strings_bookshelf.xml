@@ -46,7 +46,6 @@
     <string name="bookshelf_status_changed_reading">읽는 중으로 바꿨어요</string>
     <string name="bookshelf_status_changed_finished">완독으로 바꿨어요</string>
     <string name="bookshelf_status_changed_stopped">중단으로 바꿨어요</string>
-    <string name="bookshelf_quote_deleted">문장을 삭제했어요</string>
     <string name="bookshelf_quote_saved">문장을 저장했어요</string>
     <string name="bookshelf_quotes_saved">문장 %1$s개를 저장했어요</string>
     <string name="bookshelf_undo">되돌리기</string>

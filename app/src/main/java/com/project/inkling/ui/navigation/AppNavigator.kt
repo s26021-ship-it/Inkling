@@ -9,8 +9,6 @@ enum class AppTab { HOME, BOOKS }
 @Serializable
 data class EntryResult(
     val pickedBookId: String? = null,
-    val deletedQuoteId: String? = null,
-    val deletionId: Long? = null,
     val isEdited: Boolean = false,
 )
 
@@ -103,28 +101,7 @@ class AppNavigator(
 
     fun consumePickedBook(key: AppKey) = consume(key) { it.copy(pickedBookId = null) }
 
-    fun consumeDeletedQuote(key: AppKey) =
-        consume(key) { it.copy(deletedQuoteId = null, deletionId = null) }
-
     fun consumeEdited(key: AppKey) = consume(key) { it.copy(isEdited = false) }
-
-    /** 화면 [target]이 지운 문장의 되돌리기를 맡는다. */
-    fun deliverDeletedQuote(target: AppKey, quoteId: String, deletionId: Long) =
-        update(target) { it.copy(deletedQuoteId = quoteId, deletionId = deletionId) }
-
-    /**
-     * 문장을 지운 상세를 닫는다. 아래 화면이 되돌리기를 맡으면 true다.
-     * false면 부른 쪽이 되돌리기를 맡아야 한다.
-     */
-    fun closeDeletedQuote(from: AppKey, quoteId: String, deletionId: Long): Boolean {
-        if (top != from || current.size == 1) return false
-        current.removeAt(current.lastIndex)
-        dropUnusedResults()
-        val receiver = top
-        if (receiver !is AppKey.BookDetail && receiver !is AppKey.QuoteList) return false
-        deliverDeletedQuote(receiver, quoteId, deletionId)
-        return true
-    }
 
     fun closeEdited(from: AppKey) {
         if (top != from || current.size == 1) return

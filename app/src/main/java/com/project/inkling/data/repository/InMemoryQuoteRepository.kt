@@ -82,7 +82,7 @@ class InMemoryQuoteRepository(
             // 동시에 구독해도 같은 문장이 되도록 고르기와 기록을 한 번에 한다.
             recordStore.update { recordState ->
                 val pickedState = recordState.withDailyPick(today, zone)
-                pickedState returning pickedState.dailyQuoteState(today)
+                pickedState returning pickedState.dailyQuoteState(today, zone)
             }
         }
     }
@@ -166,12 +166,17 @@ class InMemoryQuoteRepository(
 
     override suspend fun deleteQuote(quoteId: String, undoWindow: Duration): DeleteQuoteResult {
         val deletionToken = recordStore.createDeletionToken()
+        val zone = currentTime.zone()
+        val today = currentTime.today()
         val deleteResult = recordStore.update { recordState ->
             val storedQuote = recordState.visibleQuote(quoteId)
             if (storedQuote == null) {
                 recordState returning DeleteQuoteResult.NotFound
             } else {
-                recordState.saveQuote(storedQuote.copy(deletionToken = deletionToken)) returning
+                // 숨기기 전에 오늘의 문장을 정해 둔다. 이 문장이 뽑힐 차례였다면 되돌렸을 때 돌아온다.
+                recordState
+                    .withDailyPick(today, zone)
+                    .saveQuote(storedQuote.copy(deletionToken = deletionToken)) returning
                     DeleteQuoteResult.Deleted(deletionToken)
             }
         }
@@ -237,8 +242,13 @@ private fun RecordState.withDailyPick(today: LocalDate, zone: ZoneId): RecordSta
     return copy(dailyPicks = dailyPicks + (today to pickedQuote.id))
 }
 
-private fun RecordState.dailyQuoteState(today: LocalDate): DailyQuoteState {
+private fun RecordState.dailyQuoteState(today: LocalDate, zone: ZoneId): DailyQuoteState {
     val pickedQuoteId = dailyPicks[today] ?: return DailyQuoteState.None
-    val pickedQuote = visibleQuote(pickedQuoteId) ?: return DailyQuoteState.Hidden
+    // 고른 문장이 삭제 대기 중이면 완전히 지운 뒤와 같은 방법으로 다음 문장을 미리 고른다.
+    // 기록은 바꾸지 않아 되돌리면 원래 문장이 돌아온다.
+    val pickedQuote = visibleQuote(pickedQuoteId)
+        ?: return withoutQuotes(setOf(pickedQuoteId))
+            .withDailyPick(today, zone)
+            .dailyQuoteState(today, zone)
     return DailyQuoteState.Shown(today, withBook(pickedQuote.quote))
 }

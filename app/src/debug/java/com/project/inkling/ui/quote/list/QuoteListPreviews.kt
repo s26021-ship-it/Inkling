@@ -1,9 +1,17 @@
 package com.project.inkling.ui.quote.list
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.R
 import com.project.inkling.domain.QuoteSort
+import com.project.inkling.ui.component.InklingToastHost
+import com.project.inkling.ui.component.InklingToastMessage
 import com.project.inkling.ui.component.LargeFontPreview
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.YearMonth
@@ -40,7 +48,7 @@ internal object QuoteListSamples {
     val afterDelete = content(
         totalCount = 47,
         listOf(december, november(listOf(bornFrom, inside))),
-    ).copy(toast = QuoteListToast(1, QuoteListToast.Kind.DELETED))
+    )
 
     val byBook = content(
         totalCount = 48,
@@ -111,7 +119,27 @@ internal object QuoteListSamples {
 @Composable
 internal fun QuoteListSample(uiState: QuoteListUiState) {
     InklingTheme {
-        QuoteListScreen(uiState, {}, {}, {}, {}, {}, {}, {}, {})
+        QuoteListScreen(uiState, {}, {}, {}, {}, {}, {}, {})
+    }
+}
+
+/** 문장을 지운 뒤의 목록. 앱처럼 되돌리기 토스트를 화면 밖에서 겹친다. */
+@Composable
+internal fun QuoteListDeletedSample() {
+    InklingTheme {
+        Box {
+            QuoteListSample(QuoteListSamples.afterDelete)
+            InklingToastHost(
+                toast = InklingToastMessage(
+                    id = 1,
+                    text = stringResource(R.string.quote_toast_deleted),
+                    actionLabel = stringResource(R.string.quote_toast_undo),
+                ),
+                onAction = {},
+                onDismiss = {},
+                contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+            )
+        }
     }
 }
 
@@ -123,7 +151,7 @@ private fun QuoteListPreview() = QuoteListSample(QuoteListSamples.list)
 @Preview(name = "지운 뒤", widthDp = 390, heightDp = 844)
 @LargeFontPreview
 @Composable
-private fun QuoteListDeletedPreview() = QuoteListSample(QuoteListSamples.afterDelete)
+private fun QuoteListDeletedPreview() = QuoteListDeletedSample()
 
 @Preview(name = "책별", widthDp = 390, heightDp = 844)
 @LargeFontPreview

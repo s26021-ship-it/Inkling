@@ -38,7 +38,6 @@ class QuoteListScreenTest {
                         onClearQuery = { events += "clear" },
                         onQuoteClick = { events += "quote $it" },
                         onCaptureClick = { events += "capture" },
-                        onToastAction = { events += "undo $it" },
                         onToastDismiss = { events += "dismiss $it" },
                     )
                 }
@@ -60,16 +59,6 @@ class QuoteListScreenTest {
             .performClick()
 
         assertEquals(listOf("expand month-2026-12"), events)
-    }
-
-    @Test
-    fun deletedToast_offersUndoWithItsId() {
-        setScreen(QuoteListSamples.afterDelete)
-
-        rule.onNodeWithText("문장을 삭제했어요").assertIsDisplayed()
-        rule.onNodeWithText("되돌리기").performClick()
-
-        assertEquals(listOf("undo 1"), events)
     }
 
     @Test

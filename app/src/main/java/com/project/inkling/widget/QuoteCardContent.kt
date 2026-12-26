@@ -141,8 +141,6 @@ internal fun QuoteCardContent(
                     style = WidgetTypography.bodySm,
                     color = colors.inverse,
                 )
-
-                DailyWidgetContent.Hidden -> Unit
             }
             Spacer(GlanceModifier.defaultWeight())
             if (shown != null && layout.showsSource) {

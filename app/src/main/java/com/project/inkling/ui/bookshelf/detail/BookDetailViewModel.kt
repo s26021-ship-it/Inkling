@@ -46,8 +46,6 @@ class BookDetailViewModel(
     private val toast = MutableStateFlow<BookDetailToast?>(null)
     private val exit = MutableStateFlow<BookDetailExit?>(null)
 
-    // 삭제 대기 중인 문장. 토스트가 되돌리기 없이 닫히거나 화면이 사라질 때 확정한다.
-    private var pendingDeletion: DeletedQuote? = null
     private var isDeleting = false
 
     private val quotes = quoteSortName.flatMapLatest { sortName ->
@@ -164,11 +162,10 @@ class BookDetailViewModel(
         toast.update { shown -> shown.takeUnless { it is BookDetailToast.StatusChanged } }
     }
 
-    // 다른 화면에서 지운 문장의 되돌리기를 맡는다.
-    fun onQuoteDeleted(deletedQuote: DeletedQuote) {
-        if (pendingDeletion == deletedQuote) return
-        showToast(BookDetailToast.QuoteDeleted(nextToastId()))
-        pendingDeletion = deletedQuote
+    // 토스트를 되돌리기 없이 치운다. 상태 되돌리기도 함께 버린다.
+    fun discardToast() {
+        clearUndoRecord()
+        toast.value = null
     }
 
     // 토스트의 되돌리기를 누른다.
@@ -183,23 +180,13 @@ class BookDetailViewModel(
                 viewModelScope.launch { bookRepository.restoreReadingRecord(bookId, previous) }
             }
 
-            is BookDetailToast.QuoteDeleted -> {
-                val deletion = pendingDeletion ?: return
-                pendingDeletion = null
-                // 이미 완전히 지워졌으면 false이며 알릴 것이 없다.
-                viewModelScope.launch { quoteRepository.restoreQuote(deletion.quoteId) }
-            }
-
             is BookDetailToast.QuotesSaved -> Unit
         }
     }
 
     // 토스트가 되돌리기 없이 닫힌다.
     fun onToastDismissed(toastId: Long) {
-        if (toast.value?.id != toastId) return
-        confirmPendingDeletion()
-        clearUndoRecord()
-        toast.value = null
+        if (toast.value?.id == toastId) discardToast()
     }
 
     // 책과 문장을 지운다.
@@ -210,7 +197,6 @@ class BookDetailViewModel(
         viewModelScope.launch {
             // 결과가 NotFound여도 책은 없으므로 목록으로 간다.
             bookRepository.deleteBook(bookId)
-            pendingDeletion = null
             toast.value = null
             exit.value = BookDetailExit.DELETED
         }
@@ -227,10 +213,6 @@ class BookDetailViewModel(
         exit.value = null
     }
 
-    override fun onCleared() {
-        confirmPendingDeletion()
-    }
-
     private fun showSavedToast() {
         if (savedIds.isEmpty() || savedStateHandle.get<Boolean>(KEY_SAVED_TOAST_SHOWN) == true) return
         viewModelScope.launch {
@@ -242,15 +224,8 @@ class BookDetailViewModel(
 
     private fun showToast(newToast: BookDetailToast) {
         // 덮이는 토스트의 되돌리기는 더 누를 수 없다.
-        confirmPendingDeletion()
         if (newToast !is BookDetailToast.StatusChanged) clearUndoRecord()
         toast.value = newToast
-    }
-
-    private fun confirmPendingDeletion() {
-        val deletion = pendingDeletion ?: return
-        pendingDeletion = null
-        quoteRepository.confirmDelete(deletion.quoteId, deletion.deletionId)
     }
 
     private fun nextToastId(): Long {

@@ -70,7 +70,6 @@ fun QuoteListScreen(
     onClearQuery: () -> Unit,
     onQuoteClick: (quoteId: String) -> Unit,
     onCaptureClick: () -> Unit,
-    onToastAction: (toastId: Long) -> Unit,
     onToastDismiss: (toastId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -163,10 +162,11 @@ fun QuoteListScreen(
                 }
             }
         }
-        // 마지막 문장을 지워 빈 상태가 되어도 되돌리기가 남도록 본문 분기 밖에 둔다.
         InklingToastHost(
-            toast = uiState.toast?.toMessage(),
-            onAction = { onToastAction(it.id) },
+            toast = uiState.editedToastId?.let {
+                InklingToastMessage(it, stringResource(R.string.quote_toast_edited))
+            },
+            onAction = {},
             onDismiss = { onToastDismiss(it.id) },
             contentPadding = innerPadding,
         )
@@ -304,22 +304,6 @@ private fun MoreButton(text: String, onClick: () -> Unit) {
             contentDescription = null,
             modifier = Modifier.size(MoreIconSize),
             tint = colors.text.brand,
-        )
-    }
-}
-
-@Composable
-private fun QuoteListToast.toMessage(): InklingToastMessage {
-    return when (kind) {
-        QuoteListToast.Kind.DELETED -> InklingToastMessage(
-            id = id,
-            text = stringResource(R.string.quote_toast_deleted),
-            actionLabel = stringResource(R.string.quote_toast_undo),
-        )
-
-        QuoteListToast.Kind.EDITED -> InklingToastMessage(
-            id = id,
-            text = stringResource(R.string.quote_toast_edited),
         )
     }
 }
