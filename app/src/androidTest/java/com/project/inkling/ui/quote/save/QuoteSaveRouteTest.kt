@@ -1,6 +1,10 @@
 package com.project.inkling.ui.quote.save
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +37,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 
+private const val KEYBOARD_TIMEOUT_MILLIS = 5_000L
+
 class QuoteSaveRouteTest {
     private var books = SampleBooks
     private val rule = createAndroidComposeRule<ComponentActivity>()
@@ -42,10 +48,25 @@ class QuoteSaveRouteTest {
 
     private val calls = mutableListOf<String>()
     private var savedQuoteCount = 0
+    private lateinit var keyboard: WindowInsets
+    private lateinit var settledKeyboard: WindowInsets
 
+    @OptIn(ExperimentalLayoutApi::class)
     private fun setContent(content: @Composable () -> Unit) {
         rule.runOnUiThread { rule.activity.applyAppWindowSettings() }
-        rule.setContent { InklingTheme { content() } }
+        rule.setContent {
+            keyboard = WindowInsets.ime
+            settledKeyboard = WindowInsets.imeAnimationTarget
+            InklingTheme { content() }
+        }
+    }
+
+    // 테스트 규칙은 키보드를 기다리지 않는다. 스크롤한 뒤에 올라오면 누를 버튼이 가려진다.
+    private fun waitForKeyboard() {
+        rule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) {
+            val height = keyboard.getBottom(rule.density)
+            height > 0 && height == settledKeyboard.getBottom(rule.density)
+        }
     }
 
     private fun setQuoteSave(
@@ -230,10 +251,12 @@ class QuoteSaveRouteTest {
         setQuoteSave(quotes = listOf("하나", "둘", "셋"))
         text("하나").performClick()
         rule.onAllNodes(hasSetTextAction() and isFocused()).assertCountEquals(1)
+        waitForKeyboard()
 
         // 화면 밖 입력 칸에 포커스가 남으면 창이 밀려 올라가거나 내려간다.
         rule.onNodeWithContentDescription("3번 문장 빼기").performScrollTo().performClick()
 
+        rule.onNodeWithContentDescription("3번 문장 빼기").assertDoesNotExist()
         rule.onAllNodes(hasSetTextAction() and isFocused()).assertCountEquals(0)
     }
 
