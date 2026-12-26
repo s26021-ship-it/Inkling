@@ -13,7 +13,6 @@ import com.project.inkling.ui.quote.detail.QuoteDetailExit
 import com.project.inkling.ui.quote.detail.QuoteDetailViewModel
 import com.project.inkling.ui.quote.detail.QuoteMoreAction
 import com.project.inkling.ui.quote.detail.QuoteThoughtState
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,22 +108,34 @@ class QuoteDetailViewModelTest {
     }
 
     @Test
-    fun delete_keepsTheThoughtAndLeavesPurgingToTheList() = runViewModelTest {
+    fun delete_savesTheThoughtBeforeAskingToDelete() = runViewModelTest {
         val fixture = fixtureOf(testQuote("1"))
         val viewModel = viewModel(fixture)
         viewModel.write("지워도 남는 생각")
 
-        viewModel.delete(30.seconds)
-        viewModel.delete(30.seconds)
+        viewModel.delete()
+        viewModel.delete()
         settle()
 
-        val exit = viewModel.uiState.value.exit
-        assertEquals("1", (exit as QuoteDetailExit.Deleted).quoteId)
-        pass(32.seconds - 1.milliseconds)
-        assertTrue(fixture.quotes.restoreQuote("1"))
+        assertEquals(QuoteDetailExit.Deleted("1"), viewModel.uiState.value.exit)
+        // 지우는 일은 아직이고 생각은 이미 저장돼 있다.
         assertEquals("지워도 남는 생각", fixture.thought())
         viewModel.onExitConsumed()
         assertNull(viewModel.uiState.value.exit)
+    }
+
+    @Test
+    fun dismissToast_clearsOnlyTheEditedToastItWasGiven() = runViewModelTest {
+        val viewModel = viewModel(fixtureOf(testQuote("1")))
+        viewModel.onQuoteEdited()
+        val firstId = viewModel.uiState.value.editedToastId!!
+        viewModel.onQuoteEdited()
+        val secondId = viewModel.uiState.value.editedToastId!!
+
+        viewModel.dismissToast(firstId)
+        assertEquals(secondId, viewModel.uiState.value.editedToastId)
+        viewModel.dismissToast(secondId)
+        assertNull(viewModel.uiState.value.editedToastId)
     }
 
     @Test
@@ -136,6 +147,19 @@ class QuoteDetailViewModelTest {
         settle()
 
         assertEquals(QuoteDetailExit.Back, viewModel.uiState.value.exit)
+    }
+
+    @Test
+    fun quoteRestoredBeforeComingBack_doesNotClose() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val viewModel = viewModel(fixture)
+        fixture.quotes.deleteQuote("1")
+        settle()
+
+        fixture.quotes.restoreQuote("1")
+        settle()
+
+        assertNull(viewModel.uiState.value.exit)
     }
 
     @Test

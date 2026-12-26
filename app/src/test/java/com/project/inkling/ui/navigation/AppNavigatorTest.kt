@@ -104,29 +104,6 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun deletedQuote_goesToTheBookDetailOrQuoteListBelow() {
-        val list = AppKey.QuoteList()
-        val detail = AppKey.QuoteDetail("q1")
-        navigator.push(AppKey.Home, list)
-        navigator.push(list, detail)
-
-        assertTrue(navigator.closeDeletedQuote(detail, "q1", 3))
-
-        assertEquals("q1", navigator.result(list).deletedQuoteId)
-        assertEquals(3L, navigator.result(list).deletionId)
-    }
-
-    @Test
-    fun deletedQuote_withoutAReceiver_isReportedToTheCaller() {
-        val detail = AppKey.QuoteDetail("q1")
-        navigator.push(AppKey.Home, detail)
-
-        assertEquals(false, navigator.closeDeletedQuote(detail, "q1", 3))
-
-        assertEquals(listOf(AppKey.Home), home)
-    }
-
-    @Test
     fun edited_isMarkedOnTheEntryBelow_andResultsAreDroppedWithTheEntry() {
         val detail = AppKey.QuoteDetail("q1")
         val edit = AppKey.QuoteEdit("q1")

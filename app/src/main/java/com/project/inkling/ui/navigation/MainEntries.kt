@@ -31,7 +31,11 @@ internal fun EntryProviderScope<AppKey>.mainEntries(
             // 백업 만들기와 가져오기는 기능을 만들 때 연결한다.
             onCreateBackup = {},
             onImportBackup = {},
-            onRecordsCleared = navigator::reset,
+            onRecordsCleared = {
+                // 지울 문장이 함께 사라져 되돌리기가 동작하지 않으므로 토스트를 닫는다.
+                deletedQuotes.confirmPending()
+                navigator.reset()
+            },
             isNotificationPermitted = permission.isGranted,
             onRequestNotificationPermission = permission::request,
         )

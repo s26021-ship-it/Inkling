@@ -16,14 +16,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.project.inkling.ui.component.rememberToastDuration
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * 문장 상세. 지우면 [onDeleted]로 삭제를 넘기며, 받는 화면이 되돌리기 토스트를 띄운다.
+ * 문장 상세. 삭제를 고르면 쓰던 생각을 저장한 뒤 [onDeleted]를 부르며, 받는 쪽이 화면을 닫고 지운다.
  * 고치고 돌아오면 [isEdited]를 true로 넘기고 [onEditedConsumed]를 받아 비운다.
+ * 다른 토스트가 [bodyOverlay]에 보이는 동안에는 [isToastHidden]으로 이 화면의 토스트를 바로 치운다.
  */
 @Composable
 fun QuoteDetailRoute(
@@ -33,17 +33,17 @@ fun QuoteDetailRoute(
     onShareQuote: (quoteId: String) -> Unit,
     onBookClick: (bookId: String) -> Unit,
     onQuoteClick: (quoteId: String) -> Unit,
-    onDeleted: (quoteId: String, deletionId: Long) -> Unit,
+    onDeleted: (quoteId: String) -> Unit,
     modifier: Modifier = Modifier,
     isEdited: Boolean = false,
     onEditedConsumed: () -> Unit = {},
+    isToastHidden: Boolean = false,
     bodyOverlay: @Composable (PaddingValues) -> Unit = {},
     viewModel: QuoteDetailViewModel = koinViewModel(key = "detail:$quoteId") {
         parametersOf(quoteId)
     },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val undoWindow = rememberToastDuration(hasAction = true)
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -69,7 +69,7 @@ fun QuoteDetailRoute(
 
             is QuoteDetailExit.Deleted -> {
                 viewModel.onExitConsumed()
-                onDeleted(exit.quoteId, exit.deletionId)
+                onDeleted(exit.quoteId)
             }
         }
     }
@@ -95,7 +95,7 @@ fun QuoteDetailRoute(
                 }
             }
         },
-        onDeleteClick = { viewModel.delete(undoWindow) },
+        onDeleteClick = viewModel::delete,
         onBookClick = { bookId -> leaveTo { onBookClick(bookId) } },
         onQuoteClick = { otherId -> leaveTo { onQuoteClick(otherId) } },
         onThoughtFocusLost = {
@@ -106,6 +106,7 @@ fun QuoteDetailRoute(
         },
         onToastDismiss = viewModel::dismissToast,
         modifier = modifier,
+        isToastHidden = isToastHidden,
         bodyOverlay = bodyOverlay,
     )
 }

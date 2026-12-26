@@ -1,11 +1,6 @@
 package com.project.inkling.ui.bookshelf.detail
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.project.inkling.data.repository.DeleteQuoteResult
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.data.repository.sampleNewBook
 import com.project.inkling.data.repository.sampleNewQuote
@@ -13,8 +8,6 @@ import com.project.inkling.domain.BookQuoteSort
 import com.project.inkling.domain.ReadingStatus
 import com.project.inkling.ui.bookshelf.collect
 import com.project.inkling.ui.bookshelf.viewModelTest
-import kotlin.time.Duration
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,14 +42,6 @@ class BookDetailViewModelTest {
     }
 
     private fun BookDetailViewModel.content() = uiState.value as BookDetailUiState.Content
-
-    private suspend fun RecordTestFixture.delete(quoteId: String): DeletedQuote {
-        val result = quotes.deleteQuote(quoteId, Duration.INFINITE) as DeleteQuoteResult.Deleted
-        return DeletedQuote(quoteId, result.deletionId)
-    }
-
-    private suspend fun RecordTestFixture.quoteCount() =
-        quotes.observeBookQuotes(BOOK).first().size
 
     @Test
     fun sameStatus_isIgnored() = viewModelTest {
@@ -99,64 +84,18 @@ class BookDetailViewModelTest {
     }
 
     @Test
-    fun deletedQuote_canBeRestored() = viewModelTest {
-        val fixture = fixture("a")
-        val viewModel = viewModel(fixture)
-
-        viewModel.onQuoteDeleted(fixture.delete("a"))
-        val toast = viewModel.content().toast as BookDetailToast.QuoteDeleted
-        viewModel.onToastAction(toast.id)
-
-        assertEquals(1, fixture.quoteCount())
-    }
-
-    @Test
-    fun deletedQuote_isConfirmedWhenToastExpires() = viewModelTest {
-        val fixture = fixture("a")
-        val viewModel = viewModel(fixture)
-        viewModel.onQuoteDeleted(fixture.delete("a"))
-
-        viewModel.onToastDismissed(viewModel.content().toast!!.id)
-
-        assertFalse(fixture.quotes.restoreQuote("a"))
-    }
-
-    @Test
-    fun deletedQuote_isConfirmedWhenCleared() = viewModelTest {
-        val fixture = fixture("a")
-        val original = viewModel(fixture)
-        val store = ViewModelStore()
-        ViewModelProvider(store, viewModelFactory { initializer { original } })
-            .get(BookDetailViewModel::class)
-        original.onQuoteDeleted(fixture.delete("a"))
-
-        store.clear()
-
-        assertFalse(fixture.quotes.restoreQuote("a"))
-    }
-
-    @Test
-    fun consecutiveDeletes_confirmOnlyThePreviousOne() = viewModelTest {
-        val fixture = fixture("a", "b")
-        val viewModel = viewModel(fixture)
-
-        viewModel.onQuoteDeleted(fixture.delete("a"))
-        viewModel.onQuoteDeleted(fixture.delete("b"))
-
-        assertFalse(fixture.quotes.restoreQuote("a"))
-        viewModel.onToastAction(viewModel.content().toast!!.id)
-        assertEquals(1, fixture.quoteCount())
-    }
-
-    @Test
-    fun anotherToast_confirmsPendingDeletion() = viewModelTest {
-        val fixture = fixture("a")
-        val viewModel = viewModel(fixture)
-        viewModel.onQuoteDeleted(fixture.delete("a"))
-
+    fun discardToast_dropsTheStatusToastAndItsUndo() = viewModelTest {
+        val viewModel = viewModel(fixture())
         viewModel.onStatusSelected(ReadingStatus.READING)
+        val toastId = viewModel.content().toast!!.id
+        assertTrue(handle.keys().any { it.startsWith("undo") })
 
-        assertFalse(fixture.quotes.restoreQuote("a"))
+        viewModel.discardToast()
+        viewModel.onToastAction(toastId)
+
+        assertNull(viewModel.content().toast)
+        assertFalse(handle.keys().any { it.startsWith("undo") })
+        assertEquals(ReadingStatus.READING, viewModel.content().book.status)
     }
 
     @Test
@@ -194,7 +133,7 @@ class BookDetailViewModelTest {
         val viewModel = viewModel(fixture, savedIds = listOf("a", "b"))
         assertFalse(viewModel.content().isSavedUnderlinePending)
 
-        viewModel.onQuoteDeleted(fixture.delete("a"))
+        fixture.quotes.deleteQuote("a")
 
         assertEquals(1, viewModel.content().savedQuoteCount)
         assertFalse(viewModel.content().isSavedUnderlinePending)

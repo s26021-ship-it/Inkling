@@ -4,15 +4,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import com.project.inkling.domain.QuoteSort
 import java.time.YearMonth
 
-/** 상세에서 지우고 넘어온 삭제. [deletionId]는 이번 삭제만 가리킨다. */
-data class PendingQuoteDeletion(
-    val quoteId: String,
-    val deletionId: Long,
-)
-
 data class QuoteListUiState(
     val content: QuoteListContent = QuoteListContent.Loading,
-    val toast: QuoteListToast? = null,
+    val editedToastId: Long? = null,
 )
 
 sealed interface QuoteListContent {
@@ -28,13 +22,6 @@ sealed interface QuoteListContent {
         val queryState: TextFieldState,
         val groups: List<QuoteGroup>,
     ) : QuoteListContent
-}
-
-data class QuoteListToast(
-    val id: Long,
-    val kind: Kind,
-) {
-    enum class Kind { DELETED, EDITED }
 }
 
 data class QuoteGroup(

@@ -62,7 +62,7 @@ class ObserveDailyQuoteTest {
     }
 
     @Test
-    fun deletedPick_isHiddenThenRestoredToTheSameQuote() = runTest {
+    fun deletedPick_showsTheNextQuoteUntilRestored() = runTest {
         val fixture = createFixture("1", "2")
         val states = mutableListOf<DailyQuoteState>()
         backgroundScope.launch { fixture.quotes.observeDailyQuote().toList(states) }
@@ -73,10 +73,98 @@ class ObserveDailyQuoteTest {
         fixture.quotes.restoreQuote("1")
         runCurrent()
 
-        assertEquals(3, states.size)
-        assertEquals("1", (states[0] as DailyQuoteState.Shown).quote.quote.id)
-        assertEquals(DailyQuoteState.Hidden, states[1])
+        assertEquals(listOf("1", "2", "1"), states.shownIds())
         assertEquals(states[0], states[2])
+    }
+
+    @Test
+    fun nextQuoteShownWhilePending_staysTheSameAfterThePurge() = runTest {
+        val fixture = createFixture("1", "2", "3")
+        // 네 번째 날의 문장 "1"은 첫날에도 보여 줘 지난 기록이 함께 지워진다.
+        repeat(3) {
+            fixture.dailyState()
+            fixture.time.advanceBy(1.days)
+        }
+        val states = mutableListOf<DailyQuoteState>()
+        backgroundScope.launch { fixture.quotes.observeDailyQuote().toList(states) }
+        runCurrent()
+
+        val deletionId = fixture.deleteAndGetId("1")
+        runCurrent()
+        assertEquals(listOf("1", "2"), states.shownIds())
+        fixture.quotes.confirmDelete("1", deletionId)
+        runCurrent()
+
+        assertEquals(listOf("1", "2"), states.shownIds())
+        assertEquals("2", fixture.dailyQuoteId())
+    }
+
+    @Test
+    fun quoteSavedWhilePending_doesNotReplaceTheOneShown() = runTest {
+        val fixture = createFixture("1", "3")
+        fixture.time.advanceBy(1.days)
+        assertEquals("1", fixture.dailyQuoteId())
+        val deletionId = fixture.deleteAndGetId("1")
+        assertEquals("3", fixture.dailyQuoteId())
+
+        fixture.addQuote("2")
+
+        assertEquals("3", fixture.dailyQuoteId())
+        fixture.quotes.confirmDelete("1", deletionId)
+        assertEquals("3", fixture.dailyQuoteId())
+    }
+
+    @Test
+    fun quoteDeletedBeforeAnyoneLooked_isStillTodaysQuoteWhenRestored() = runTest {
+        val fixture = createFixture("1", "2")
+
+        fixture.deleteAndGetId("1")
+        assertEquals("2", fixture.dailyQuoteId())
+        fixture.quotes.restoreQuote("1")
+
+        assertEquals("1", fixture.dailyQuoteId())
+    }
+
+    @Test
+    fun deletingAMissingQuote_doesNotPickTodaysQuote() = runTest {
+        val fixture = createFixture("2")
+
+        assertEquals(DeleteQuoteResult.NotFound, fixture.quotes.deleteQuote("missing"))
+        // 위에서 "2"를 골라 뒀다면 id가 앞선 이 문장이 뽑히지 않는다.
+        fixture.addQuote("1")
+
+        assertEquals("1", fixture.dailyQuoteId())
+    }
+
+    @Test
+    fun lastQuote_isNoneWhilePendingAndComesBackWhenRestored() = runTest {
+        val fixture = createFixture("1")
+        val dailyState = fixture.dailyState()
+
+        fixture.deleteAndGetId("1")
+        assertEquals(DailyQuoteState.None, fixture.dailyState())
+        fixture.quotes.restoreQuote("1")
+
+        assertEquals(dailyState, fixture.dailyState())
+    }
+
+    @Test
+    fun pendingOverMidnight_doesNotChangeTheNewDaysQuote() = runTest {
+        for (isRestored in listOf(true, false)) {
+            val fixture = createFixture("1", "2", "3")
+            assertEquals("1", fixture.dailyQuoteId())
+            val deletionId = fixture.deleteAndGetId("1")
+            fixture.time.advanceBy(1.days)
+            assertEquals("2", fixture.dailyQuoteId())
+
+            if (isRestored) {
+                fixture.quotes.restoreQuote("1")
+            } else {
+                fixture.quotes.confirmDelete("1", deletionId)
+            }
+
+            assertEquals("2", fixture.dailyQuoteId())
+        }
     }
 
     @Test
@@ -88,7 +176,7 @@ class ObserveDailyQuoteTest {
         assertEquals("2", fixture.dailyQuoteId())
 
         val deletionId = fixture.deleteAndGetId("2")
-        assertEquals(DailyQuoteState.Hidden, fixture.dailyState())
+        assertEquals(DailyQuoteState.None, fixture.dailyState())
         fixture.quotes.confirmDelete("2", deletionId)
         assertEquals(DailyQuoteState.None, fixture.dailyState())
     }
@@ -183,6 +271,9 @@ class ObserveDailyQuoteTest {
     private suspend fun RecordTestFixture.deleteCompletely(quoteId: String) {
         quotes.confirmDelete(quoteId, deleteAndGetId(quoteId))
     }
+
+    private fun List<DailyQuoteState>.shownIds() =
+        map { (it as? DailyQuoteState.Shown)?.quote?.quote?.id }
 
     private suspend fun RecordTestFixture.dailyState() = quotes.observeDailyQuote().first()
 

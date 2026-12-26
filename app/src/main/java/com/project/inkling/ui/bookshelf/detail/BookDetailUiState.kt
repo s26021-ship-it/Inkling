@@ -10,9 +10,6 @@ import java.time.LocalDate
 /** 방금 저장한 문장의 id. ViewModel에 처음 한 번 넘긴다. */
 data class SavedQuoteIds(val ids: List<String> = emptyList())
 
-/** 다른 화면에서 지워, 이 화면이 되돌리기를 맡는 문장. */
-data class DeletedQuote(val quoteId: String, val deletionId: Long)
-
 @Immutable
 data class BookDetailBook(
     val id: String,
@@ -50,8 +47,6 @@ sealed interface BookDetailToast {
     val id: Long
 
     data class StatusChanged(override val id: Long, val status: ReadingStatus) : BookDetailToast
-
-    data class QuoteDeleted(override val id: Long) : BookDetailToast
 
     data class QuotesSaved(override val id: Long, val count: Int) : BookDetailToast
 }

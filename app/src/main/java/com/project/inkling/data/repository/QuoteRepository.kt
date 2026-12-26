@@ -67,8 +67,8 @@ interface QuoteRepository {
     ): DeleteQuoteResult
 
     // 삭제 대기를 끝내고 완전히 지운다.
-    // 되돌리기 토스트를 띄운 화면이, 토스트가 되돌리기 없이 닫히거나 그 화면이 사라질 때 부른다.
-    // 삭제만 하고 닫히는 화면(문장 상세)은 부르지 않고 deletionId를 토스트를 띄울 화면에 넘긴다.
+    // 화면은 부르지 않는다. 모든 문장 삭제의 되돌리기를 맡는 DeletedQuoteViewModel이,
+    // 토스트가 되돌리기 없이 닫히거나 다음 삭제를 하거나 앱 화면이 사라질 때 부른다.
     // 화면 scope가 취소된 뒤(onCleared)에도 처리되어야 하므로 suspend가 아니다.
     // [deletionId]의 삭제를 이미 되돌렸거나 다시 지웠으면 아무 일도 하지 않는다.
     fun confirmDelete(quoteId: String, deletionId: Long)

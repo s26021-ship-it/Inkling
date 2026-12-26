@@ -20,10 +20,8 @@ import com.project.inkling.ui.bookshelf.add.BookAddRoute
 import com.project.inkling.ui.bookshelf.add.BookRegisterRoute
 import com.project.inkling.ui.bookshelf.detail.BookDetailNavigation
 import com.project.inkling.ui.bookshelf.detail.BookDetailRoute
-import com.project.inkling.ui.bookshelf.detail.BookDetailToast
 import com.project.inkling.ui.bookshelf.detail.BookDetailUiState
 import com.project.inkling.ui.bookshelf.detail.BookDetailViewModel
-import com.project.inkling.ui.bookshelf.detail.DeletedQuote
 import com.project.inkling.ui.bookshelf.detail.EditBookRoute
 import com.project.inkling.ui.bookshelf.detail.SavedQuoteIds
 import com.project.inkling.ui.bookshelf.list.BookListRoute
@@ -60,7 +58,7 @@ internal fun EntryProviderScope<AppKey>.shelfEntries(
             bodyOverlay = { DeletedQuoteToast(deletedQuotes, it) },
         )
     }
-    screen<AppKey.BookDetail> { key -> BookDetailEntry(key, navigator) }
+    screen<AppKey.BookDetail> { key -> BookDetailEntry(key, navigator, deletedQuotes) }
     screen<AppKey.Review> { key ->
         ReviewRoute(bookId = key.bookId, onClose = { navigator.close(key) })
     }
@@ -102,36 +100,45 @@ internal fun EntryProviderScope<AppKey>.shelfEntries(
 }
 
 @Composable
-private fun BookDetailEntry(key: AppKey.BookDetail, navigator: AppNavigator) {
+private fun BookDetailEntry(
+    key: AppKey.BookDetail,
+    navigator: AppNavigator,
+    deletedQuotes: DeletedQuoteViewModel,
+) {
     val result = navigator.result(key)
     val moreViewModel = koinViewModel<QuoteMoreViewModel>()
     val moreQuote by moreViewModel.shownQuote.collectAsStateWithLifecycle()
-    val deleted by moreViewModel.deleted.collectAsStateWithLifecycle()
+    val notice by deletedQuotes.notice.collectAsStateWithLifecycle()
+    val isDeletionPending = notice != null
     val undoWindow = rememberToastDuration(hasAction = true)
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
-    // 아래의 BookDetailRoute와 같은 인스턴스다. 삭제 되돌리기 토스트가 있는지 본다.
+    // 아래의 BookDetailRoute와 같은 인스턴스다. 이 화면의 토스트가 있는지 본다.
     val detailViewModel = koinViewModel<BookDetailViewModel> {
         parametersOf(key.bookId, SavedQuoteIds(key.savedQuoteIds))
     }
     val detailState by detailViewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(deleted) {
-        deleted?.let {
-            navigator.deliverDeletedQuote(key, it.quoteId, it.deletionId)
-            moreViewModel.onDeletedConsumed()
+    // 삭제 토스트가 이 화면의 토스트를 대신한다. 상태 되돌리기도 버려야 나중에 다시 나타나지 않는다.
+    val detailToast = (detailState as? BookDetailUiState.Content)?.toast
+    LaunchedEffect(notice, detailToast) {
+        // 상태를 바꾸면 삭제를 먼저 확정하므로, 그사이 끝난 삭제 때문에 새 토스트를 버리지 않게 다시 읽는다.
+        if (detailToast != null && deletedQuotes.notice.value != null) {
+            detailViewModel.discardToast()
         }
     }
     // 문장을 저장한 직후, 안내를 본 적이 없으면 한 번 띄운다. 시트가 다 내려가야 본 것으로 남는다.
     val isGuideSeen = if (key.savedQuoteIds.isEmpty()) true else rememberNotificationGuideSeen()
-    val deletedQuoteId = result.deletedQuoteId
-    val deletionId = result.deletionId
 
     BookDetailRoute(
         bookId = key.bookId,
         navigation = BookDetailNavigation(
             onBack = { navigator.close(key) },
-            onBookDeleted = { navigator.closeDeletedBook(key) },
+            onBookDeleted = {
+                // 책의 문장도 함께 사라져 되돌리기가 동작하지 않으므로 토스트를 닫는다.
+                deletedQuotes.confirmPending()
+                navigator.closeDeletedBook(key)
+            },
             onEditReviewClick = { navigator.push(key, AppKey.Review(it)) },
             onEditInfoClick = { navigator.push(key, AppKey.EditBook(it)) },
             onAddQuoteClick = { navigator.push(key, AppKey.Capture(it)) },
@@ -141,12 +148,8 @@ private fun BookDetailEntry(key: AppKey.BookDetail, navigator: AppNavigator) {
             onShareClick = { navigator.push(key, AppKey.Share(it)) },
         ),
         savedQuoteIds = key.savedQuoteIds,
-        deletedQuote = if (deletedQuoteId != null && deletionId != null) {
-            DeletedQuote(deletedQuoteId, deletionId)
-        } else {
-            null
-        },
-        onDeletedQuoteHandled = { navigator.consumeDeletedQuote(key) },
+        onBeforeStatusChange = deletedQuotes::confirmPending,
+        isToastHidden = isDeletionPending,
         // 설정을 읽기 전에는 안내가 뜰지 모르므로 덮인 것으로 본다.
         isCovered = isGuideSeen != true,
     )
@@ -170,14 +173,12 @@ private fun BookDetailEntry(key: AppKey.BookDetail, navigator: AppNavigator) {
                     }
 
                     QuoteMoreAction.DELETE ->
-                        moreViewModel.delete(quote.quoteId, undoWindow)
+                        deletedQuotes.delete(quote.quoteId, undoWindow)
                 }
             },
         )
     }
     // "고쳤어요"가 되돌리기 토스트를 가리지 않게, 삭제를 기다리는 동안에는 알리지 않는다.
-    val isDeletionPending = deletedQuoteId != null ||
-        (detailState as? BookDetailUiState.Content)?.toast is BookDetailToast.QuoteDeleted
     LaunchedEffect(result.isEdited, isDeletionPending) {
         if (result.isEdited && isDeletionPending) navigator.consumeEdited(key)
     }

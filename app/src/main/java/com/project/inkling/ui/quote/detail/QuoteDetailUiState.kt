@@ -44,5 +44,5 @@ data class OtherQuote(
 sealed interface QuoteDetailExit {
     data object Back : QuoteDetailExit
 
-    data class Deleted(val quoteId: String, val deletionId: Long) : QuoteDetailExit
+    data class Deleted(val quoteId: String) : QuoteDetailExit
 }

@@ -14,9 +14,6 @@ sealed interface DailyQuoteState {
         val quote: QuoteWithBook,
     ) : DailyQuoteState
 
-    // 오늘 고른 문장이 삭제 대기 중이다. 되돌리면 같은 문장이 다시 보인다.
-    data object Hidden : DailyQuoteState
-
     data object None : DailyQuoteState
 }
 

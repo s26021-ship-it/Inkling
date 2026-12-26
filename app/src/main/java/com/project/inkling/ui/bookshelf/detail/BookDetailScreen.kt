@@ -92,7 +92,8 @@ data class BookDetailActions(
 
 /**
  * @param savedQuoteIds 방금 저장한 문장. 비어 있지 않으면 문장 목록까지 내린 저장 완료 상태로 연다.
- * @param deletedQuote 문장 화면에서 지우고 돌아온 문장. 받으면 [onDeletedQuoteHandled]를 부른다.
+ * @param onBeforeStatusChange 지금과 다른 상태를 골라 토스트를 띄우기 직전에 부른다.
+ * @param isToastHidden 문장 삭제의 되돌리기 토스트가 보여 이 화면의 토스트를 바로 치울지.
  * @param isCovered 시트가 이 화면을 덮었거나 덮을지 아직 모르는지. 그동안 저장한 문장의 밑줄을 긋지 않는다.
  */
 @Composable
@@ -101,21 +102,15 @@ fun BookDetailRoute(
     navigation: BookDetailNavigation,
     modifier: Modifier = Modifier,
     savedQuoteIds: List<String> = emptyList(),
-    deletedQuote: DeletedQuote? = null,
-    onDeletedQuoteHandled: () -> Unit = {},
+    onBeforeStatusChange: () -> Unit = {},
+    isToastHidden: Boolean = false,
     isCovered: Boolean = false,
     viewModel: BookDetailViewModel = koinViewModel {
         parametersOf(bookId, SavedQuoteIds(savedQuoteIds))
     },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val currentOnDeletedQuoteHandled by rememberUpdatedState(onDeletedQuoteHandled)
-    LaunchedEffect(deletedQuote) {
-        if (deletedQuote != null) {
-            viewModel.onQuoteDeleted(deletedQuote)
-            currentOnDeletedQuoteHandled()
-        }
-    }
+    val currentOnBeforeStatusChange by rememberUpdatedState(onBeforeStatusChange)
     val exit = when (val state = uiState) {
         BookDetailUiState.Loading -> null
         is BookDetailUiState.Content -> state.exit
@@ -138,7 +133,11 @@ fun BookDetailRoute(
                 onQuoteSortSelected = viewModel::onQuoteSortSelected,
                 onInfoExpandedChange = viewModel::onInfoExpandedChange,
                 onOverlayChange = viewModel::onOverlayChange,
-                onStatusSelected = viewModel::onStatusSelected,
+                onStatusSelected = { status ->
+                    val content = viewModel.uiState.value as? BookDetailUiState.Content
+                    if (status != content?.book?.status) currentOnBeforeStatusChange()
+                    viewModel.onStatusSelected(status)
+                },
                 onLeaveToEdit = viewModel::discardStatusUndo,
                 onToastAction = viewModel::onToastAction,
                 onToastDismissed = viewModel::onToastDismissed,
@@ -148,6 +147,7 @@ fun BookDetailRoute(
         },
         modifier = modifier,
         isCovered = isCovered,
+        isToastHidden = isToastHidden,
     )
 }
 
@@ -158,6 +158,7 @@ fun BookDetailScreen(
     actions: BookDetailActions,
     modifier: Modifier = Modifier,
     isCovered: Boolean = false,
+    isToastHidden: Boolean = false,
 ) {
     val content = uiState as? BookDetailUiState.Content
     val sectionGapPx = with(LocalDensity.current) { InklingTheme.spacing.space32.roundToPx() }
@@ -242,12 +243,15 @@ fun BookDetailScreen(
                     )
                 }
             }
-            InklingToastHost(
-                toast = content?.toast?.toMessage(),
-                onAction = { actions.onToastAction(it.id) },
-                onDismiss = { actions.onToastDismissed(it.id) },
-                contentPadding = innerPadding,
-            )
+            // 사라지는 움직임이 새 토스트와 겹치지 않게 통째로 뺀다.
+            if (!isToastHidden) {
+                InklingToastHost(
+                    toast = content?.toast?.toMessage(),
+                    onAction = { actions.onToastAction(it.id) },
+                    onDismiss = { actions.onToastDismissed(it.id) },
+                    contentPadding = innerPadding,
+                )
+            }
         }
     }
     if (content != null) {
@@ -525,12 +529,6 @@ private fun BookDetailToast.toMessage(): InklingToastMessage {
                     ReadingStatus.STOPPED -> R.string.bookshelf_status_changed_stopped
                 },
             ),
-            actionLabel = undo,
-        )
-
-        is BookDetailToast.QuoteDeleted -> InklingToastMessage(
-            id = id,
-            text = stringResource(R.string.bookshelf_quote_deleted),
             actionLabel = undo,
         )
 

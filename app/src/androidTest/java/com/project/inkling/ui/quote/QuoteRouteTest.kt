@@ -3,9 +3,6 @@ package com.project.inkling.ui.quote
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -21,7 +18,6 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.project.inkling.data.DeviceCurrentTime
-import com.project.inkling.data.repository.DeleteQuoteResult
 import com.project.inkling.data.repository.InMemoryBookRepository
 import com.project.inkling.data.repository.InMemoryQuoteRepository
 import com.project.inkling.data.repository.InMemoryRecordStore
@@ -35,9 +31,6 @@ import com.project.inkling.ui.quote.detail.QuoteDetailRoute
 import com.project.inkling.ui.quote.detail.QuoteDetailViewModel
 import com.project.inkling.ui.quote.edit.QuoteEditRoute
 import com.project.inkling.ui.quote.edit.QuoteEditViewModel
-import com.project.inkling.ui.quote.list.PendingQuoteDeletion
-import com.project.inkling.ui.quote.list.QuoteListRoute
-import com.project.inkling.ui.quote.list.QuoteListViewModel
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +40,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -101,7 +93,7 @@ class QuoteRouteTest {
                 onShareQuote = { record("share") },
                 onBookClick = { record("book") },
                 onQuoteClick = { record("quote") },
-                onDeleted = { _, _ -> record("deleted") },
+                onDeleted = { record("deleted") },
                 viewModel = viewModel,
             )
         }
@@ -203,31 +195,14 @@ class QuoteRouteTest {
     }
 
     @Test
-    fun listRoute_consumesThePendingDeletionAndUndoesIt() {
-        val deleted = runBlocking { quotes.deleteQuote("plain") }
-        val deletionId =
-            (deleted as DeleteQuoteResult.Deleted).deletionId
-        val viewModel = rule.runOnUiThread { QuoteListViewModel(SavedStateHandle(), quotes, time) }
-        var pending by mutableStateOf<PendingQuoteDeletion?>(
-            PendingQuoteDeletion("plain", deletionId),
-        )
-        setRoute {
-            QuoteListRoute(
-                onBack = {},
-                onQuoteClick = {},
-                onCaptureClick = {},
-                pendingDeletion = pending,
-                onPendingDeletionConsumed = { pending = null },
-                viewModel = viewModel,
-            )
-        }
+    fun deleteFromTheSheet_savesTheDraftBeforeAskingToDelete() {
+        setDetail("plain")
+        writeThought("새 생각")
 
-        rule.onNodeWithText("되돌리기").performClick()
+        rule.onNodeWithContentDescription("문장 더보기").performClick()
+        rule.onNodeWithText("삭제하기").performClick()
 
-        rule.runOnIdle {
-            assertNull(pending)
-            assertEquals(2, runBlocking { quotes.observeQuoteCount().first() })
-        }
+        rule.runOnIdle { assertEquals(listOf("deleted 새 생각"), events) }
     }
 }
 
