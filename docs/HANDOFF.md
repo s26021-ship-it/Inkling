@@ -4,10 +4,10 @@
 
 ## 현재 상태
 
-- 지금 상태는 `git log`와 열린 이슈, 마일스톤 [`[UI] 화면 50개 구현`](https://github.com/s26021-ship-it/Inkling/milestone/1)으로 확인합니다.
-- 끝난 것: 프로젝트 초기 설정, 글꼴, 디자인 토큰, 아이콘(#1~#4), 라이브러리와 빌드 설정([#11](https://github.com/s26021-ship-it/Inkling/issues/11), [PR #12](https://github.com/s26021-ship-it/Inkling/pull/12)), 라이브러리 비교와 구조 초안([#10](https://github.com/s26021-ship-it/Inkling/issues/10), [PR #13](https://github.com/s26021-ship-it/Inkling/pull/13)), 화면 컴포넌트와 화면(#16, #17, #19~#25, #35. PR #28~#34, #36이 `develop`에 병합됨), 화면 이동과 시작하기([#18](https://github.com/s26021-ship-it/Inkling/issues/18), [PR #37](https://github.com/s26021-ship-it/Inkling/pull/37))
+- 지금 상태는 `git log`와 열린 이슈, 마일스톤 [`[UI] 화면 50개 구현`](https://github.com/s26021-ship-it/Inkling/milestone/1)으로 확인합니다. #19~#25는 `develop`에 병합됐지만 이슈는 아직 열려 있고 체크박스도 비어 있습니다.
+- 끝난 것: 프로젝트 초기 설정, 글꼴, 디자인 토큰, 아이콘(#1~#4), 라이브러리와 빌드 설정([#11](https://github.com/s26021-ship-it/Inkling/issues/11), [PR #12](https://github.com/s26021-ship-it/Inkling/pull/12)), 라이브러리 비교와 구조 초안([#10](https://github.com/s26021-ship-it/Inkling/issues/10), [PR #13](https://github.com/s26021-ship-it/Inkling/pull/13)), 화면 컴포넌트와 화면(#16, #17, #19~#25, #35. PR #28~#34, #36이 `develop`에 병합됨), 화면 이동과 시작하기([#18](https://github.com/s26021-ship-it/Inkling/issues/18), [PR #37](https://github.com/s26021-ship-it/Inkling/pull/37)), 화면 다듬기와 애니메이션([#39](https://github.com/s26021-ship-it/Inkling/issues/39), [PR #40](https://github.com/s26021-ship-it/Inkling/pull/40)), 문장 삭제 뒤 되돌리기 통일([#42](https://github.com/s26021-ship-it/Inkling/issues/42), [PR #44](https://github.com/s26021-ship-it/Inkling/pull/44)), 문장 저장 포커스 테스트 수정([#41](https://github.com/s26021-ship-it/Inkling/issues/41), [PR #43](https://github.com/s26021-ship-it/Inkling/pull/43))
 - 남은 A0 작업: 도서관 API 동작 확인([#9](https://github.com/s26021-ship-it/Inkling/issues/9)). `docs/API_NOTES.md`가 아직 없어 A0은 끝나지 않았습니다.
-- 화면 이동과 시작하기(#18)는 2026-12-25 `develop`에 병합했습니다. 앱을 켜면 시작하기(처음 한 번) 또는 홈이 열리고 화면끼리 이어져 있습니다. 모든 경로를 손으로 눌러 보지는 않았습니다. 책 상세의 "문장 추가"·"생각 남기기"·문장 누르기·공유, 홈의 공유, 문장 고치기의 책 바꾸기, 홈 화면 위젯 누르기와 갱신, 공유 그림 정리는 기기에서 확인하지 않았습니다. 저장한 기록은 앱을 끄면 사라지고, "시작 화면 봄"과 "알림 안내 봄"만 DataStore에 남습니다.
+- 화면 이동과 시작하기(#18)는 2026-12-25 `develop`에 병합했습니다. 앱을 켜면 시작하기(처음 한 번) 또는 홈이 열리고 화면끼리 이어져 있습니다. 모든 경로를 손으로 눌러 보지는 않았습니다. 책 상세의 "문장 추가"·"생각 남기기"·문장 누르기·공유, 홈의 공유, 문장 고치기의 책 바꾸기, 홈 화면 위젯 누르기, 공유 그림 정리는 기기에서 확인하지 않았습니다. 문장을 지우거나 되돌릴 때 "오늘의 문장", "오늘의 문장 (작게)" 위젯이 홈과 같은 문장으로 바뀌는 것은 에뮬레이터에서 확인했습니다(2026-12-26). 문장을 저장하거나 고칠 때와 날짜가 바뀔 때의 위젯 갱신, "이번 달 모은 문장" 위젯은 확인하지 않았습니다. 저장한 기록은 앱을 끄면 사라지고, "시작 화면 봄"과 "알림 안내 봄"만 DataStore에 남습니다.
 - 한계: 작성 중인 문장 저장·직접 입력 내용은 앱 프로세스가 끝나면 사라집니다. DB 단계의 Draft에서 해결합니다.
 - 설정에서 알림을 켜다 권한을 거절해도 "켬"은 저장됩니다. 지금은 이대로 두며 사용자 확인 예정입니다.
 - 동작하지 않는 것: 백업 파일 만들기와 가져오기(버튼만 있음), 알림 예약(권한 요청까지만), DB, 도서관 검색(debug는 견본, 출시 빌드는 "쓸 수 없음"), 로그인.
@@ -31,7 +31,8 @@
 | ⑨ | 홈, 공유 카드, 알림 안내, 위젯 | [#24](https://github.com/s26021-ship-it/Inkling/issues/24) | 완료(`develop` 병합) |
 | ⑩ | 설정 | [#25](https://github.com/s26021-ship-it/Inkling/issues/25) | 완료(`develop` 병합) |
 | - | 촬영 화면의 카메라, 사진 고르기, 글자 인식 | [#35](https://github.com/s26021-ship-it/Inkling/issues/35) | 완료(`develop` 병합) |
-| 마지막 | 화면 다듬기와 애니메이션 | [#39](https://github.com/s26021-ship-it/Inkling/issues/39) | 작업 브랜치에 구현. 병합 전이고, 바뀐 화면은 Figma와 다시 비교하지 않음 |
+| 마지막 | 화면 다듬기와 애니메이션 | [#39](https://github.com/s26021-ship-it/Inkling/issues/39) | 완료(`develop` 병합). 바뀐 화면은 Figma와 다시 비교하지 않음 |
+| - | 문장 삭제 뒤 되돌리기 통일 | [#42](https://github.com/s26021-ship-it/Inkling/issues/42) | 완료(`develop` 병합) |
 
 화면을 만들 때 지킬 것:
 
@@ -137,7 +138,7 @@ UI 작업 중 정한 것(사용자, 2026-12-23):
 
 ## 다음에 할 일
 
-1. 화면 다듬기와 애니메이션([#39](https://github.com/s26021-ship-it/Inkling/issues/39))을 병합하고, 바뀐 화면을 Figma와 다시 비교합니다. TalkBack 낭독과 실기기는 아직 확인하지 않았습니다. 그 뒤에는 사용자가 지시한 단계만 합니다. 이슈 → `develop`에서 브랜치 → PR 순서이고, 범위별로 나눕니다. A2는 화면 목록에 없으며, 내용은 사용자의 단계 지시를 따릅니다.
+1. 화면 다듬기와 애니메이션([#39](https://github.com/s26021-ship-it/Inkling/issues/39))으로 바뀐 화면을 Figma와 다시 비교합니다. 직접 등록한 네이비 표지가 홈의 네이비 카드에서 책등 선만 보이는 문제가 남아 있습니다(#39 전부터 있었고 이슈는 아직 없음). TalkBack 낭독과 실기기는 아직 확인하지 않았습니다. 그 뒤에는 사용자가 지시한 단계만 합니다. 이슈 → `develop`에서 브랜치 → PR 순서이고, 범위별로 나눕니다. A2는 화면 목록에 없으며, 내용은 사용자의 단계 지시를 따릅니다.
 2. #9는 마지막에 합니다. 도서관이 인증키를 승인하고 사용자가 `local.properties`에 `NL_API_KEY`를 넣은 뒤 시작합니다.
    - 발급됨, 키 넣음(2026-12-24), 실제 호출은 아직 확인 안 함. [확인 페이지](https://www.nl.go.kr/NL/contents/N31101020000.do)(로그인 필요)
    - 키가 있는지는 `grep -c '^NL_API_KEY=.' local.properties`로만 확인합니다. 값은 출력하지 않습니다.
