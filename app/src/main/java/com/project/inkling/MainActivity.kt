@@ -15,7 +15,7 @@ import com.project.inkling.ui.theme.InklingTheme
 import com.project.inkling.widget.EXTRA_QUOTE_ID
 
 class MainActivity : ComponentActivity() {
-    // 위젯에서 눌러 아직 열지 않은 문장.
+    // 위젯이나 알림에서 눌러 아직 열지 않은 문장.
     private var widgetQuoteId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {

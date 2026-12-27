@@ -93,6 +93,12 @@ class QuoteDetailViewModel(
         isWritingThought.value = false
     }
 
+    // 입력을 끝내고 저장이 끝날 때까지 기다린다. 고치기 화면이 저장 전의 옛 생각을 읽지 않게 한다.
+    suspend fun finishThoughtAndWait() {
+        finishThought()
+        saveJob?.join()
+    }
+
     // 더보기 시트를 연다.
     fun openMore() {
         finishThought()

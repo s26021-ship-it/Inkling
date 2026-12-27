@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-// DB를 붙이기 전까지 쓰는 임시 저장소다. 앱을 끄면 내용이 사라진다.
+// 앱에서는 아직 DB나 DataStore로 옮기지 않은 설정만 여기에 둔다. 책과 문장은 Context가 없는 JVM 테스트에서만 쓴다.
 // 책 삭제와 모두 지우기가 중간 상태를 보이지 않도록 모든 기록을 상태 하나에 둔다.
 class InMemoryRecordStore(
     initialRecordsProvider: InitialRecordsProvider,
@@ -89,9 +89,9 @@ internal infix fun <T> RecordState.returning(outcome: T): StateChange<T> {
 
 internal data class StoredQuote(
     val quote: Quote,
-    // 한 번에 저장한 문장은 시각이 같아 순서를 따로 남긴다. DB에서도 같은 증가 번호를 칸으로 둘 수 있다.
+    // 한 번에 저장한 문장은 시각이 같아 순서를 따로 남긴다. DB의 savedOrder에 해당한다.
     val savedOrder: Long,
-    // 값이 있으면 삭제 대기 중이다. DB 구조의 deletedAt에 해당한다.
+    // 값이 있으면 삭제 대기 중이다. DB의 deletedAt에 해당한다.
     val deletionToken: Long? = null,
 )
 

@@ -20,13 +20,20 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +67,7 @@ import com.project.inkling.ui.format.quoteSourceText
 import com.project.inkling.ui.format.yearMonthText
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
+import kotlinx.coroutines.flow.filter
 
 @Composable
 fun QuoteListScreen(
@@ -72,6 +80,7 @@ fun QuoteListScreen(
     onCaptureClick: () -> Unit,
     onToastDismiss: (toastId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onLoadMore: () -> Unit = {},
 ) {
     val content = uiState.content
     Scaffold(
@@ -138,8 +147,11 @@ fun QuoteListScreen(
 
             is QuoteListContent.Content -> {
                 val focusManager = LocalFocusManager.current
+                val listState = rememberLazyListState()
+                LoadMoreEffect(listState, content, onLoadMore)
                 LazyColumn(
                     modifier = bodyModifier.testTag(QUOTE_LIST_TAG),
+                    state = listState,
                     contentPadding = contentPadding,
                 ) {
                     item(key = "search") {
@@ -170,6 +182,28 @@ fun QuoteListScreen(
             onDismiss = { onToastDismiss(it.id) },
             contentPadding = innerPadding,
         )
+    }
+}
+
+// 끝에 가까워지면 더 읽는다. 읽어도 여전히 끝에 가까우면 [content]가 바뀔 때 다시 확인한다.
+@Composable
+private fun LoadMoreEffect(
+    listState: LazyListState,
+    content: QuoteListContent.Content,
+    onLoadMore: () -> Unit,
+) {
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(listState, content) {
+        if (!content.hasMore) return@LaunchedEffect
+        // 새 내용이 배치된 뒤에 재야 지난 배치의 끝을 새 끝으로 잘못 보지 않는다.
+        withFrameNanos {}
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            val lastVisibleIndex = layout.visibleItemsInfo.lastOrNull()?.index ?: 0
+            lastVisibleIndex >= layout.totalItemsCount - LOAD_MORE_DISTANCE
+        }
+            .filter { isNearEnd -> isNearEnd }
+            .collect { currentOnLoadMore() }
     }
 }
 
@@ -224,7 +258,8 @@ private fun LazyListScope.quoteGroupItems(
             modifier = Modifier.padding(top = InklingTheme.spacing.space12),
         )
     }
-    if (group.hiddenCount > 0) {
+    // 접지 않은 문장을 다 읽기 전에는 "더 보기"가 문장 사이에 끼므로 기다린다.
+    if (group.hiddenCount > 0 && !group.hasMore) {
         item(key = "more-${group.key}") {
             MoreButton(
                 text = when (val title = group.title) {
@@ -309,5 +344,8 @@ private fun MoreButton(text: String, onClick: () -> Unit) {
 }
 
 internal const val QUOTE_LIST_TAG = "quoteList"
+
+// 끝에서 이만큼 남았을 때 미리 읽어 스크롤이 멈추지 않게 한다.
+private const val LOAD_MORE_DISTANCE = 15
 private val MoreButtonHeight = 44.dp
 private val MoreIconSize = 16.dp

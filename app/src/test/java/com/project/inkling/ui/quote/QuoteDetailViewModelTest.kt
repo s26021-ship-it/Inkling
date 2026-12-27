@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.data.repository.RecordTestFixture
+import com.project.inkling.data.repository.UpdateResult
 import com.project.inkling.ui.quote.detail.MoreSelection
 import com.project.inkling.ui.quote.detail.QuoteDetailContent
 import com.project.inkling.ui.quote.detail.QuoteDetailExit
@@ -14,9 +16,11 @@ import com.project.inkling.ui.quote.detail.QuoteDetailViewModel
 import com.project.inkling.ui.quote.detail.QuoteMoreAction
 import com.project.inkling.ui.quote.detail.QuoteThoughtState
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -108,6 +112,40 @@ class QuoteDetailViewModelTest {
     }
 
     @Test
+    fun finishThoughtAndWait_returnsOnlyAfterTheThoughtIsStored() = runViewModelTest {
+        val fixture = fixtureOf(testQuote("1"))
+        val gate = CompletableDeferred<Unit>()
+        val slowQuotes = object : QuoteRepository by fixture.quotes {
+            override suspend fun updateThought(quoteId: String, thought: String?): UpdateResult {
+                gate.await()
+                return fixture.quotes.updateThought(quoteId, thought)
+            }
+        }
+        val viewModel = viewModel(fixture, slowQuotes)
+        viewModel.write("새 생각")
+
+        val leaving = launch { viewModel.finishThoughtAndWait() }
+        settle()
+        assertFalse(leaving.isCompleted)
+        assertNull(fixture.thought())
+
+        gate.complete(Unit)
+        settle()
+        assertTrue(leaving.isCompleted)
+        assertEquals("새 생각", fixture.thought())
+    }
+
+    @Test
+    fun finishThoughtAndWait_returnsAtOnceWithoutADraft() = runViewModelTest {
+        val viewModel = viewModel(fixtureOf(testQuote("1")))
+
+        val leaving = launch { viewModel.finishThoughtAndWait() }
+        settle()
+
+        assertTrue(leaving.isCompleted)
+    }
+
+    @Test
     fun delete_savesTheThoughtBeforeAskingToDelete() = runViewModelTest {
         val fixture = fixtureOf(testQuote("1"))
         val viewModel = viewModel(fixture)
@@ -191,9 +229,12 @@ class QuoteDetailViewModelTest {
         assertEquals(QuoteMoreAction.COPY, selection.take())
     }
 
-    private fun viewModel(fixture: RecordTestFixture) = QuoteDetailViewModel(
+    private fun viewModel(
+        fixture: RecordTestFixture,
+        quoteRepository: QuoteRepository = fixture.quotes,
+    ) = QuoteDetailViewModel(
         quoteId = "1",
-        quoteRepository = fixture.quotes,
+        quoteRepository = quoteRepository,
         currentTime = fixture.time,
         applicationScope = CoroutineScope(Dispatchers.Main),
     )

@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BookDetailViewModel(
@@ -47,6 +49,13 @@ class BookDetailViewModel(
     private val exit = MutableStateFlow<BookDetailExit?>(null)
 
     private var isDeleting = false
+
+    // 상태 변경과 되돌리기를 누른 순서대로 하나씩 실행한다.
+    private val statusChangeOrder = Mutex()
+    private var lastStatusToastId: Long? = null
+
+    // 진행 중인 변경의 되돌리기까지 버릴 때마다 올린다.
+    private var statusUndoGeneration = 0
 
     private val quotes = quoteSortName.flatMapLatest { sortName ->
         val sort = BookQuoteSort.valueOf(sortName)
@@ -71,16 +80,19 @@ class BookDetailViewModel(
         )
     }
 
-    // 지운 책은 null이 오므로, 닫히는 동안 보여 줄 마지막 책을 남긴다.
-    private var lastBook: Book? = null
+    // 지우면 deleteBook이 끝나기 전에 null인 책과 빈 문장 목록이 따로 온다. 어느 것이 먼저 와도
+    // 이동할 때까지 지우기 전 화면이 남도록 마지막 책과 문장을 함께 둔다.
+    private var lastRecords: BookRecords? = null
 
     val uiState: StateFlow<BookDetailUiState> = combine(
         bookRepository.observeBook(bookId),
         quotes,
         screenState,
-    ) { observedBook, (sort, quoteList), screen ->
-        val book = observedBook ?: lastBook.takeIf { isDeleting }
-        lastBook = book
+    ) { observedBook, (observedSort, observedQuotes), screen ->
+        val records = lastRecords?.takeIf { isDeleting }
+            ?: BookRecords(observedBook, observedSort, observedQuotes)
+        lastRecords = records
+        val (book, sort, quoteList) = records
         when {
             screen.isExitHandled -> BookDetailUiState.Closed(null)
             book == null -> BookDetailUiState.Closed(screen.exit ?: BookDetailExit.GONE)
@@ -131,15 +143,20 @@ class BookDetailViewModel(
 
     // 상태를 바꾸고 되돌릴 토스트를 띄운다. 이미 고른 상태는 바꾸지 않는다.
     fun onStatusSelected(status: ReadingStatus) {
-        val currentStatus = (uiState.value as? BookDetailUiState.Content)?.book?.status
-        if (status == currentStatus || isDeleting) return
+        if (isDeleting) return
+        val generation = statusUndoGeneration
         viewModelScope.launch {
-            // 상태를 읽은 뒤 연달아 눌렀어도 같은 상태면 되돌릴 기록을 덮지 않는다.
-            val current = bookRepository.getBook(bookId)?.readingRecord ?: return@launch
-            if (current.status == status) return@launch
-            val previous = changeStatus(current, status) ?: return@launch
-            saveUndoRecord(previous)
-            showToast(BookDetailToast.StatusChanged(nextToastId(), status))
+            // 앞서 누른 변경이 끝난 뒤의 기록과 비교해야 바로 앞 기록으로 되돌릴 수 있다.
+            statusChangeOrder.withLock {
+                val current = bookRepository.getBook(bookId)?.readingRecord ?: return@withLock
+                if (current.status == status) return@withLock
+                val previous = changeStatus(current, status) ?: return@withLock
+                if (generation != statusUndoGeneration) return@withLock
+                saveUndoRecord(previous)
+                val toastId = nextToastId()
+                lastStatusToastId = toastId
+                showToast(BookDetailToast.StatusChanged(toastId, status))
+            }
         }
     }
 
@@ -158,6 +175,7 @@ class BookDetailViewModel(
 
     // 감상 기록이나 책 정보 화면으로 가면 그 화면의 저장을 덮지 않도록 상태 되돌리기를 버린다.
     fun discardStatusUndo() {
+        statusUndoGeneration += 1
         clearUndoRecord()
         toast.update { shown -> shown.takeUnless { it is BookDetailToast.StatusChanged } }
     }
@@ -177,7 +195,14 @@ class BookDetailViewModel(
             is BookDetailToast.StatusChanged -> {
                 val previous = readUndoRecord() ?: return
                 clearUndoRecord()
-                viewModelScope.launch { bookRepository.restoreReadingRecord(bookId, previous) }
+                viewModelScope.launch {
+                    statusChangeOrder.withLock {
+                        // 그사이 다른 상태로 바꿨으면 그 변경을 덮지 않는다.
+                        if (lastStatusToastId == toastId) {
+                            bookRepository.restoreReadingRecord(bookId, previous)
+                        }
+                    }
+                }
             }
 
             is BookDetailToast.QuotesSaved -> Unit
@@ -196,7 +221,13 @@ class BookDetailViewModel(
         onOverlayChange(BookDetailOverlay.NONE)
         viewModelScope.launch {
             // 결과가 NotFound여도 책은 없으므로 목록으로 간다.
-            bookRepository.deleteBook(bookId)
+            try {
+                bookRepository.deleteBook(bookId)
+            } catch (exception: Exception) {
+                // 지우지 못했으면 지우기 전 내용에 멈춰 있지 않게 한다.
+                isDeleting = false
+                throw exception
+            }
             toast.value = null
             exit.value = BookDetailExit.DELETED
         }
@@ -310,6 +341,12 @@ class BookDetailViewModel(
 
     /** 상태를 바꾸며 끝난 날을 채우기 전과 뒤. */
     private data class AutoFill(val before: ReadingRecord, val after: ReadingRecord)
+
+    private data class BookRecords(
+        val book: Book?,
+        val quoteSort: BookQuoteSort,
+        val quotes: List<Quote>,
+    )
 
     private data class ScreenState(
         val isInfoExpanded: Boolean,

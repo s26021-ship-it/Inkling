@@ -23,6 +23,8 @@ import com.project.inkling.data.repository.InMemoryQuoteRepository
 import com.project.inkling.data.repository.InMemoryRecordStore
 import com.project.inkling.data.repository.InitialRecords
 import com.project.inkling.data.repository.InitialRecordsProvider
+import com.project.inkling.data.repository.QuoteRepository
+import com.project.inkling.data.repository.UpdateResult
 import com.project.inkling.domain.Book
 import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.Quote
@@ -33,6 +35,7 @@ import com.project.inkling.ui.quote.edit.QuoteEditRoute
 import com.project.inkling.ui.quote.edit.QuoteEditViewModel
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,7 +81,7 @@ class QuoteRouteTest {
         }
     }
 
-    private fun setDetail(quoteId: String) {
+    private fun setDetail(quoteId: String, quotes: QuoteRepository = this.quotes) {
         val viewModel = rule.runOnUiThread {
             QuoteDetailViewModel(quoteId, quotes, time, applicationScope)
         }
@@ -136,6 +139,7 @@ class QuoteRouteTest {
 
         rule.onNodeWithText("고치기").performClick()
 
+        rule.waitUntil { events.isNotEmpty() }
         rule.runOnIdle { assertEquals(listOf("edit 남긴 생각"), events) }
     }
 
@@ -147,6 +151,28 @@ class QuoteRouteTest {
         rule.onNodeWithContentDescription("문장 더보기").performClick()
         rule.onNodeWithText("문장 고치기").performClick()
 
+        rule.waitUntil { events.isNotEmpty() }
+        rule.runOnIdle { assertEquals(listOf("edit 새 생각"), events) }
+    }
+
+    @Test
+    fun edit_waitsUntilTheDraftIsStored() {
+        val gate = CompletableDeferred<Unit>()
+        val slowQuotes = object : QuoteRepository by quotes {
+            override suspend fun updateThought(quoteId: String, thought: String?): UpdateResult {
+                gate.await()
+                return quotes.updateThought(quoteId, thought)
+            }
+        }
+        setDetail("plain", slowQuotes)
+        writeThought("새 생각")
+
+        rule.onNodeWithContentDescription("문장 더보기").performClick()
+        rule.onNodeWithText("문장 고치기").performClick()
+        rule.runOnIdle { assertEquals(emptyList<String>(), events) }
+
+        gate.complete(Unit)
+        rule.waitUntil { events.isNotEmpty() }
         rule.runOnIdle { assertEquals(listOf("edit 새 생각"), events) }
     }
 

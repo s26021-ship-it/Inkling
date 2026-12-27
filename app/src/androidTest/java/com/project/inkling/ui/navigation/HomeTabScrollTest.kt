@@ -19,16 +19,20 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.project.inkling.di.MemoryRecordsRule
 import com.project.inkling.ui.theme.InklingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 
 /** 탭을 오가도 홈의 스크롤 위치가 남는지 본다. debug 견본 데이터를 쓴다. */
 class HomeTabScrollTest {
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val rules: RuleChain = RuleChain.outerRule(MemoryRecordsRule()).around(compose)
 
     private val scrollable = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 

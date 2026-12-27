@@ -52,10 +52,14 @@ interface DraftDao {
 /** 작성 중인 내용만 담는다. 자동 백업에서 빼려고 inkling.db와 파일을 나눈다. */
 @Database(entities = [DraftEntity::class], version = 1)
 abstract class DraftDatabase : RoomDatabase() {
-    abstract fun draftDao(): DraftDao
+    protected abstract fun generatedDao(): DraftDao
+
+    fun draftDao(): DraftDao = WalErasingDraftDao(generatedDao(), this)
 
     companion object {
-        fun create(context: Context): DraftDatabase =
-            Room.databaseBuilder(context, DraftDatabase::class.java, "draft.db").build()
+        fun create(context: Context, fileName: String = "draft.db"): DraftDatabase =
+            Room.databaseBuilder(context, DraftDatabase::class.java, fileName)
+                .addCallback(DraftWalCallback())
+                .build()
     }
 }

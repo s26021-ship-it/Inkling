@@ -14,7 +14,6 @@ import com.project.inkling.domain.isSameTitleAndAuthor
 import com.project.inkling.domain.isValidReadingPeriod
 import com.project.inkling.domain.matchShelfBooks
 import com.project.inkling.domain.readingRecord
-import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -84,20 +83,7 @@ class InMemoryBookRepository(
 
     override suspend fun updateBookInfo(bookId: String, bookInfo: BookInfo): UpdateResult {
         val updatedAt = currentTime.now()
-        return updateBook(bookId) { book ->
-            book.copy(
-                title = bookInfo.title,
-                author = bookInfo.author,
-                publisher = bookInfo.publisher.blankToNull(),
-                publishYear = bookInfo.publishYear,
-                pageCount = bookInfo.pageCount,
-                // 색을 고르면 표지 이미지를 버린 것이다.
-                coverUrl = book.coverUrl.takeIf { bookInfo.coverColor == null },
-                coverFile = book.coverFile.takeIf { bookInfo.coverColor == null },
-                coverColor = bookInfo.coverColor ?: book.coverColor,
-                updatedAt = updatedAt,
-            )
-        }
+        return updateBook(bookId) { book -> book.withInfo(bookInfo, updatedAt) }
     }
 
     override suspend fun changeReadingStatus(
@@ -144,21 +130,8 @@ class InMemoryBookRepository(
         if (!isValidReadingPeriod(startDate, endDate)) return SaveReviewResult.InvalidPeriod
 
         val savedAt = currentTime.now()
-        val newReview = review.blankToNull()
         val updateResult = updateBook(bookId) { book ->
-            book.copy(
-                status = status,
-                rating = savedRating,
-                startDate = startDate,
-                endDate = endDate,
-                review = newReview,
-                reviewedAt = when (newReview) {
-                    null -> null
-                    book.review -> book.reviewedAt
-                    else -> savedAt
-                },
-                updatedAt = savedAt,
-            )
+            book.withReview(status, savedRating, startDate, endDate, review, savedAt)
         }
         return when (updateResult) {
             UpdateResult.Updated -> SaveReviewResult.Saved
@@ -198,32 +171,4 @@ class InMemoryBookRepository(
             }
         }
     }
-}
-
-private fun NewBook.toBook(addedAt: Instant): Book {
-    return Book(
-        id = id,
-        title = title,
-        author = author,
-        publisher = publisher.blankToNull(),
-        publishYear = publishYear,
-        pageCount = pageCount,
-        isbn13 = isbn13.blankToNull(),
-        description = description.blankToNull(),
-        source = source,
-        coverUrl = coverUrl.blankToNull().takeIf { coverColor == null },
-        coverColor = coverColor,
-        status = status,
-        createdAt = addedAt,
-        updatedAt = addedAt,
-    )
-}
-
-private fun Book.withReadingRecord(record: ReadingRecord, updatedAt: Instant): Book {
-    return copy(
-        status = record.status,
-        startDate = record.startDate,
-        endDate = record.endDate,
-        updatedAt = updatedAt,
-    )
 }

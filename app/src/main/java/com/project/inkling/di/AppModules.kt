@@ -1,6 +1,7 @@
 package com.project.inkling.di
 
 import android.content.Context
+import com.project.inkling.notification.notificationModule
 import com.project.inkling.ui.bookshelf.add.bookAddModule
 import com.project.inkling.ui.bookshelf.bookshelfModule
 import com.project.inkling.ui.capture.captureModule
@@ -17,12 +18,14 @@ import org.koin.core.context.startKoin
 
 val appModules = listOf(
     appModule,
+    databaseModule,
     bookAddModule,
     bookshelfModule,
     captureModule,
     draftModule,
     homeModule,
     navigationModule,
+    notificationModule,
     quoteModule,
     quoteSaveModule,
     settingsModule,
