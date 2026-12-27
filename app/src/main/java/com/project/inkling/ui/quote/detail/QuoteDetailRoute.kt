@@ -85,7 +85,12 @@ fun QuoteDetailRoute(
         onBack = { leaveTo(onBack) },
         onMoreClick = viewModel::openMore,
         onMoreDismiss = viewModel::closeMore,
-        onEditClick = { leaveTo { onEditQuote(quoteId) } },
+        onEditClick = {
+            coroutineScope.launch {
+                viewModel.finishThoughtAndWait()
+                onEditQuote(quoteId)
+            }
+        },
         onShareClick = { leaveTo { onShareQuote(quoteId) } },
         onCopyClick = {
             val text = content?.text

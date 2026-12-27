@@ -2,12 +2,33 @@ package com.project.inkling.data.repository
 
 import com.project.inkling.domain.AppSettings
 import java.time.LocalTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 class InMemorySettingsRepository(
     private val recordStore: InMemoryRecordStore,
+    private val bookPresence: BookPresence = InMemoryBookPresence(recordStore),
 ) : SettingsRepository {
-    override fun observeSettings(): Flow<AppSettings> = recordStore.observe(RecordState::settings)
+    // 고른 책이 없으면 책을 찾지 않는다. 시작 화면이 DB가 열리기를 기다리지 않게 한다.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeSettings(): Flow<AppSettings> {
+        return recordStore.observe(RecordState::settings)
+            .flatMapLatest { settings ->
+                val bookId = settings.lastSelectedBookId
+                if (bookId == null) {
+                    flowOf(settings)
+                } else {
+                    bookPresence.observeHasBook(bookId).map { hasBook ->
+                        if (hasBook) settings else settings.copy(lastSelectedBookId = null)
+                    }
+                }
+            }
+            .distinctUntilChanged()
+    }
 
     override suspend fun markStartScreenSeen() {
         updateSettings { settings -> settings.copy(isStartScreenSeen = true) }
@@ -26,15 +47,9 @@ class InMemorySettingsRepository(
     }
 
     override suspend fun setLastSelectedBook(bookId: String): UpdateResult {
-        return recordStore.update { recordState ->
-            if (bookId !in recordState.books) {
-                recordState returning UpdateResult.NotFound
-            } else {
-                recordState.copy(
-                    settings = recordState.settings.copy(lastSelectedBookId = bookId),
-                ) returning UpdateResult.Updated
-            }
-        }
+        if (!bookPresence.hasBook(bookId)) return UpdateResult.NotFound
+        updateSettings { settings -> settings.copy(lastSelectedBookId = bookId) }
+        return UpdateResult.Updated
     }
 
     private fun updateSettings(change: (AppSettings) -> AppSettings) {

@@ -21,6 +21,8 @@ sealed interface QuoteListContent {
         val sort: QuoteSort,
         val queryState: TextFieldState,
         val groups: List<QuoteGroup>,
+        // 아래에 아직 읽지 않은 문장이 있다.
+        val hasMore: Boolean = false,
     ) : QuoteListContent
 }
 
@@ -29,7 +31,10 @@ data class QuoteGroup(
     val title: QuoteGroupTitle,
     val totalCount: Int,
     val quotes: List<QuoteListItem>,
+    // 접어 둔 문장 수다. "더 보기"를 누르면 보인다.
     val hiddenCount: Int,
+    // 접지 않은 문장 가운데 아직 읽지 않은 것이 있다.
+    val hasMore: Boolean = false,
 )
 
 sealed interface QuoteGroupTitle {

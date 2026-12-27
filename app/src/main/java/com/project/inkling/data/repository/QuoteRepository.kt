@@ -18,6 +18,9 @@ interface QuoteRepository {
         sort: QuoteSort = QuoteSort.LATEST,
     ): Flow<List<QuoteWithBook>>
 
+    // observeQuotes와 같은 문장을 달이나 책으로 묶어, 앞에서부터 정한 수까지만 관찰한다.
+    fun observeQuoteGroups(request: QuoteGroupRequest): Flow<LoadedQuoteGroups>
+
     // 책 한 권에 모은 문장을 관찰한다.
     fun observeBookQuotes(
         bookId: String,

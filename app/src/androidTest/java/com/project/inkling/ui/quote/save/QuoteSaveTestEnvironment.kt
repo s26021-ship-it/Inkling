@@ -7,17 +7,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import com.project.inkling.data.repository.InitialRecords
 import com.project.inkling.data.repository.InitialRecordsProvider
-import androidx.test.platform.app.InstrumentationRegistry
-import com.project.inkling.di.appModules
-import com.project.inkling.di.startInklingKoin
+import com.project.inkling.di.MemoryRecordsRule
 import com.project.inkling.domain.Book
 import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.ReadingStatus
 import java.time.Instant
-import org.junit.rules.ExternalResource
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 
 internal const val PRINCE_ID = "prince"
@@ -44,30 +38,15 @@ internal fun testBook(id: String, title: String, author: String, order: Long): B
 }
 
 /** 앱이 띄운 Koin을 시험용 기록으로 바꾸고, 끝나면 되돌린다. */
-internal class KoinRecordsRule(private val books: () -> List<Book>) : ExternalResource() {
-    override fun before() {
-        stopKoin()
-        val records = module {
-            single<InitialRecordsProvider> {
-                object : InitialRecordsProvider {
-                    override fun createInitialRecords() = InitialRecords(books = books())
-                }
+internal fun KoinRecordsRule(books: () -> List<Book>) = MemoryRecordsRule(
+    module {
+        single<InitialRecordsProvider> {
+            object : InitialRecordsProvider {
+                override fun createInitialRecords() = InitialRecords(books = books())
             }
         }
-        startKoin {
-            androidContext(targetContext())
-            modules(appModules + records)
-        }
-    }
-
-    override fun after() {
-        stopKoin()
-        // 뒤의 테스트가 앱과 같은 구성을 쓰도록 되돌린다.
-        startInklingKoin(targetContext())
-    }
-
-    private fun targetContext() = InstrumentationRegistry.getInstrumentation().targetContext
-}
+    },
+)
 
 /** MainActivity와 같은 시스템 바와 키보드 설정 */
 internal fun ComponentActivity.applyAppWindowSettings() {

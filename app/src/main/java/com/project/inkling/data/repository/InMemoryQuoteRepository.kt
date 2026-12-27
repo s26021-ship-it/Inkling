@@ -10,12 +10,10 @@ import com.project.inkling.domain.QuoteSort
 import com.project.inkling.domain.QuoteWithBook
 import com.project.inkling.domain.nextQuoteAfter
 import com.project.inkling.domain.pickDailyQuote
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 
 class InMemoryQuoteRepository(
@@ -23,17 +21,25 @@ class InMemoryQuoteRepository(
     private val currentTime: CurrentTime,
 ) : QuoteRepository {
     override fun observeQuotes(query: String, sort: QuoteSort): Flow<List<QuoteWithBook>> {
+        return recordStore.observe { recordState -> recordState.findQuotes(query, sort) }
+    }
+
+    override fun observeQuoteGroups(request: QuoteGroupRequest): Flow<LoadedQuoteGroups> {
         return recordStore.observe { recordState ->
-            val quoteOrder = when (sort) {
-                QuoteSort.LATEST -> LATEST_QUOTES
-                QuoteSort.BOOK -> quotesByBook(recordState.books)
+            val zone = currentTime.zone()
+            val groupedQuotes = recordState.findQuotes(request.query, request.sort)
+                .groupBy { quoteWithBook -> quoteWithBook.groupHeading(request.sort, zone) }
+            var remainingRows = request.rowLimit
+            var hasMore = false
+            val groups = groupedQuotes.mapNotNull { (heading, quotes) ->
+                val openCount = request.openSize(heading.key, quotes.size)
+                val loadedQuotes = quotes.take(minOf(openCount, remainingRows))
+                remainingRows -= loadedQuotes.size
+                if (loadedQuotes.size < openCount) hasMore = true
+                LoadedQuoteGroup(heading, quotes.size, openCount, loadedQuotes)
+                    .takeIf { loadedQuotes.isNotEmpty() }
             }
-            recordState.visibleQuotes
-                .sortedWith(quoteOrder)
-                .map { storedQuote -> recordState.withBook(storedQuote.quote) }
-                .filter { (quote, book) ->
-                    matchesQuery(query, quote.text, quote.thought, book.title, book.author)
-                }
+            LoadedQuoteGroups(recordState.visibleQuotes.size, groups, hasMore)
         }
     }
 
@@ -68,9 +74,9 @@ class InMemoryQuoteRepository(
 
     override fun observeQuoteCount(month: YearMonth): Flow<Int> {
         return recordStore.observe { recordState ->
-            val zone = currentTime.zone()
+            val period = month.toMillisRange(currentTime.zone())
             recordState.visibleQuotes.count { storedQuote ->
-                YearMonth.from(storedQuote.quote.createdAt.atZone(zone)) == month
+                storedQuote.quote.createdAt.toEpochMilli() in period
             }
         }
     }
@@ -204,31 +210,19 @@ class InMemoryQuoteRepository(
         recordStore.cancelPurges(listOfNotNull(deletionToken))
         return deletionToken != null
     }
+}
 
-    private companion object {
-        // 토스트가 사라지는 순간에 누른 되돌리기도 받아 주는 여유다.
-        val PURGE_MARGIN: Duration = 2.seconds
+private fun RecordState.findQuotes(query: String, sort: QuoteSort): List<QuoteWithBook> {
+    val quoteOrder = when (sort) {
+        QuoteSort.LATEST -> LATEST_QUOTES
+        QuoteSort.BOOK -> quotesByBook(books)
     }
-}
-
-private fun NewQuote.toQuote(bookId: String, savedAt: Instant): Quote {
-    return Quote(
-        id = id,
-        bookId = bookId,
-        text = text,
-        page = page,
-        createdAt = savedAt,
-        updatedAt = savedAt,
-    ).withThought(thought, savedAt)
-}
-
-private fun Quote.withThought(newThought: String?, changedAt: Instant): Quote {
-    val savedThought = newThought.blankToNull()
-    if (savedThought == thought) return this
-    return copy(
-        thought = savedThought,
-        thoughtAt = changedAt.takeIf { savedThought != null },
-    )
+    return visibleQuotes
+        .sortedWith(quoteOrder)
+        .map { storedQuote -> withBook(storedQuote.quote) }
+        .filter { (quote, book) ->
+            matchesQuery(query, quote.text, quote.thought, book.title, book.author)
+        }
 }
 
 private fun RecordState.withDailyPick(today: LocalDate, zone: ZoneId): RecordState {

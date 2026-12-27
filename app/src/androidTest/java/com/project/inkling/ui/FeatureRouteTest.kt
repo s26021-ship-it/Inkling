@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.project.inkling.data.repository.SettingsRepository
+import com.project.inkling.di.MemoryRecordsRule
 import com.project.inkling.ui.home.HomeRoute
 import com.project.inkling.ui.home.NotificationGuideRoute
 import com.project.inkling.ui.permission.NotificationPermission
@@ -32,12 +33,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.koin.mp.KoinPlatform
 
 /** 앱의 Koin에 올라간 ViewModel까지 실제로 이어 누른다. debug 견본 데이터를 쓴다. */
 class FeatureRouteTest {
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val rules: RuleChain = RuleChain.outerRule(MemoryRecordsRule()).around(compose)
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
