@@ -1,0 +1,9 @@
+<resources>
+    <string name="draft_restore_title">쓰던 내용이 있어요</string>
+    <string name="draft_restore_description">이어서 쓸까요? 새로 쓰면 쓰던 내용은 지워져요.</string>
+    <string name="draft_restore_continue">이어서 쓰기</string>
+    <string name="draft_restore_start_new">새로 쓰기</string>
+    <string name="draft_unsaved_quote_title">저장하지 않은 문장이 있어요</string>
+    <string name="draft_unsaved_quote_description">이어서 쓸까요? 버리면 되돌릴 수 없어요.</string>
+    <string name="draft_unsaved_quote_discard">버리기</string>
+</resources>

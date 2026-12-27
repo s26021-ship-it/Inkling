@@ -29,6 +29,7 @@ import com.project.inkling.ui.component.InklingTopBar
 import com.project.inkling.ui.component.inklingContentWidth
 import com.project.inkling.ui.format.toCoverColor
 import com.project.inkling.ui.format.toInklingCoverColor
+import com.project.inkling.ui.quote.save.DraftRestoreDialog
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
 
@@ -196,6 +197,12 @@ private fun BookRegisterOverlays(
                 onClick = { onEvent(BookRegisterEvent.Leave) },
             ),
             onDismissRequest = { onEvent(BookRegisterEvent.KeepWriting) },
+        )
+    }
+    if (uiState.isDraftDialogShown) {
+        DraftRestoreDialog(
+            onContinue = { onEvent(BookRegisterEvent.ContinueDraft) },
+            onStartNew = { onEvent(BookRegisterEvent.StartNewDraft) },
         )
     }
 }

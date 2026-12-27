@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.project.inkling.data.db.InklingDatabase
 import com.project.inkling.data.db.RecordsCallback
+import com.project.inkling.data.draft.inMemoryDraftModule
 import com.project.inkling.data.repository.InitialRecordsProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
@@ -19,14 +20,14 @@ import org.koin.dsl.module
 
 /**
  * 앱의 Koin에서 DB만 메모리로 바꿔 새로 켠다. 앱과 같은 콜백을 써서 처음 기록도 같다.
- * 기기에 남은 inkling.db와 앞 테스트의 영향을 받지 않는다. 끝나면 앱의 구성으로 되돌린다.
+ * 기기에 남은 inkling.db, draft.db와 앞 테스트의 영향을 받지 않는다. 끝나면 앱의 구성으로 되돌린다.
  */
 internal class MemoryRecordsRule(private val overrides: Module = module {}) : ExternalResource() {
     public override fun before() {
         stopKoin()
         startKoin {
             androidContext(targetContext())
-            modules(appModules + memoryDatabaseModule + overrides)
+            modules(appModules + memoryDatabaseModule + inMemoryDraftModule + overrides)
         }
     }
 

@@ -1,6 +1,7 @@
 package com.project.inkling.ui.bookshelf.add
 
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.draft.memoryDraftModule
 import com.project.inkling.di.appModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -16,14 +17,16 @@ class BookAddModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun bookAddModule_hasEveryConstructorDependency() {
-        module { includes(appModule, bookAddModule) }.verify(
+        module { includes(appModule, memoryDraftModule, bookAddModule) }.verify(
             extraTypes = listOf(SavedStateHandle::class, Boolean::class, String::class),
         )
     }
 
     @Test
     fun viewModels_areCreatedWithScreenParameters() = runViewModelTest {
-        val koinApplication = koinApplication { modules(appModule, bookAddModule) }
+        val koinApplication = koinApplication {
+            modules(appModule, memoryDraftModule, bookAddModule)
+        }
         val koin = koinApplication.koin
         try {
             val add = koin.get<BookAddViewModel> { parametersOf(true, SavedStateHandle()) }

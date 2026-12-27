@@ -40,6 +40,8 @@ data class BookRegisterUiState(
     val isDirty: Boolean = false,
     val sheet: BookRegisterSheet? = null,
     val isLeaveDialogShown: Boolean = false,
+    /** 남아 있는 내용을 이어서 쓸지 묻는 창 */
+    val isDraftDialogShown: Boolean = false,
     val search: BookSearchState = BookSearchState.Idle,
     /** 담은 책 id. 한 번 쓰고 비운다. */
     val addedBookId: String? = null,

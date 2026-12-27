@@ -6,6 +6,10 @@ import androidx.room.RoomDatabase
 import androidx.test.platform.app.InstrumentationRegistry
 import com.project.inkling.data.db.InklingDatabase
 import com.project.inkling.data.db.RecordsCallback
+import com.project.inkling.data.draft.DraftDatabase
+import com.project.inkling.data.draft.DraftStore
+import com.project.inkling.data.draft.createInMemoryDraftDatabase
+import com.project.inkling.data.draft.inMemoryDraftStore
 import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.CurrentTime
 import com.project.inkling.domain.DailyQuoteState
@@ -95,6 +99,9 @@ internal class RecordTestFixture(
     initialRecords: InitialRecords = InitialRecords(),
     val database: InklingDatabase = memoryDatabase(FixedRecordsProvider(initialRecords)),
     val time: FakeCurrentTime = FakeCurrentTime(),
+    // 넘긴 DB는 부른 쪽이 닫는다.
+    draftDatabase: DraftDatabase? = null,
+    otherDrafts: DraftStore? = null,
 ) {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val quoteDeletions = QuoteDeletions(database, applicationScope)
@@ -102,7 +109,10 @@ internal class RecordTestFixture(
     val books: BookRepository = roomBooks
     val quotes: QuoteRepository =
         RoomQuoteRepository(database, quoteDeletions, time, applicationScope)
-    val records: RecordsRepository = RoomRecordsRepository(database, quoteDeletions)
+    private val ownDraftDatabase = createInMemoryDraftDatabase()
+    val drafts: DraftStore =
+        otherDrafts ?: inMemoryDraftStore(draftDatabase ?: ownDraftDatabase, time)
+    val records: RecordsRepository = RoomRecordsRepository(database, quoteDeletions, drafts)
     val settings: SettingsRepository = InMemorySettingsRepository(
         recordStore = InMemoryRecordStore(
             initialRecordsProvider = FixedRecordsProvider(InitialRecords()),
@@ -156,6 +166,7 @@ internal class RecordTestFixture(
         if (!openFixtures.remove(this)) return
         runBlocking { applicationScope.coroutineContext.job.cancelAndJoin() }
         database.close()
+        ownDraftDatabase.close()
     }
 
     companion object {

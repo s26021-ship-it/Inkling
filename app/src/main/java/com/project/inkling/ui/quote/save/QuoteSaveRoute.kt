@@ -6,6 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -75,6 +77,7 @@ internal fun QuoteSaveStateHolder(
             currentOnSaved(result.bookId, result.quoteIds)
         }
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveDraftNow() }
     // 쓰던 내용이 없으면 가로채지 않아 시스템의 뒤로 가기 미리보기가 그대로 동작한다.
     BackHandler(enabled = uiState.hasUnsavedInput || uiState.isSaving, onBack = requestClose)
 
@@ -119,6 +122,12 @@ internal fun QuoteSaveStateHolder(
             onBookSelected = viewModel::selectBook,
             onAddBookClick = onAddBook,
             onDismissRequest = viewModel::closeBookPicker,
+        )
+    }
+    if (uiState.showsDraftDialog) {
+        DraftRestoreDialog(
+            onContinue = viewModel::continueDraft,
+            onStartNew = viewModel::startNewDraft,
         )
     }
 }

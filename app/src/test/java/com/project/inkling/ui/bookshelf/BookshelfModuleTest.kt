@@ -1,6 +1,7 @@
 package com.project.inkling.ui.bookshelf
 
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.draft.memoryDraftModule
 import com.project.inkling.di.appModule
 import com.project.inkling.ui.bookshelf.detail.SavedQuoteIds
 import org.junit.Test
@@ -12,7 +13,7 @@ class BookshelfModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun bookshelfModule_hasEveryConstructorDependency() {
-        module { includes(appModule, bookshelfModule) }.verify(
+        module { includes(appModule, memoryDraftModule, bookshelfModule) }.verify(
             extraTypes = listOf(SavedStateHandle::class, String::class, SavedQuoteIds::class),
         )
     }

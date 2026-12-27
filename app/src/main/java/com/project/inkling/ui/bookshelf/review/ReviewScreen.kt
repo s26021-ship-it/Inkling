@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.project.inkling.R
 import com.project.inkling.domain.ReadingStatus
@@ -55,6 +57,7 @@ import com.project.inkling.ui.component.ratingText
 import com.project.inkling.ui.format.fullDateText
 import com.project.inkling.ui.format.labelRes
 import com.project.inkling.ui.format.toInklingCoverColor
+import com.project.inkling.ui.quote.save.DraftRestoreDialog
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
 import org.koin.androidx.compose.koinViewModel
@@ -78,6 +81,7 @@ fun ReviewRoute(
             currentOnClose()
         }
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveDraftNow() }
     ReviewScreen(
         uiState = uiState,
         onCloseRequest = viewModel::onCloseRequest,
@@ -90,6 +94,12 @@ fun ReviewRoute(
         onSaveClick = viewModel::onSaveClick,
         modifier = modifier,
     )
+    if ((uiState as? ReviewUiState.Content)?.dialog == ReviewDialog.DraftRestore) {
+        DraftRestoreDialog(
+            onContinue = viewModel::continueDraft,
+            onStartNew = viewModel::startNewDraft,
+        )
+    }
 }
 
 @Composable
@@ -168,7 +178,8 @@ fun ReviewScreen(
     }
     if (content != null) {
         when (val dialog = content.dialog) {
-            null -> Unit
+            // 이어서 쓸지 묻는 창은 ReviewRoute가 띄운다.
+            null, ReviewDialog.DraftRestore -> Unit
             ReviewDialog.ExitConfirm -> ExitConfirmDialog(
                 onExit = onExitConfirmed,
                 onKeepWriting = onDialogDismissed,
