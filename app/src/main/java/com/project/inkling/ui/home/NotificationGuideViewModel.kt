@@ -38,7 +38,7 @@ class NotificationGuideViewModel(
         initialValue = NotificationGuideUiState(),
     )
 
-    // 알림 설정만 켠다. 권한은 화면이 요청하고, 알림 예약은 하지 않는다.
+    // 알림 설정만 켠다. 권한은 화면이 요청하고, 예약은 저장된 값을 보는 DailyNotificationObserver가 한다.
     fun onAcceptClick() {
         if (acceptJob != null) return
         acceptJob = viewModelScope.launch { settingsRepository.setNotificationEnabled(true) }

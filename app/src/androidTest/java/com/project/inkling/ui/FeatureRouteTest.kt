@@ -28,6 +28,7 @@ import com.project.inkling.ui.theme.InklingTheme
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -156,6 +157,15 @@ class FeatureRouteTest {
     }
 
     private val permission = GrantedPermission()
+
+    private val wasNotificationEnabled = settings().isNotificationEnabled
+
+    /** 켬은 기기 파일에 남고 실제 알람까지 예약하므로 시험 전 값으로 되돌린다. */
+    @After
+    fun restoreNotificationSetting() = runBlocking {
+        KoinPlatform.getKoin().get<SettingsRepository>()
+            .setNotificationEnabled(wasNotificationEnabled)
+    }
 
     private fun settings() = runBlocking {
         KoinPlatform.getKoin().get<SettingsRepository>().observeSettings().first()
