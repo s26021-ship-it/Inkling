@@ -1,17 +1,28 @@
 package com.project.inkling.data.settings
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import com.project.inkling.data.repository.InMemoryRecordStore
 import com.project.inkling.data.repository.InMemoryRecordsRepository
 import com.project.inkling.data.repository.InMemorySettingsRepository
 import com.project.inkling.data.repository.InitialRecords
 import com.project.inkling.data.repository.InitialRecordsProvider
+import com.project.inkling.domain.AppSettings
 import java.io.File
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,14 +34,15 @@ class DataStoreSettingsRepositoryTest {
     val folder = TemporaryFolder()
 
     @Test
-    fun seenFlags_surviveANewRepository_whileOtherSettingsStayInMemory() = runTest {
-        val file = File(folder.root, "settings.preferences_pb")
+    fun seenFlagsAndNotificationSettings_surviveANewRepository() = runTest {
+        val file = settingsFile()
         withRepository(file) { repository, records ->
             assertFalse(repository.observeSettings().first().isStartScreenSeen)
             assertFalse(repository.observeSettings().first().isNotificationGuideSeen)
             repository.markStartScreenSeen()
             repository.markNotificationGuideSeen()
             repository.setNotificationEnabled(true)
+            repository.setNotificationTime(LocalTime.of(21, 30))
             records.clearAllRecords()
             assertTrue(repository.observeSettings().first().isStartScreenSeen)
         }
@@ -39,7 +51,53 @@ class DataStoreSettingsRepositoryTest {
             val settings = repository.observeSettings().first()
             assertTrue(settings.isStartScreenSeen)
             assertTrue(settings.isNotificationGuideSeen)
-            assertFalse(settings.isNotificationEnabled)
+            assertTrue(settings.isNotificationEnabled)
+            assertEquals(LocalTime.of(21, 30), settings.notificationTime)
+        }
+    }
+
+    @Test
+    fun notificationTurnedOffAgain_staysOffInANewRepository() = runTest {
+        val file = settingsFile()
+        withRepository(file) { repository, _ ->
+            repository.setNotificationEnabled(true)
+            repository.setNotificationEnabled(false)
+            assertFalse(repository.observeSettings().first().isNotificationEnabled)
+        }
+
+        withRepository(file) { repository, _ ->
+            assertFalse(repository.observeSettings().first().isNotificationEnabled)
+        }
+    }
+
+    @Test
+    fun outOfRangeMinute_readsAsDefaultTime() = runTest {
+        val file = settingsFile()
+        listOf(-1, 1_440).forEach { minute ->
+            withDataStore(file) { dataStore, _ ->
+                dataStore.edit { it[intPreferencesKey("notification_minute")] = minute }
+            }
+            withRepository(file) { repository, _ ->
+                assertEquals(
+                    AppSettings.DEFAULT_NOTIFICATION_TIME,
+                    repository.observeSettings().first().notificationTime,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun callerCancelledWhileSaving_stillSaves() = runTest {
+        val file = settingsFile()
+        withRepository(file) { repository, _ ->
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.setNotificationEnabled(true)
+            }
+            caller.cancelAndJoin()
+        }
+
+        withRepository(file) { repository, _ ->
+            assertTrue(repository.observeSettings().first().isNotificationEnabled)
         }
     }
 
@@ -51,15 +109,24 @@ class DataStoreSettingsRepositoryTest {
             assertFalse(repository.observeSettings().first().isStartScreenSeen)
             repository.markStartScreenSeen()
             assertTrue(repository.observeSettings().first().isStartScreenSeen)
+
+            repository.setNotificationEnabled(true)
+            repository.setNotificationTime(LocalTime.of(7, 5))
+            val turnedOn = repository.observeSettings().first()
+            assertTrue(turnedOn.isNotificationEnabled)
+            assertEquals(LocalTime.of(7, 5), turnedOn.notificationTime)
+
+            repository.setNotificationEnabled(false)
+            assertFalse(repository.observeSettings().first().isNotificationEnabled)
         }
     }
 
-    private suspend fun kotlinx.coroutines.test.TestScope.withRepository(
+    private fun settingsFile() = File(folder.root, "settings.preferences_pb")
+
+    private suspend fun TestScope.withRepository(
         file: File,
         block: suspend (DataStoreSettingsRepository, InMemoryRecordsRepository) -> Unit,
-    ) {
-        val scope = CoroutineScope(backgroundScope.coroutineContext + kotlinx.coroutines.Job())
-        val dataStore = PreferenceDataStoreFactory.create(scope = scope) { file }
+    ) = withDataStore(file) { dataStore, scope ->
         val store = InMemoryRecordStore(
             object : InitialRecordsProvider {
                 override fun createInitialRecords() = InitialRecords()
@@ -70,6 +137,14 @@ class DataStoreSettingsRepositoryTest {
             DataStoreSettingsRepository(InMemorySettingsRepository(store), dataStore),
             InMemoryRecordsRepository(store),
         )
+    }
+
+    private suspend fun TestScope.withDataStore(
+        file: File,
+        block: suspend (DataStore<Preferences>, CoroutineScope) -> Unit,
+    ) {
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job())
+        block(PreferenceDataStoreFactory.create(scope = scope) { file }, scope)
         scope.coroutineContext.job.cancelAndJoin()
     }
 }
