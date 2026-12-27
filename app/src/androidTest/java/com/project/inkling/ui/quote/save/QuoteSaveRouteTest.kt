@@ -315,6 +315,10 @@ class QuoteSaveRouteTest {
                 DirectInputRoute(PRINCE_ID, null, {}, {}, { _, _ -> }, {}, {})
             }
         }
+        // 남은 내용이 있는지 확인한 뒤에 커서를 둔다.
+        rule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) {
+            rule.onAllNodes(hasSetTextAction() and isFocused()).fetchSemanticsNodes().isNotEmpty()
+        }
         quoteField().assertIsFocused()
 
         // 책 시트를 열었다 닫아도, 화면을 다시 만들어도 커서를 다시 가져오지 않는다.

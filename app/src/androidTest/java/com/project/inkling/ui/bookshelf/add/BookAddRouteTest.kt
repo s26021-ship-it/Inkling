@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.draft.createInMemoryDraftDatabase
+import com.project.inkling.data.draft.inMemoryDraftStore
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.BookSearchRepository
 import com.project.inkling.data.repository.InMemoryBookRepository
@@ -36,6 +38,12 @@ class BookAddRouteTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val draftDatabase = createInMemoryDraftDatabase()
+    private val currentTime = object : CurrentTime {
+        override fun now(): Instant = Instant.parse("2026-12-23T03:00:00Z")
+
+        override fun zone(): ZoneId = ZoneId.of("Asia/Seoul")
+    }
     private val books: BookRepository = InMemoryBookRepository(
         InMemoryRecordStore(
             initialRecordsProvider = object : InitialRecordsProvider {
@@ -43,11 +51,7 @@ class BookAddRouteTest {
             },
             applicationScope = repositoryScope,
         ),
-        object : CurrentTime {
-            override fun now(): Instant = Instant.parse("2026-12-23T03:00:00Z")
-
-            override fun zone(): ZoneId = ZoneId.of("Asia/Seoul")
-        },
+        currentTime,
     )
     private val search = object : BookSearchRepository {
         override suspend fun search(query: String) =
@@ -62,12 +66,19 @@ class BookAddRouteTest {
     @After
     fun tearDown() {
         repositoryScope.cancel()
+        draftDatabase.close()
     }
 
     private fun setRegister(): BookRegisterViewModel {
         lateinit var viewModel: BookRegisterViewModel
         rule.runOnUiThread {
-            viewModel = BookRegisterViewModel("", SavedStateHandle(), books, search)
+            viewModel = BookRegisterViewModel(
+                initialTitle = "",
+                savedStateHandle = SavedStateHandle(),
+                bookRepository = books,
+                bookSearchRepository = search,
+                draftStore = inMemoryDraftStore(draftDatabase, currentTime),
+            )
             // Route가 가로채지 않은 뒤로 가기가 여기로 온다.
             rule.activity.onBackPressedDispatcher.addCallback(
                 object : OnBackPressedCallback(true) {

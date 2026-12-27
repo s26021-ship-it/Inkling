@@ -31,8 +31,9 @@ fun DirectInputScreen(
     val quoteFocusRequester = remember { FocusRequester() }
     // 처음 들어올 때만 문장 칸에 커서를 둔다. 화면을 다시 만들 때는 가져오지 않는다.
     var needsInitialFocus by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        if (needsInitialFocus) {
+    // 이어서 쓸지 묻는 창이 뜨면 키보드가 창을 가리므로 답한 뒤에 둔다.
+    LaunchedEffect(uiState.isDraftDecided) {
+        if (needsInitialFocus && uiState.isDraftDecided) {
             needsInitialFocus = false
             quoteFocusRequester.requestFocus()
         }

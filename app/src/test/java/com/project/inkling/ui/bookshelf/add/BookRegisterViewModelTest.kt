@@ -1,6 +1,8 @@
 package com.project.inkling.ui.bookshelf.add
 
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.draft.DraftStore
+import com.project.inkling.data.draft.memoryDraftStore
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.sampleNewBook
 import com.project.inkling.data.repository.sampleNewQuote
@@ -25,7 +27,8 @@ class BookRegisterViewModelTest {
         search: FakeSearchRepository = FakeSearchRepository(
             outcome = { BookSearchOutcome.Found(listOf(plague)) },
         ),
-    ) = BookRegisterViewModel(initialTitle, handle, books, search)
+        drafts: DraftStore = memoryDraftStore(),
+    ) = BookRegisterViewModel(initialTitle, handle, books, search, drafts)
         .cancelledAfterTest()
         .also { settle() }
 

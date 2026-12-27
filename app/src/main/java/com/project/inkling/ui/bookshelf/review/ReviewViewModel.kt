@@ -6,6 +6,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.draft.DraftKeeper
+import com.project.inkling.data.draft.DraftKey
+import com.project.inkling.data.draft.DraftStore
+import com.project.inkling.data.draft.ReviewDraft
+import com.project.inkling.data.draft.ReviewValues
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.SaveReviewResult
 import com.project.inkling.data.repository.blankToNull
@@ -19,11 +24,14 @@ import com.project.inkling.domain.changedTo
 import com.project.inkling.ui.format.bookRatingToStars
 import com.project.inkling.ui.format.starsToBookRating
 import java.time.LocalDate
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class ReviewBook(
@@ -38,6 +46,9 @@ enum class ReviewError { INVALID_PERIOD, SAVE_FAILED }
 /** 열려 있는 창. 날짜를 고르는 창은 연 시점의 오늘을 함께 담는다. */
 sealed interface ReviewDialog {
     data object ExitConfirm : ReviewDialog
+
+    /** 남아 있는 내용을 이어서 쓸지 묻는다. */
+    data object DraftRestore : ReviewDialog
 
     data class DatePicker(val target: DateTarget, val today: LocalDate) : ReviewDialog
 }
@@ -68,6 +79,7 @@ class ReviewViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val bookRepository: BookRepository,
     private val currentTime: CurrentTime,
+    draftStore: DraftStore,
 ) : ViewModel() {
     private val review = TextFieldState(savedStateHandle[KEY_REVIEW] ?: "")
     private val mutableUiState = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
@@ -75,6 +87,13 @@ class ReviewViewModel(
 
     // 저장된 값. 바꾼 것이 있는지 비교한다.
     private var original: Book? = null
+    private val draftKeeper = DraftKeeper(
+        draftStore = draftStore,
+        key = DraftKey.review(bookId),
+        savedStateHandle = savedStateHandle,
+        currentDraft = ::currentDraft,
+    )
+    private var askedDraft: ReviewDraft? = null
 
     init {
         if (savedStateHandle.get<Boolean>(KEY_EXIT_HANDLED) == true) {
@@ -143,38 +162,82 @@ class ReviewViewModel(
         // 불러오는 중이면 바로 닫는다. 이미 닫은 뒤의 요청은 close가 무시한다.
         val content = content
         when {
-            content == null -> close()
-            content.isSaving -> Unit
+            content == null -> {
+                draftKeeper.leave()
+                close()
+            }
+
+            content.isSaving || askedDraft != null -> Unit
             hasChanges(content) -> showDialog(ReviewDialog.ExitConfirm)
-            else -> close()
+            else -> {
+                draftKeeper.leave()
+                close()
+            }
         }
     }
 
     // 쓰던 내용을 버리고 나간다.
     fun onExitConfirmed() {
+        draftKeeper.leave()
         close()
     }
+
+    // 쓰던 내용을 화면에 채우고 이어서 쓴다.
+    fun continueDraft() {
+        val draft = takeAskedDraft() ?: return
+        fillWith(draft.written)
+        savedStateHandle[KEY_AUTO_END] = draft.isEndDateAutoFilled
+        updateContent { content ->
+            content.copy(
+                status = draft.written.status,
+                stars = bookRatingToStars(draft.written.rating),
+                startDate = draft.written.startDay?.let(LocalDate::ofEpochDay),
+                endDate = draft.written.endDay?.let(LocalDate::ofEpochDay),
+            )
+        }
+        viewModelScope.launch { startWriting() }
+    }
+
+    // 쓰던 내용을 지우고 새로 쓴다.
+    fun startNewDraft() {
+        takeAskedDraft() ?: return
+        viewModelScope.launch { startWriting() }
+    }
+
+    // 앱이 가려지면 곧 종료될 수 있어 마지막 내용을 바로 저장한다.
+    fun saveDraftNow() = draftKeeper.saveNow()
+
+    override fun onCleared() = draftKeeper.release()
 
     // 감상 기록을 저장한다. 연달아 눌러도 한 번만 저장한다.
     fun onSaveClick() {
         val content = content ?: return
-        if (content.isSaving) return
+        if (!draftKeeper.isStarted || content.isSaving) return
         updateContent { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
-            val result = bookRepository.saveReview(
-                bookId = bookId,
-                status = content.status,
-                rating = starsToBookRating(content.stars),
-                startDate = content.startDate,
-                endDate = content.endDate,
-                review = review.text.toString().blankToNull(),
-            )
+            // 저장하는 동안 화면이 사라져도 저장한 감상의 작성 중인 내용이 남지 않게 끝까지 처리한다.
+            val result = withContext(NonCancellable) { saveReview(content) }
             when (result) {
                 SaveReviewResult.Saved, SaveReviewResult.NotFound -> close()
                 SaveReviewResult.InvalidPeriod -> showError(ReviewError.INVALID_PERIOD)
                 SaveReviewResult.InvalidRating -> showError(ReviewError.SAVE_FAILED)
             }
         }
+    }
+
+    private suspend fun saveReview(content: ReviewUiState.Content): SaveReviewResult {
+        val result = bookRepository.saveReview(
+            bookId = bookId,
+            status = content.status,
+            rating = starsToBookRating(content.stars),
+            startDate = content.startDate,
+            endDate = content.endDate,
+            review = review.text.toString().blankToNull(),
+        )
+        if (result == SaveReviewResult.Saved || result == SaveReviewResult.NotFound) {
+            draftKeeper.discard()
+        }
+        return result
     }
 
     // 화면이 닫혔다. 다시 닫지 않는다.
@@ -186,22 +249,26 @@ class ReviewViewModel(
     private suspend fun load() {
         val book = bookRepository.getBook(bookId)
         if (book == null) {
+            draftKeeper.discard()
             close()
             return
+        }
+        val savedValues = book.toReviewValues()
+        // 이미 정한 화면은 savedStateHandle로 채운다. 남은 내용은 같은 책의 아래 감상 화면이
+        // 쓴 것일 수 있는데 구별할 id가 없어, 읽지 않고 지우지도 않는다.
+        val draft = if (draftKeeper.wasDecided) {
+            null
+        } else {
+            // 저장된 값과 같으면 이어서 쓸 것이 없다.
+            draftKeeper.read()
+                ?.let { it.copy(written = it.writtenOver(savedValues)) }
+                ?.takeIf { it.written != savedValues }
         }
         // 불러오는 동안 닫았으면 화면을 되살리지 않는다.
         if (mutableUiState.value !is ReviewUiState.Loading) return
         original = book
-        // 초안은 처음 한 번만 책의 값으로 채운다.
-        if (savedStateHandle.get<Boolean>(KEY_INITIALIZED) != true) {
-            savedStateHandle[KEY_STATUS] = book.status.name
-            savedStateHandle[KEY_STARS] = bookRatingToStars(book.rating)
-            savedStateHandle[KEY_START] = book.startDate?.toEpochDay()
-            savedStateHandle[KEY_END] = book.endDate?.toEpochDay()
-            savedStateHandle[KEY_REVIEW] = book.review.orEmpty()
-            savedStateHandle[KEY_INITIALIZED] = true
-            review.edit { replace(0, length, book.review.orEmpty()) }
-        }
+        // 이어서 쓸지 정하기 전까지만 책의 값으로 채운다.
+        if (!draftKeeper.wasDecided) fillWith(savedValues)
         val content = ReviewUiState.Content(
             book = ReviewBook(
                 title = book.title,
@@ -216,21 +283,79 @@ class ReviewViewModel(
             endDate = savedStateHandle.get<Long>(KEY_END)?.let(LocalDate::ofEpochDay),
             hasChanges = false,
             isSaving = false,
-            dialog = if (savedStateHandle.get<Boolean>(KEY_EXIT_DIALOG) == true) {
-                ReviewDialog.ExitConfirm
-            } else {
-                savedStateHandle.get<String>(KEY_DATE_DIALOG)?.let { target ->
-                    ReviewDialog.DatePicker(DateTarget.valueOf(target), currentTime.today())
-                }
-            },
+            dialog = if (draft != null) ReviewDialog.DraftRestore else restoredDialog(),
             error = null,
         )
         mutableUiState.value = content.copy(hasChanges = hasChanges(content))
+        if (draft == null) startWriting() else askedDraft = draft
+    }
+
+    private fun restoredDialog(): ReviewDialog? {
+        if (savedStateHandle.get<Boolean>(KEY_EXIT_DIALOG) == true) return ReviewDialog.ExitConfirm
+        return savedStateHandle.get<String>(KEY_DATE_DIALOG)?.let { target ->
+            ReviewDialog.DatePicker(DateTarget.valueOf(target), currentTime.today())
+        }
+    }
+
+    private fun takeAskedDraft(): ReviewDraft? {
+        val draft = askedDraft ?: return null
+        askedDraft = null
+        showDialog(null)
+        return draft
+    }
+
+    // 이때부터 쓰는 내용을 저장한다.
+    private suspend fun startWriting() {
+        draftKeeper.start()
+        viewModelScope.launch {
+            val reviewText = snapshotFlow { review.text.toString() }
+            draftKeeper.keepSaving(
+                combine(mutableUiState, reviewText) { _, _ -> currentDraft() },
+            )
+        }
         snapshotFlow { review.text.toString() }.collect { text ->
             savedStateHandle[KEY_REVIEW] = text
             updateContent { it }
         }
     }
+
+    private fun fillWith(values: ReviewValues) {
+        savedStateHandle[KEY_STATUS] = values.status.name
+        savedStateHandle[KEY_STARS] = bookRatingToStars(values.rating)
+        savedStateHandle[KEY_START] = values.startDay
+        savedStateHandle[KEY_END] = values.endDay
+        savedStateHandle[KEY_REVIEW] = values.review.orEmpty()
+        review.edit { replace(0, length, values.review.orEmpty()) }
+    }
+
+    private fun currentDraft(): ReviewDraft? {
+        val content = content ?: return null
+        val book = original ?: return null
+        if (!hasChanges(content)) return null
+        return ReviewDraft(
+            bookId = bookId,
+            original = book.toReviewValues(),
+            written = content.toReviewValues(),
+            isEndDateAutoFilled = savedStateHandle.get<Boolean>(KEY_AUTO_END) == true,
+        )
+    }
+
+    // 저장할 때와 같은 규칙으로 바꾼다.
+    private fun ReviewUiState.Content.toReviewValues() = ReviewValues(
+        status = status,
+        rating = starsToBookRating(stars),
+        startDay = startDate?.toEpochDay(),
+        endDay = endDate?.toEpochDay(),
+        review = review.text.toString().blankToNull(),
+    )
+
+    private fun Book.toReviewValues() = ReviewValues(
+        status = status,
+        rating = rating,
+        startDay = startDate?.toEpochDay(),
+        endDay = endDate?.toEpochDay(),
+        review = review,
+    )
 
     private val content: ReviewUiState.Content?
         get() = mutableUiState.value as? ReviewUiState.Content
@@ -246,14 +371,9 @@ class ReviewViewModel(
         }
     }
 
-    // 저장할 때와 같은 규칙으로 비교한다.
     private fun hasChanges(content: ReviewUiState.Content): Boolean {
         val book = original ?: return false
-        return content.status != book.status ||
-            starsToBookRating(content.stars) != book.rating ||
-            content.startDate != book.startDate ||
-            content.endDate != book.endDate ||
-            review.text.toString().blankToNull() != book.review
+        return content.toReviewValues() != book.toReviewValues()
     }
 
     private fun showDialog(dialog: ReviewDialog?) {
@@ -272,7 +392,6 @@ class ReviewViewModel(
     }
 
     private companion object {
-        const val KEY_INITIALIZED = "initialized"
         const val KEY_STATUS = "status"
         const val KEY_STARS = "stars"
         const val KEY_START = "startDate"

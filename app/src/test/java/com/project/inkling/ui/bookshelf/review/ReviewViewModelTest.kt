@@ -2,6 +2,7 @@ package com.project.inkling.ui.bookshelf.review
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.draft.memoryDraftStore
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.data.repository.sampleNewBook
 import com.project.inkling.domain.ReadingStatus
@@ -24,8 +25,8 @@ class ReviewViewModelTest {
         return fixture
     }
 
-    private fun viewModel(fixture: RecordTestFixture) =
-        ReviewViewModel(BOOK, handle, fixture.books, fixture.time)
+    private fun TestScope.viewModel(fixture: RecordTestFixture) =
+        ReviewViewModel(BOOK, handle, fixture.books, fixture.time, memoryDraftStore(fixture.time))
 
     private fun ReviewViewModel.content() = uiState.value as ReviewUiState.Content
 

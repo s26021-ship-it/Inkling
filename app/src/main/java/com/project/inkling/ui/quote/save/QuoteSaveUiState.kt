@@ -9,7 +9,11 @@ data class QuoteSaveArgs(
     val recognizedQuotes: List<String>,
     val initialBookId: String? = null,
     val initialPage: Int? = null,
-)
+) {
+    // 문장 본문은 로그에 남을 수 있는 문자열에 넣지 않는다.
+    override fun toString() =
+        "QuoteSaveArgs(initialBookId=$initialBookId, initialPage=$initialPage)"
+}
 
 @Immutable
 data class QuoteSaveUiState(
@@ -26,6 +30,9 @@ data class QuoteSaveUiState(
     val leaveTarget: LeaveTarget? = null,
     // 저장 결과는 화면이 한 번 받아 간 뒤 비운다.
     val savedResult: QuoteSaveResult? = null,
+    // 남은 내용이 있는지 확인하고 이어서 쓸지 정했다.
+    val isDraftDecided: Boolean = true,
+    val showsDraftDialog: Boolean = false,
 )
 
 @Immutable

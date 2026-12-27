@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
+import com.project.inkling.data.draft.inMemoryDraftModule
 import com.project.inkling.data.repository.InMemorySettingsRepository
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.di.appModules
@@ -211,7 +212,7 @@ class SavedUnderlineTest {
             startKoin {
                 androidContext(context)
                 modules(
-                    appModules + module {
+                    appModules + inMemoryDraftModule + module {
                         single<SettingsRepository> { get<InMemorySettingsRepository>() }
                     },
                 )

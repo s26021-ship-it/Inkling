@@ -6,6 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -38,18 +40,19 @@ fun BookRegisterRoute(
         currentOnBookAdded(addedBookId)
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveDraftNow() }
+
     // 쓰던 내용이 없으면 뒤로 가기를 앱의 이동 처리에 맡긴다.
-    BackHandler(enabled = uiState.isDirty) { viewModel.onBackClick() }
+    BackHandler(enabled = uiState.isDirty) { if (viewModel.onBackClick()) onBack() }
 
     BookRegisterScreen(
         uiState = uiState,
         onEvent = { event ->
             when (event) {
                 BookRegisterEvent.Back -> if (viewModel.onBackClick()) onBack()
-                BookRegisterEvent.Leave -> {
-                    viewModel.dismissLeaveDialog()
-                    onBack()
-                }
+                BookRegisterEvent.Leave -> if (viewModel.confirmLeave()) onBack()
+                BookRegisterEvent.ContinueDraft -> viewModel.continueDraft()
+                BookRegisterEvent.StartNewDraft -> viewModel.startNewDraft()
 
                 BookRegisterEvent.KeepWriting -> viewModel.dismissLeaveDialog()
                 BookRegisterEvent.OpenSearchSheet -> viewModel.openSearchSheet()

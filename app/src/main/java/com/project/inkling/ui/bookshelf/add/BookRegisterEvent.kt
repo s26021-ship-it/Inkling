@@ -10,6 +10,10 @@ sealed interface BookRegisterEvent {
 
     data object KeepWriting : BookRegisterEvent
 
+    data object ContinueDraft : BookRegisterEvent
+
+    data object StartNewDraft : BookRegisterEvent
+
     data object OpenSearchSheet : BookRegisterEvent
 
     data object OpenColorSheet : BookRegisterEvent

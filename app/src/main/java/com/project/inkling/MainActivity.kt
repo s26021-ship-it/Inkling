@@ -26,6 +26,9 @@ class MainActivity : ComponentActivity() {
         // 회전, 복원, 최근 앱에서 다시 열 때는 같은 문장으로 또 가지 않는다.
         val isFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val quoteId = takeWidgetQuoteId(intent)
+        // 남은 extra는 모든 ViewModel의 SavedStateHandle 초기값이 된다. 다른 앱이 화면 상태를
+        // 꾸며 넣지 못하게 화면을 만들기 전에 비운다.
+        intent.replaceExtras(null as Bundle?)
         if (savedInstanceState == null && !isFromHistory) widgetQuoteId = quoteId
         setContent {
             InklingTheme {

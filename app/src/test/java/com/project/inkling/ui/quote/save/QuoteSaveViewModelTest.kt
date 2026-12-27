@@ -2,6 +2,8 @@ package com.project.inkling.ui.quote.save
 
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.draft.memoryDraftStore
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.data.repository.sampleNewBook
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,8 @@ class QuoteSaveViewModelTest {
         bookRepository = fixture.books,
         quoteRepository = fixture.quotes,
         settingsRepository = fixture.settings,
+        savedStateHandle = SavedStateHandle(),
+        draftStore = memoryDraftStore(fixture.time),
     ).also { settle() }
 
     private val QuoteSaveViewModel.state: QuoteSaveUiState

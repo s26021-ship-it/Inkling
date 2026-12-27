@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import com.project.inkling.data.draft.inMemoryDraftModule
 import com.project.inkling.data.repository.InitialRecords
 import com.project.inkling.data.repository.InitialRecordsProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -56,7 +57,7 @@ internal class KoinRecordsRule(private val books: () -> List<Book>) : ExternalRe
         }
         startKoin {
             androidContext(targetContext())
-            modules(appModules + records)
+            modules(appModules + records + inMemoryDraftModule)
         }
     }
 

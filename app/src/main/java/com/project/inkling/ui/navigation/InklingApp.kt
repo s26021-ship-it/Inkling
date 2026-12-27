@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.project.inkling.data.repository.QuoteRepository
+import com.project.inkling.ui.quote.save.UnsavedQuoteDialog
+import com.project.inkling.ui.quote.save.UnsavedQuoteViewModel
 import com.project.inkling.ui.start.StartScreen
 import com.project.inkling.ui.start.StartViewModel
 import com.project.inkling.ui.theme.InklingTheme
@@ -26,6 +28,8 @@ fun InklingApp(widgetQuoteId: String?, onWidgetQuoteHandled: () -> Unit) {
     val stacks = rememberAppStacks()
     val startViewModel = koinViewModel<StartViewModel>()
     val isStartScreenSeen by startViewModel.isStartScreenSeen.collectAsStateWithLifecycle()
+    val unsavedQuoteViewModel = koinViewModel<UnsavedQuoteViewModel>()
+    val unsavedQuote by unsavedQuoteViewModel.unsavedQuote.collectAsStateWithLifecycle()
     val quoteRepository = koinInject<QuoteRepository>()
 
     LaunchedEffect(widgetQuoteId, isStartScreenSeen) {
@@ -57,6 +61,25 @@ fun InklingApp(widgetQuoteId: String?, onWidgetQuoteHandled: () -> Unit) {
             )
         }
 
-        true -> InklingNavDisplay(stacks)
+        true -> {
+            InklingNavDisplay(stacks)
+            // 위젯에서 누른 문장을 먼저 연다.
+            if (unsavedQuote != null && widgetQuoteId == null) {
+                UnsavedQuoteDialog(
+                    onContinue = {
+                        unsavedQuoteViewModel.continueWriting()?.let { args ->
+                            stacks.navigator.pushOnTop(
+                                AppKey.QuoteSave(
+                                    quotes = args.recognizedQuotes,
+                                    bookId = args.initialBookId,
+                                    page = args.initialPage,
+                                ),
+                            )
+                        }
+                    },
+                    onDiscard = unsavedQuoteViewModel::discard,
+                )
+            }
+        }
     }
 }
