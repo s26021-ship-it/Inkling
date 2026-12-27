@@ -359,6 +359,7 @@ class DailyNotificationSyncTest {
         store.beforeWrite = { finishWrite.await() }
 
         val caller = testScope.launch(start = CoroutineStart.UNDISPATCHED) { sync.sync() }
+        testScope.runCurrent()
         caller.cancel()
         finishWrite.complete(Unit)
         caller.join()
@@ -378,6 +379,7 @@ class DailyNotificationSyncTest {
             sync.sync()
             isContinued = true
         }
+        testScope.runCurrent()
         caller.cancelAndJoin()
 
         assertFalse(isContinued)

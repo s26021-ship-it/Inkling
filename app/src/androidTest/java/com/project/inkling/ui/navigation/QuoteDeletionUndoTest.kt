@@ -25,10 +25,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.test.platform.app.InstrumentationRegistry
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.QuoteRepository
-import com.project.inkling.di.startInklingKoin
+import com.project.inkling.di.MemoryRecordsRule
 import com.project.inkling.domain.ReadingStatus
 import com.project.inkling.ui.component.motionTestConfig
 import com.project.inkling.ui.theme.InklingTheme
@@ -39,9 +38,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
-import org.koin.core.context.stopKoin
 import org.koin.mp.KoinPlatform
 
 /** 책 상세와 문장 목록에서 지운 문장의 되돌리기가 다른 화면까지 따라오고, 다른 토스트와 겹치지 않는지 본다. */
@@ -49,7 +46,7 @@ class QuoteDeletionUndoTest {
     private val rule = createAndroidComposeRule<ComponentActivity>(motionTestConfig(scale = 1f))
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(FreshRecordsRule()).around(rule)
+    val rules: RuleChain = RuleChain.outerRule(MemoryRecordsRule()).around(rule)
 
     private lateinit var stacks: AppStacks
 
@@ -345,18 +342,6 @@ class QuoteDeletionUndoTest {
             containsText: Boolean,
             containsControls: Boolean,
         ): Long = timeoutMillis
-    }
-
-    /** 책과 기록을 지우는 테스트가 다른 테스트의 견본을 바꾸지 않도록 앞뒤로 새로 만든다. */
-    private class FreshRecordsRule : ExternalResource() {
-        override fun before() = restartKoin()
-
-        override fun after() = restartKoin()
-
-        private fun restartKoin() {
-            stopKoin()
-            startInklingKoin(InstrumentationRegistry.getInstrumentation().targetContext)
-        }
     }
 
     private companion object {

@@ -7,12 +7,17 @@ import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.repository.DeleteQuoteResult
 import com.project.inkling.data.repository.QuoteRepository
 import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class DeletedQuoteNotice(val quoteId: String, val deletionId: Long)
 
@@ -35,16 +40,32 @@ class DeletedQuoteViewModel(private val quoteRepository: QuoteRepository) : View
 
     private var expiryJob: Job? = null
 
+    // 누른 순서대로 끝까지 실행한다. 이 ViewModel이 끝난 뒤에도 기다리던 삭제를 마쳐야 해서
+    // viewModelScope를 쓰지 않고, 마치면 스스로 끝나므로 취소하지 않는다.
+    private val operationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val operationOrder = Mutex()
+
+    // 진행 중인 삭제의 되돌리기까지 끝내라고 할 때마다 올린다.
+    private var confirmGeneration = 0
+
     // 문장을 지우고 되돌리기를 맡는다. 앞서 지운 문장은 더 되돌릴 수 없다.
     fun delete(quoteId: String, undoWindow: Duration) {
         // 삭제를 연달아 눌러도 첫 삭제를 되돌릴 수 있게 한다.
         if (_notice.value?.quoteId == quoteId) return
         // 이 문장이 숨은 뒤에 앞 삭제를 확정하면, 오늘의 문장이 이 문장을 건너뛰고 정해진다.
         confirmShown()
-        viewModelScope.launch {
+        val generation = confirmGeneration
+        runInOrder {
+            // 기다리는 동안 앞서 누른 삭제가 끝났을 수 있다. 같은 문장이면 그 되돌리기를 남긴다.
+            if (_notice.value?.quoteId == quoteId) return@runInOrder
+            confirmShown()
             val deleteResult = quoteRepository.deleteQuote(quoteId, undoWindow)
             if (deleteResult is DeleteQuoteResult.Deleted) {
-                show(quoteId, deleteResult.deletionId, undoWindow)
+                if (generation == confirmGeneration) {
+                    show(quoteId, deleteResult.deletionId, undoWindow)
+                } else {
+                    quoteRepository.confirmDelete(quoteId, deleteResult.deletionId)
+                }
             }
         }
     }
@@ -53,19 +74,29 @@ class DeletedQuoteViewModel(private val quoteRepository: QuoteRepository) : View
         val shown = _notice.value?.takeIf { it.deletionId == deletionId } ?: return
         expiryJob?.cancel()
         _notice.value = null
-        viewModelScope.launch { quoteRepository.restoreQuote(shown.quoteId) }
+        runInOrder { quoteRepository.restoreQuote(shown.quoteId) }
     }
 
     fun dismiss(deletionId: Long) {
         if (_notice.value?.deletionId == deletionId) confirmShown()
     }
 
-    override fun onCleared() = confirmShown()
+    override fun onCleared() {
+        confirmGeneration += 1
+        confirmShown()
+    }
 
     // 되돌리기를 끝내고 토스트도 바로 치운다. 다른 토스트나 화면이 그 자리를 대신할 때 부른다.
     fun confirmPending() {
+        confirmGeneration += 1
         _skipsToastExit.value = true
         confirmShown()
+    }
+
+    private fun runInOrder(operation: suspend () -> Unit) {
+        operationScope.launch {
+            operationOrder.withLock { operation() }
+        }
     }
 
     private fun confirmShown() {

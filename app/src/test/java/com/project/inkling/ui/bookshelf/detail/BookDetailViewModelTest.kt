@@ -1,13 +1,22 @@
 package com.project.inkling.ui.bookshelf.detail
 
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.repository.BookRepository
+import com.project.inkling.data.repository.DeleteResult
+import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.data.repository.sampleNewBook
 import com.project.inkling.data.repository.sampleNewQuote
+import com.project.inkling.domain.Book
 import com.project.inkling.domain.BookQuoteSort
+import com.project.inkling.domain.Quote
+import com.project.inkling.domain.ReadingRecord
 import com.project.inkling.domain.ReadingStatus
 import com.project.inkling.ui.bookshelf.collect
 import com.project.inkling.ui.bookshelf.viewModelTest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,13 +37,15 @@ class BookDetailViewModelTest {
     private fun TestScope.viewModel(
         fixture: RecordTestFixture,
         savedIds: List<String> = emptyList(),
+        books: BookRepository = fixture.books,
+        quotes: QuoteRepository = fixture.quotes,
     ): BookDetailViewModel {
         val viewModel = BookDetailViewModel(
             bookId = BOOK,
             savedQuoteIds = SavedQuoteIds(savedIds),
             savedStateHandle = handle,
-            bookRepository = fixture.books,
-            quoteRepository = fixture.quotes,
+            bookRepository = books,
+            quoteRepository = quotes,
             currentTime = fixture.time,
         )
         collect(viewModel.uiState)
@@ -243,6 +254,155 @@ class BookDetailViewModelTest {
         viewModel.onStatusSelected(ReadingStatus.WANT)
 
         assertEquals(fixture.time.today(), viewModel.content().book.endDate)
+    }
+
+    @Test
+    fun secondStatusWhileTheFirstRuns_undoesToTheFirst() = viewModelTest {
+        val fixture = fixture()
+        val books = LateResultBookRepository(fixture.books)
+        val viewModel = viewModel(fixture, books = books)
+
+        viewModel.onStatusSelected(ReadingStatus.READING)
+        viewModel.onStatusSelected(ReadingStatus.STOPPED)
+        books.firstResultGate.complete(Unit)
+
+        assertEquals(ReadingStatus.STOPPED, viewModel.content().book.status)
+        val toast = viewModel.content().toast as BookDetailToast.StatusChanged
+        assertEquals(ReadingStatus.STOPPED, toast.status)
+        viewModel.onToastAction(toast.id)
+        assertEquals(ReadingStatus.READING, viewModel.content().book.status)
+    }
+
+    @Test
+    fun firstStatusChosenAgainWhileChanging_comesBackToIt() = viewModelTest {
+        val fixture = fixture()
+        val books = HeldBookRepository(fixture.books)
+        val viewModel = viewModel(fixture, books = books)
+
+        viewModel.onStatusSelected(ReadingStatus.READING)
+        viewModel.onStatusSelected(ReadingStatus.READING)
+        viewModel.onStatusSelected(ReadingStatus.WANT)
+        books.gate.complete(Unit)
+
+        assertEquals(listOf(ReadingStatus.READING, ReadingStatus.WANT), books.changes)
+        assertEquals(ReadingStatus.WANT, viewModel.content().book.status)
+    }
+
+    @Test
+    fun leavingToEditWhileChanging_dropsTheUndoOfThatChange() = viewModelTest {
+        val fixture = fixture()
+        val books = HeldBookRepository(fixture.books)
+        val viewModel = viewModel(fixture, books = books)
+
+        viewModel.onStatusSelected(ReadingStatus.READING)
+        viewModel.discardStatusUndo()
+        books.gate.complete(Unit)
+
+        assertEquals(ReadingStatus.READING, viewModel.content().book.status)
+        assertNull(viewModel.content().toast)
+    }
+
+    @Test
+    fun quotesGoneBeforeDeleteReturns_keepsTheContent() = deletionKeepsTheContent(
+        listOf(ObservedRecords::removeQuotes, ObservedRecords::removeBook),
+    )
+
+    @Test
+    fun bookGoneBeforeDeleteReturns_keepsTheContent() = deletionKeepsTheContent(
+        listOf(ObservedRecords::removeBook, ObservedRecords::removeQuotes),
+    )
+
+    private fun deletionKeepsTheContent(
+        notifications: List<(ObservedRecords) -> Unit>,
+    ) = viewModelTest {
+        val fixture = fixture("a", "b")
+        val records = ObservedRecords(
+            shownBook = MutableStateFlow(fixture.books.getBook(BOOK)),
+            shownQuotes = MutableStateFlow(fixture.quotes.observeBookQuotes(BOOK).first()),
+        )
+        val books = NotifyingBookRepository(fixture.books, records)
+        val quotes = object : QuoteRepository by fixture.quotes {
+            override fun observeBookQuotes(bookId: String, sort: BookQuoteSort) =
+                records.shownQuotes
+        }
+        val viewModel = viewModel(fixture, books = books, quotes = quotes)
+        val contentBefore = viewModel.content()
+
+        viewModel.onDeleteConfirmed()
+        notifications.forEach { notify ->
+            notify(records)
+            assertEquals(contentBefore, viewModel.content())
+        }
+        books.deleteGate.complete(Unit)
+
+        // 이동할 때까지 지우기 전의 내용을 보인다.
+        assertEquals(contentBefore.copy(exit = BookDetailExit.DELETED), viewModel.content())
+        viewModel.onExitHandled()
+        assertEquals(BookDetailUiState.Closed(null), viewModel.uiState.value)
+    }
+
+    private class ObservedRecords(
+        val shownBook: MutableStateFlow<Book?>,
+        val shownQuotes: MutableStateFlow<List<Quote>>,
+    ) {
+        fun removeBook() {
+            shownBook.value = null
+        }
+
+        fun removeQuotes() {
+            shownQuotes.value = emptyList()
+        }
+    }
+
+    /** DB처럼 지운 결과가 관찰자에게 먼저 가고 [deleteBook]은 나중에 돌아온다. */
+    private class NotifyingBookRepository(
+        private val memory: BookRepository,
+        private val records: ObservedRecords,
+    ) : BookRepository by memory {
+        val deleteGate = CompletableDeferred<Unit>()
+
+        override fun observeBook(bookId: String) = records.shownBook
+
+        override suspend fun deleteBook(bookId: String): DeleteResult {
+            deleteGate.await()
+            return DeleteResult.Deleted
+        }
+    }
+
+    /** DB처럼 상태 변경이 바로 끝나지 않는다. 문이 열리기 전의 변경은 모두 기다린다. */
+    private class HeldBookRepository(
+        private val memory: BookRepository,
+    ) : BookRepository by memory {
+        val gate = CompletableDeferred<Unit>()
+        val changes = mutableListOf<ReadingStatus>()
+
+        override suspend fun changeReadingStatus(
+            bookId: String,
+            status: ReadingStatus,
+        ): ReadingRecord? {
+            changes += status
+            gate.await()
+            return memory.changeReadingStatus(bookId, status)
+        }
+    }
+
+    /** 첫 변경은 저장되었지만 그 결과가 문이 열린 뒤에야 돌아온다. */
+    private class LateResultBookRepository(
+        private val memory: BookRepository,
+    ) : BookRepository by memory {
+        val firstResultGate = CompletableDeferred<Unit>()
+        private var isFirst = true
+
+        override suspend fun changeReadingStatus(
+            bookId: String,
+            status: ReadingStatus,
+        ): ReadingRecord? {
+            val waitsForGate = isFirst
+            isFirst = false
+            val previous = memory.changeReadingStatus(bookId, status)
+            if (waitsForGate) firstResultGate.await()
+            return previous
+        }
     }
 
     private companion object {

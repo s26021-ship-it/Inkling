@@ -2,12 +2,17 @@ package com.project.inkling.ui.quote
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.repository.QuoteGroupRequest
+import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.domain.QuoteSort
 import com.project.inkling.ui.quote.list.QuoteListContent
 import com.project.inkling.ui.quote.list.QuoteListViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,8 +85,102 @@ class QuoteListViewModelTest {
         assertEquals(QuoteListContent.Empty, viewModel.uiState.value.content)
     }
 
+    @Test
+    fun loadMore_addsSixtyWithoutGoingBackToLoading() = runViewModelTest {
+        val quotes = HeldGroupsRepository(fixtureOf(*testQuotes(130)).quotes)
+        val viewModel = QuoteListViewModel(SavedStateHandle(), quotes)
+        viewModel.expandGroup("month-2026-12")
+        settle()
+        assertEquals(60, viewModel.shownCount())
+        assertEquals(0, viewModel.content().groups.single().hiddenCount)
+        assertTrue(viewModel.content().groups.single().hasMore)
+
+        quotes.gate = CompletableDeferred()
+        viewModel.loadMore()
+        // 읽는 동안 또 불러도 한 번만 늘린다.
+        viewModel.loadMore()
+        settle()
+        assertEquals(60, viewModel.shownCount())
+        quotes.gate!!.complete(Unit)
+        settle()
+        assertEquals(120, viewModel.shownCount())
+
+        viewModel.loadMore()
+        settle()
+        assertEquals(130, viewModel.shownCount())
+        assertFalse(viewModel.content().hasMore)
+    }
+
+    @Test
+    fun expandedGroupAndLoadedRows_areRestored() = runViewModelTest {
+        val fixture = fixtureOf(*testQuotes(130))
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = QuoteListViewModel(savedStateHandle, fixture.quotes)
+        settle()
+        assertEquals(3, viewModel.shownCount())
+        viewModel.expandGroup("month-2026-12")
+        settle()
+        viewModel.loadMore()
+        settle()
+
+        val restored = QuoteListViewModel(savedStateHandle, fixture.quotes)
+        settle()
+
+        assertEquals(120, restored.shownCount())
+    }
+
+    @Test
+    fun newQueryOrSort_startsFromTheFirstSixty() = runViewModelTest {
+        val viewModel = viewModel(fixtureOf(*testQuotes(130)))
+        viewModel.expandGroup("month-2026-12")
+        viewModel.expandGroup("book-book")
+        settle()
+        viewModel.loadMore()
+        settle()
+
+        viewModel.selectSort(QuoteSort.BOOK)
+        settle()
+        assertEquals(60, viewModel.shownCount())
+        viewModel.loadMore()
+        settle()
+        viewModel.content().queryState.setTextAndPlaceCursorAtEnd("문장")
+        settle()
+        assertEquals(60, viewModel.shownCount())
+    }
+
+    @Test
+    fun groupNotReadYet_hasNoHeader() = runViewModelTest {
+        val november = testQuote("old", createdAt = "2026-11-02T00:00:00Z")
+        val viewModel = viewModel(fixtureOf(*testQuotes(60), november))
+        viewModel.expandGroup("month-2026-12")
+        settle()
+        assertEquals(listOf("month-2026-12"), viewModel.content().groups.map { it.key })
+        assertTrue(viewModel.content().hasMore)
+
+        viewModel.loadMore()
+        settle()
+
+        assertEquals(
+            listOf("month-2026-12", "month-2026-11"),
+            viewModel.content().groups.map { it.key },
+        )
+    }
+
+    private class HeldGroupsRepository(
+        private val memory: QuoteRepository,
+    ) : QuoteRepository by memory {
+        var gate: CompletableDeferred<Unit>? = null
+
+        override fun observeQuoteGroups(request: QuoteGroupRequest) =
+            memory.observeQuoteGroups(request).onStart { gate?.await() }
+    }
+
+    private fun testQuotes(count: Int) = Array(count) { index -> testQuote("q$index") }
+
     private fun viewModel(fixture: RecordTestFixture) =
-        QuoteListViewModel(SavedStateHandle(), fixture.quotes, fixture.time)
+        QuoteListViewModel(SavedStateHandle(), fixture.quotes)
+
+    private fun QuoteListViewModel.shownCount() = content().groups.sumOf { it.quotes.size }
 
     private fun QuoteListViewModel.content() = uiState.value.content as QuoteListContent.Content
 }

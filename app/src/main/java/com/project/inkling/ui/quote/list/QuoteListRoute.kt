@@ -37,5 +37,6 @@ fun QuoteListRoute(
         onCaptureClick = onCaptureClick,
         onToastDismiss = viewModel::dismissToast,
         modifier = modifier,
+        onLoadMore = viewModel::loadMore,
     )
 }

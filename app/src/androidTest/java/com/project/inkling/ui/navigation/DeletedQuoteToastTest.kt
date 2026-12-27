@@ -11,17 +11,21 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.project.inkling.di.MemoryRecordsRule
 import com.project.inkling.ui.component.motionTestConfig
 import com.project.inkling.ui.theme.InklingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 
 /** 문장을 지우고 돌아간 홈에서 토스트가 올라오고, 화면을 옮길 때는 다시 올라오지 않는지 본다. */
 class DeletedQuoteToastTest {
+    private val rule = createAndroidComposeRule<ComponentActivity>(motionTestConfig(scale = 1f))
+
     @get:Rule
-    val rule = createAndroidComposeRule<ComponentActivity>(motionTestConfig(scale = 1f))
+    val rules: RuleChain = RuleChain.outerRule(MemoryRecordsRule()).around(rule)
 
     private val toast = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
 
@@ -50,7 +54,7 @@ class DeletedQuoteToastTest {
         advanceUntilShown("책 추가")
         assertStaysStill()
 
-        // 다른 테스트가 같은 견본을 쓰므로 되돌린다.
+        // 되돌리면 토스트가 남지 않는다.
         rule.onNodeWithText("되돌리기").performClick()
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
