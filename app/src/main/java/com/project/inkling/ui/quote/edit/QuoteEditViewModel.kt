@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.data.repository.UpdateQuoteResult
@@ -68,6 +69,7 @@ class QuoteEditViewModel(
                     bookTitle = chosenBook.title,
                     author = chosenBook.author,
                     coverColor = chosenBook.coverColor,
+                    coverImage = chosenBook.coverImage,
                     canSave = textState.text.isNotBlank(),
                 ),
             )
@@ -112,6 +114,7 @@ class QuoteEditViewModel(
                     bookTitle = book.title,
                     author = book.author,
                     coverColor = book.coverColor,
+                    coverImage = book.coverImage,
                 )
             }
             onApplied()

@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.draft.DraftKeeper
 import com.project.inkling.data.draft.DraftKey
 import com.project.inkling.data.draft.DraftStore
@@ -433,6 +434,7 @@ class QuoteSaveViewModel(
                     title = it.title,
                     author = it.author,
                     coverColor = it.coverColor.toInklingCoverColor(),
+                    coverImage = it.coverImage,
                 )
             },
             hasUnsavedInput = input.hasUnsavedInput,

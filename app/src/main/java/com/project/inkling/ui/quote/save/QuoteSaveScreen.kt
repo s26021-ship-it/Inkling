@@ -129,6 +129,7 @@ private fun MultipleQuotes(uiState: QuoteSaveUiState, onEvent: (QuoteSaveEvent) 
             title = uiState.selectedBook?.title,
             author = uiState.selectedBook?.author.orEmpty(),
             coverColor = uiState.selectedBook?.coverColor,
+            coverImage = uiState.selectedBook?.coverImage,
             pageState = uiState.pageState,
             onBookClick = { onEvent(QuoteSaveEvent.BookClick) },
             shape = InklingTheme.shapes.lg,
@@ -178,6 +179,7 @@ internal fun QuoteCard(
             title = uiState.selectedBook?.title,
             author = uiState.selectedBook?.author.orEmpty(),
             coverColor = uiState.selectedBook?.coverColor,
+            coverImage = uiState.selectedBook?.coverImage,
             pageState = uiState.pageState,
             onBookClick = { onEvent(QuoteSaveEvent.BookClick) },
         )

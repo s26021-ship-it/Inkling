@@ -3,6 +3,7 @@ package com.project.inkling.ui.home
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.domain.CurrentTime
@@ -100,6 +101,7 @@ class HomeViewModel(
         bookTitle = book.title,
         author = book.author,
         coverColor = book.coverColor,
+        coverImage = book.coverImage,
         page = quote.page,
         savedDate = quote.createdAt.toLocalDate(currentTime.zone()),
     )

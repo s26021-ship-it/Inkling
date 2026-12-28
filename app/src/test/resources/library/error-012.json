@@ -1,0 +1,5 @@
+{
+  "RESULT": "ERROR",
+  "ERR_CODE": "012",
+  "ERR_MESSAGE": "필수 파라메터 입력 누락"
+}

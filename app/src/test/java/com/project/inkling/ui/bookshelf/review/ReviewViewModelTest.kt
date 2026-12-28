@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.project.inkling.data.draft.memoryDraftStore
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.data.repository.sampleNewBook
+import com.project.inkling.domain.CoverColor
 import com.project.inkling.domain.ReadingStatus
 import com.project.inkling.ui.bookshelf.applySnapshots
 import com.project.inkling.ui.bookshelf.viewModelTest
@@ -29,6 +30,14 @@ class ReviewViewModelTest {
         ReviewViewModel(BOOK, handle, fixture.books, fixture.time, memoryDraftStore(fixture.time))
 
     private fun ReviewViewModel.content() = uiState.value as ReviewUiState.Content
+
+    @Test
+    fun libraryBook_showsItsPickedColor() = viewModelTest {
+        val fixture = RecordTestFixture(backgroundScope)
+        fixture.books.addBook(sampleNewBook(BOOK).copy(coverColor = CoverColor.DEFAULT_MANUAL))
+
+        assertEquals(CoverColor.DEFAULT_MANUAL, viewModel(fixture).content().book.coverColor)
+    }
 
     @Test
     fun statusChips_fillAndClearEndDate() = viewModelTest {

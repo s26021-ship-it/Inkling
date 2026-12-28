@@ -399,6 +399,7 @@ private fun DailyQuoteBook(quote: HomeQuote, onShareClick: (() -> Unit)?) {
                 title = quote.bookTitle,
                 author = quote.author,
                 color = quote.coverColor.toInklingCoverColor(),
+                image = quote.coverImage,
                 size = BookCoverSize.XSmall,
             )
             Column(Modifier.weight(1f)) {
@@ -492,6 +493,7 @@ private fun RecentQuotes(
                     bookTitle = quote.bookTitle,
                     author = quote.author,
                     coverColor = quote.coverColor.toInklingCoverColor(),
+                    coverImage = quote.coverImage,
                     date = dateText(quote.savedDate),
                     onClick = { onQuoteClick(quote.id) },
                 )

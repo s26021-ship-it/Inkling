@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
@@ -31,6 +32,7 @@ fun RecentQuoteRow(
     date: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    coverImage: BookCoverImage? = null,
 ) {
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
@@ -46,7 +48,7 @@ fun RecentQuoteRow(
             horizontalArrangement = Arrangement.spacedBy(spacing.space16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BookCover(bookTitle, author, coverColor, BookCoverSize.Small)
+            BookCover(bookTitle, author, coverColor, BookCoverSize.Small, image = coverImage)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(spacing.space8),

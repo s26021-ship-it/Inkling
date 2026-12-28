@@ -1,6 +1,7 @@
 package com.project.inkling.ui.home
 
 import androidx.compose.runtime.Immutable
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.domain.CoverColor
 import java.time.LocalDate
 
@@ -35,4 +36,5 @@ data class HomeQuote(
     val coverColor: CoverColor?,
     val page: Int?,
     val savedDate: LocalDate,
+    val coverImage: BookCoverImage? = null,
 )

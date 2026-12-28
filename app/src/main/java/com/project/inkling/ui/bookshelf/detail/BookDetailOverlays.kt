@@ -89,6 +89,7 @@ private fun SheetBook(book: BookDetailBook) {
             title = book.title,
             author = book.author,
             color = book.coverColor.toInklingCoverColor(),
+            image = book.coverImage,
             size = BookCoverSize.Small,
         )
         Column(Modifier.weight(1f)) {
