@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.component.BookCover
 import com.project.inkling.ui.component.BookCoverSize
 import com.project.inkling.ui.component.FieldBorderWidth
@@ -27,6 +28,7 @@ internal fun BookSummaryCard(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    coverImage: BookCoverImage? = null,
 ) {
     val spacing = InklingTheme.spacing
     Row(
@@ -47,6 +49,7 @@ internal fun BookSummaryCard(
             title = coverTitle,
             author = coverAuthor,
             color = coverColor,
+            image = coverImage,
             size = BookCoverSize.Small,
         )
         Column(Modifier.weight(1f)) {

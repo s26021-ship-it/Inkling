@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
@@ -45,6 +46,7 @@ fun DarkBookBand(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape,
+    coverImage: BookCoverImage? = null,
 ) {
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
@@ -93,6 +95,7 @@ fun DarkBookBand(
             title = title,
             author = author,
             color = coverColor,
+            image = coverImage,
             size = BookCoverSize.Medium,
             modifier = Modifier
                 .offset(x = spacing.space20, y = -spacing.space16)

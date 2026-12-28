@@ -8,6 +8,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.BookCoverImage
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.draft.BookRegisterDraft
 import com.project.inkling.data.draft.DraftKeeper
 import com.project.inkling.data.draft.DraftKey
@@ -100,6 +102,10 @@ class BookRegisterViewModel(
     fun dismissSheet() = showSheet(null)
 
     fun submitSearch() = searcher.submit()
+
+    fun retrySearch() = searcher.retry()
+
+    fun loadMoreResults() = searcher.loadNextPage()
 
     // 검색 결과를 입력 칸에 채운다. 표지는 가져온 것을 쓰므로 고른 색을 지운다.
     fun onSearchResultSelected(foundBookId: String) {
@@ -271,6 +277,7 @@ class BookRegisterViewModel(
             author = author,
             publisher = found.book.publisher,
             coverColor = found.book.coverColor,
+            coverImage = found.book.coverImage,
             quoteCount = found.quoteCount,
         )
     }
@@ -283,10 +290,14 @@ class BookRegisterViewModel(
     )
 
     private fun refreshForm() {
+        val isCoverFetched = pickedColor == null && isFillIntact()
         mutableUiState.update {
             it.copy(
                 coverColor = coverColor(),
-                isCoverFetched = pickedColor == null && isFillIntact(),
+                isCoverFetched = isCoverFetched,
+                coverImage = filledBook?.coverUrl
+                    ?.takeIf { isCoverFetched }
+                    ?.let(BookCoverImage::Library),
                 canSave = draftKeeper.isStarted && hasRequiredText(),
                 isDirty = isDirty(),
             )

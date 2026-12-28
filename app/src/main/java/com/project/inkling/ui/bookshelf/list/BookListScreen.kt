@@ -327,6 +327,7 @@ private fun BookGrid(
                 title = book.title,
                 author = book.author,
                 coverColor = book.coverColor.toInklingCoverColor(),
+                coverImage = book.coverImage,
                 rating = book.rating ?: 0,
                 statusLabel = stringResource(book.status.labelRes),
                 quoteCount = book.quoteCount,

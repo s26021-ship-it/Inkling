@@ -5,23 +5,30 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
+import com.project.inkling.domain.BookSearchFailure
 import com.project.inkling.domain.BookSearchResult
 import com.project.inkling.ui.theme.InklingTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -107,6 +114,129 @@ class BookAddScreenTest {
     }
 
     @Test
+    fun searching_isOnePoliteLine() {
+        setAdd(BookSearchState.Searching("데미안"))
+
+        rule.onNodeWithText("책을 찾고 있어요")
+            .assertIsDisplayed()
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.LiveRegion,
+                    LiveRegionMode.Polite,
+                ),
+            )
+    }
+
+    @Test
+    fun failure_offersRetryAndRegister() {
+        setAdd(BookSearchState.Failed("데미안", BookSearchFailure.OFFLINE))
+
+        rule.onNodeWithText("인터넷에 연결되어 있지 않아요").assertIsDisplayed()
+        rule.onNodeWithText("다시 시도").assertTouchHeightIsEqualTo(48.dp).performClick()
+        rule.onNodeWithText("직접 등록하기").performClick()
+
+        assertEquals(
+            listOf(BookAddEvent.RetrySearch, BookAddEvent.Register("데미안")),
+            addEvents,
+        )
+    }
+
+    @Test
+    fun partialResults_showAtLeastCount_reason_andAttribution() {
+        setAdd(
+            BookSearchState.Results(
+                query = "데미안",
+                books = books,
+                isComplete = false,
+                failure = BookSearchFailure.OTHER,
+            ),
+        )
+
+        rule.onNodeWithText("검색 결과 2건 이상").assertIsDisplayed()
+        rule.onNodeWithText("책을 불러오지 못했어요").assertExists()
+        rule.onNodeWithText("책 정보와 표지 제공: 국립중앙도서관 OpenAPI").assertExists()
+        rule.onNodeWithText("다시 시도").performClick()
+
+        // 실패한 뒤에는 목록 끝에 있어도 저절로 받지 않는다.
+        assertEquals(listOf(BookAddEvent.RetrySearch), addEvents)
+    }
+
+    @Test
+    fun rejectedKey_hasNoRetry() {
+        setAdd(
+            BookSearchState.Results("데미안", books, false, BookSearchFailure.UNAVAILABLE),
+        )
+
+        rule.onNodeWithText("다시 시도").assertDoesNotExist()
+    }
+
+    @Test
+    fun shortList_requestsTheNextPageOnlyWhenThereIsOne() {
+        var search by mutableStateOf(BookSearchState.Results("데미안", books))
+        rule.setContent {
+            InklingTheme {
+                BookAddScreen(
+                    uiState = BookAddUiState(TextFieldState("데미안"), search = search),
+                    onEvent = addEvents::add,
+                )
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(emptyList<BookAddEvent>(), addEvents)
+
+        rule.runOnIdle { search = search.copy(isComplete = false) }
+        rule.waitForIdle()
+
+        assertTrue(BookAddEvent.ResultsEndReach in addEvents)
+    }
+
+    @Test
+    fun searchSheet_offersRetry_forFailureAndPartialResults() {
+        var search by mutableStateOf<BookSearchState>(
+            BookSearchState.Failed("페스트", BookSearchFailure.OFFLINE),
+        )
+        rule.setContent {
+            InklingTheme {
+                BookRegisterScreen(
+                    uiState = registerState().copy(
+                        sheet = BookRegisterSheet.Search,
+                        search = search,
+                    ),
+                    onEvent = registerEvents::add,
+                )
+            }
+        }
+        rule.onNodeWithText("인터넷에 연결되어 있지 않아요").assertIsDisplayed()
+        rule.onNodeWithText("다시 시도").assertTouchHeightIsEqualTo(48.dp).performClick()
+
+        rule.runOnIdle {
+            search = BookSearchState.Results("페스트", books, false, BookSearchFailure.OTHER)
+        }
+        rule.onNodeWithText("책을 불러오지 못했어요").assertExists()
+        rule.onNodeWithText("다시 시도").performClick()
+
+        assertEquals(
+            listOf(BookRegisterEvent.RetrySearch, BookRegisterEvent.RetrySearch),
+            registerEvents,
+        )
+    }
+
+    @Test
+    fun nextPage_isRequestedOnlyNearTheEnd() {
+        val manyBooks = List(60) { index ->
+            FoundBook("$index", BookSearchResult("책 $index", "저자"))
+        }
+        setAdd(BookSearchState.Results("책", manyBooks, isComplete = false))
+        rule.waitForIdle()
+        assertEquals(emptyList<BookAddEvent>(), addEvents)
+
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(58)
+        rule.waitForIdle()
+
+        assertTrue(BookAddEvent.ResultsEndReach in addEvents)
+    }
+
+    @Test
     fun backButton_hasDescriptionAnd48dpTouchArea() {
         setAdd(BookSearchState.Idle)
 
@@ -165,6 +295,7 @@ class BookAddScreenTest {
         )
 
         rule.onNodeWithText("표지 색").assertDoesNotExist()
+        rule.onNodeWithText("도서관에 표지가 없는 책이에요").assertExists()
         rule.onNodeWithText("색 표지로 바꾸기")
             .assertTouchHeightIsEqualTo(48.dp)
             .performClick()
@@ -207,7 +338,7 @@ class BookAddScreenTest {
             }
         }
 
-        rule.onNodeWithText("책 정보와 표지 제공: 국립중앙도서관").assertExists()
+        rule.onNodeWithText("책 정보와 표지 제공: 국립중앙도서관 OpenAPI").assertExists()
         rule.onNodeWithContentDescription("페스트 선택").performClick()
         rule.waitForIdle()
 

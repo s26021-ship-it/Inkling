@@ -1,6 +1,7 @@
 package com.project.inkling.ui.bookshelf.add
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.project.inkling.R
@@ -85,10 +88,13 @@ private fun BookAddList(
 ) {
     val spacing = InklingTheme.spacing
     val search = uiState.search
+    val listState = rememberLazyListState()
+    ResultsEndEffect(search, listState, onReach = { onEvent(BookAddEvent.ResultsEndReach) })
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .inklingContentWidth(),
+        state = listState,
         contentPadding = PaddingValues(
             start = spacing.space20,
             top = spacing.space8,
@@ -110,12 +116,27 @@ private fun BookAddList(
                 DirectRegisterGuide(onRegisterClick = { onEvent(BookAddEvent.Register("")) })
             }
 
+            is BookSearchState.Searching -> {
+                item(key = KEY_SEARCHING) {
+                    SearchingText(Modifier.padding(top = spacing.space16))
+                }
+                item(key = KEY_GUIDE) {
+                    Spacer(Modifier.height(spacing.space24))
+
+                    DirectRegisterGuide(onRegisterClick = { onEvent(BookAddEvent.Register("")) })
+                }
+            }
+
             is BookSearchState.Results -> {
                 item(key = KEY_COUNT) {
                     val countStyle = InklingTheme.typography.captionMd
                     Text(
                         text = stringResource(
-                            R.string.book_add_result_count,
+                            if (search.isComplete) {
+                                R.string.book_add_result_count
+                            } else {
+                                R.string.book_add_result_count_at_least
+                            },
                             search.books.size.toString(),
                         ),
                         modifier = Modifier
@@ -135,6 +156,18 @@ private fun BookAddList(
                             onEvent(BookAddEvent.ShelfBookClick(bookId))
                         },
                     )
+                }
+                if (search.failure != null) {
+                    item(key = KEY_FAILURE) {
+                        SearchFailureNotice(
+                            failure = search.failure,
+                            onRetryClick = { onEvent(BookAddEvent.RetrySearch) },
+                            modifier = Modifier.padding(top = spacing.space16),
+                        )
+                    }
+                }
+                item(key = KEY_ATTRIBUTION) {
+                    SearchAttribution(Modifier.padding(top = spacing.space16))
                 }
                 item(key = KEY_GUIDE) {
                     Spacer(Modifier.height(spacing.space24))
@@ -157,6 +190,20 @@ private fun BookAddList(
                     description = stringResource(R.string.book_add_unavailable_description),
                     onRegisterClick = { onEvent(BookAddEvent.Register(search.query)) },
                 )
+            }
+
+            is BookSearchState.Failed -> item(key = KEY_EMPTY) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SearchEmptyState(
+                        title = stringResource(search.failure.titleRes),
+                        description = stringResource(R.string.book_add_unavailable_description),
+                        onRegisterClick = { onEvent(BookAddEvent.Register(search.query)) },
+                    )
+                    SearchRetryButton(
+                        onClick = { onEvent(BookAddEvent.RetrySearch) },
+                        modifier = Modifier.padding(top = spacing.space12),
+                    )
+                }
             }
         }
     }
@@ -184,3 +231,6 @@ private const val KEY_SEARCH_FIELD = "searchField"
 private const val KEY_COUNT = "count"
 private const val KEY_GUIDE = "guide"
 private const val KEY_EMPTY = "empty"
+private const val KEY_SEARCHING = "searching"
+private const val KEY_FAILURE = "failure"
+private const val KEY_ATTRIBUTION = "attribution"

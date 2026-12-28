@@ -7,13 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.project.inkling.R
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.component.BookRow
 import com.project.inkling.ui.component.BookRowState
 import com.project.inkling.ui.component.InklingDivider
 import com.project.inkling.ui.format.publicationText
 import com.project.inkling.ui.theme.InklingTheme
 
-/** 책 추가 화면의 검색 결과 한 줄. 색을 고른 책이 아니므로 표지는 이미지 자리다. */
+/** 책 추가 화면의 검색 결과 한 줄. 색을 고른 책이 아니므로 표지는 도서관 이미지나 회색이다. */
 @Composable
 internal fun FoundBookRow(
     found: FoundBook,
@@ -59,6 +60,7 @@ internal fun FoundBookRow(
             title = result.title,
             author = result.author,
             coverColor = null,
+            coverImage = result.coverUrl?.let(BookCoverImage::Library),
             state = state,
             publication = detail,
         )

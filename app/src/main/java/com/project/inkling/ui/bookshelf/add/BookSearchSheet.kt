@@ -4,15 +4,19 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import com.project.inkling.R
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.component.BookRow
 import com.project.inkling.ui.component.BookRowState
 import com.project.inkling.ui.component.InklingDivider
@@ -30,6 +34,8 @@ internal fun BookSearchSheet(
     search: BookSearchState,
     onSearch: () -> Unit,
     onSelect: (foundBookId: String) -> Unit,
+    onRetry: () -> Unit,
+    onResultsEndReach: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     InklingSheet(
@@ -46,6 +52,8 @@ internal fun BookSearchSheet(
                 onSelect(foundBookId)
                 close()
             },
+            onRetry = onRetry,
+            onResultsEndReach = onResultsEndReach,
         )
     }
 }
@@ -56,6 +64,8 @@ internal fun ColumnScope.BookSearchSheetContent(
     search: BookSearchState,
     onSearch: () -> Unit,
     onSelect: (foundBookId: String) -> Unit,
+    onRetry: () -> Unit,
+    onResultsEndReach: () -> Unit,
 ) {
     val spacing = InklingTheme.spacing
     InklingSearchField(
@@ -67,13 +77,20 @@ internal fun ColumnScope.BookSearchSheetContent(
 
     Spacer(Modifier.height(spacing.space16))
 
+    // 검색 칸이 목록 밖에 있어, 새 검색어의 결과는 맨 위에서 시작하도록 스크롤을 새로 만든다.
+    val resultsQuery = (search as? BookSearchState.Results)?.query
+    val listState = rememberSaveable(resultsQuery, saver = LazyListState.Saver) { LazyListState() }
+    ResultsEndEffect(search, listState, onResultsEndReach)
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f, fill = false),
+        state = listState,
     ) {
         when (search) {
             BookSearchState.Idle -> Unit
+
+            is BookSearchState.Searching -> item(key = KEY_MESSAGE) { SearchingText() }
 
             is BookSearchState.Results -> {
                 itemsIndexed(search.books, key = { _, found -> found.id }) { index, found ->
@@ -88,6 +105,7 @@ internal fun ColumnScope.BookSearchSheetContent(
                         title = found.result.title,
                         author = found.result.author,
                         coverColor = null,
+                        coverImage = found.result.coverUrl?.let(BookCoverImage::Library),
                         state = BookRowState.Action(
                             label = stringResource(R.string.book_add_action_select),
                             onActionClick = { onSelect(found.id) },
@@ -98,13 +116,17 @@ internal fun ColumnScope.BookSearchSheetContent(
                         ),
                     )
                 }
+                if (search.failure != null) {
+                    item(key = KEY_FAILURE) {
+                        SearchFailureNotice(
+                            failure = search.failure,
+                            onRetryClick = onRetry,
+                            modifier = Modifier.padding(top = spacing.space16),
+                        )
+                    }
+                }
                 item(key = KEY_ATTRIBUTION) {
-                    Spacer(Modifier.height(spacing.space16))
-
-                    SheetText(
-                        text = stringResource(R.string.book_add_attribution),
-                        style = InklingTheme.typography.captionMd,
-                    )
+                    SearchAttribution(Modifier.padding(top = spacing.space16))
                 }
             }
 
@@ -120,6 +142,14 @@ internal fun ColumnScope.BookSearchSheetContent(
                     title = stringResource(R.string.book_add_unavailable_title),
                     description = stringResource(R.string.book_add_unavailable_description),
                 )
+            }
+
+            is BookSearchState.Failed -> item(key = KEY_MESSAGE) {
+                SheetMessage(
+                    title = stringResource(search.failure.titleRes),
+                    description = stringResource(R.string.book_add_unavailable_description),
+                )
+                SearchRetryButton(onRetry)
             }
         }
     }
@@ -156,3 +186,4 @@ private fun SheetText(text: String, style: TextStyle, isPrimary: Boolean = false
 
 private const val KEY_ATTRIBUTION = "attribution"
 private const val KEY_MESSAGE = "message"
+private const val KEY_FAILURE = "failure"

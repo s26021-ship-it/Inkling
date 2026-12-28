@@ -102,6 +102,7 @@
     <string name="bookshelf_edit_title">책 정보 고치기</string>
     <string name="bookshelf_cover">표지</string>
     <string name="bookshelf_cover_from_search">책 검색에서 가져온 표지예요</string>
+    <string name="bookshelf_cover_not_in_library">도서관에 표지가 없는 책이에요</string>
     <string name="bookshelf_cover_color_guide">직접 고른 색 표지예요</string>
     <string name="bookshelf_cover_color">표지 색</string>
     <string name="bookshelf_cover_color_picker_guide">고른 색으로 표지를 보여 드려요</string>

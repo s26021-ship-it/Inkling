@@ -7,9 +7,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.BookCoverImage
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.domain.BookSort
-import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.CoverColor
 import com.project.inkling.domain.ReadingStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +31,7 @@ data class BookListItem(
     val rating: Int?,
     val status: ReadingStatus,
     val quoteCount: Int,
+    val coverImage: BookCoverImage? = null,
 )
 
 sealed interface BookListUiState {
@@ -72,8 +74,8 @@ class BookListViewModel(
                         id = book.id,
                         title = book.title,
                         author = book.author,
-                        // 직접 등록하며 색을 고른 책만 색 표지다.
-                        coverColor = book.coverColor.takeIf { book.source == BookSource.MANUAL },
+                        coverColor = book.coverColor,
+                        coverImage = book.coverImage,
                         rating = book.rating,
                         status = book.status,
                         quoteCount = quoteCount,

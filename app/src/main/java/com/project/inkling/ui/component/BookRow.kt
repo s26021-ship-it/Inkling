@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
@@ -62,6 +63,7 @@ fun BookRow(
     state: BookRowState,
     modifier: Modifier = Modifier,
     publication: String? = null,
+    coverImage: BookCoverImage? = null,
 ) {
     when (state) {
         is BookRowState.Action -> ResultRow(
@@ -72,6 +74,7 @@ fun BookRow(
                     author = author,
                     publication = publication,
                     coverColor = coverColor,
+                    coverImage = coverImage,
                     modifier = bookModifier.optionalClick(RectangleShape, state.onBookClick),
                 )
             },
@@ -89,7 +92,7 @@ fun BookRow(
         is BookRowState.OnShelf -> ResultRow(
             modifier = modifier.clickable(role = Role.Button, onClick = state.onClick),
             book = { bookModifier ->
-                ResultBook(title, author, publication, coverColor, bookModifier)
+                ResultBook(title, author, publication, coverColor, coverImage, bookModifier)
             },
             trailing = { OnShelfMark() },
         )
@@ -98,6 +101,7 @@ fun BookRow(
             title = title,
             author = author,
             coverColor = coverColor,
+            coverImage = coverImage,
             modifier = modifier
                 .clip(InklingTheme.shapes.md)
                 .background(
@@ -117,6 +121,7 @@ fun BookRow(
             title = title,
             author = author,
             coverColor = coverColor,
+            coverImage = coverImage,
             modifier = modifier
                 .clip(InklingTheme.shapes.md)
                 .clickable(role = Role.Button, onClick = state.onClick),
@@ -163,6 +168,7 @@ private fun ResultBook(
     author: String,
     publication: String?,
     coverColor: InklingCoverColor?,
+    coverImage: BookCoverImage?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -170,7 +176,7 @@ private fun ResultBook(
         horizontalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space16),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookCover(title, author, coverColor, BookCoverSize.Medium)
+        BookCover(title, author, coverColor, BookCoverSize.Medium, image = coverImage)
         BookText(
             title = title,
             author = author,
@@ -206,6 +212,7 @@ private fun CompactRow(
     title: String,
     author: String,
     coverColor: InklingCoverColor?,
+    coverImage: BookCoverImage?,
     @DrawableRes icon: Int?,
     iconSize: Dp,
     iconTint: Color,
@@ -220,7 +227,7 @@ private fun CompactRow(
         horizontalArrangement = Arrangement.spacedBy(spacing.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookCover(title, author, coverColor, BookCoverSize.XSmall)
+        BookCover(title, author, coverColor, BookCoverSize.XSmall, image = coverImage)
         BookText(title = title, author = author, modifier = Modifier.weight(1f))
         if (icon != null) {
             Icon(

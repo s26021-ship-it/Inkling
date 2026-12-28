@@ -204,6 +204,7 @@ private fun ReviewBookCard(book: ReviewBook) {
         coverTitle = book.title,
         coverAuthor = book.author,
         coverColor = book.coverColor.toInklingCoverColor(),
+        coverImage = book.coverImage,
         title = book.title,
         description = listOfNotNull(author, book.publisher?.takeIf(String::isNotBlank))
             .joinToString(),

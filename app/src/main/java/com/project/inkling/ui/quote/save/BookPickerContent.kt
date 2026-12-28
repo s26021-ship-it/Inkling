@@ -78,6 +78,7 @@ internal fun ColumnScope.BookPickerContent(
                         title = book.title,
                         author = book.author,
                         coverColor = book.coverColor,
+                        coverImage = book.coverImage,
                         state = BookRowState.Selectable(
                             isSelected = book.id == selectedBookId,
                             onClick = { onBookClick(book.id) },

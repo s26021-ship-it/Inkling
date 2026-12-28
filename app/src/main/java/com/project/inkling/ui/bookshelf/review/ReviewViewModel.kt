@@ -6,6 +6,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.BookCoverImage
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.draft.DraftKeeper
 import com.project.inkling.data.draft.DraftKey
 import com.project.inkling.data.draft.DraftStore
@@ -15,7 +17,6 @@ import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.SaveReviewResult
 import com.project.inkling.data.repository.blankToNull
 import com.project.inkling.domain.Book
-import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.CoverColor
 import com.project.inkling.domain.CurrentTime
 import com.project.inkling.domain.ReadingRecord
@@ -39,6 +40,7 @@ data class ReviewBook(
     val author: String,
     val publisher: String?,
     val coverColor: CoverColor?,
+    val coverImage: BookCoverImage? = null,
 )
 
 enum class ReviewError { INVALID_PERIOD, SAVE_FAILED }
@@ -274,7 +276,8 @@ class ReviewViewModel(
                 title = book.title,
                 author = book.author,
                 publisher = book.publisher,
-                coverColor = book.coverColor.takeIf { book.source == BookSource.MANUAL },
+                coverColor = book.coverColor,
+                coverImage = book.coverImage,
             ),
             review = review,
             status = ReadingStatus.valueOf(checkNotNull(savedStateHandle[KEY_STATUS])),

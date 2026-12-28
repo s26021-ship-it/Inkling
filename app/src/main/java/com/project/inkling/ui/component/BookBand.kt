@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
@@ -42,6 +43,7 @@ fun BookBand(
     onBookClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape,
+    coverImage: BookCoverImage? = null,
 ) {
     val spacing = InklingTheme.spacing
     val bandModifier = modifier
@@ -54,6 +56,7 @@ fun BookBand(
                 title = title,
                 author = author,
                 coverColor = coverColor,
+                coverImage = coverImage,
                 onClick = onBookClick,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -69,6 +72,7 @@ fun BookBand(
                 title = title,
                 author = author,
                 coverColor = coverColor,
+                coverImage = coverImage,
                 onClick = onBookClick,
                 modifier = Modifier.weight(1f),
             )
@@ -82,6 +86,7 @@ private fun SelectedBook(
     title: String?,
     author: String,
     coverColor: InklingCoverColor?,
+    coverImage: BookCoverImage?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,6 +106,7 @@ private fun SelectedBook(
                 title = title,
                 author = author,
                 color = coverColor,
+                image = coverImage,
                 size = BookCoverSize.Small,
                 // 띠와 회색 표지의 바탕색이 같아 표지가 보이지 않는다.
                 placeholderBackground = colors.surface.card,

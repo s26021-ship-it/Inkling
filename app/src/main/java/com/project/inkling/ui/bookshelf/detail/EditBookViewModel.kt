@@ -5,6 +5,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.BookCoverImage
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.UpdateResult
 import com.project.inkling.data.repository.blankToNull
@@ -37,12 +39,15 @@ sealed interface EditBookUiState {
     data class Content(
         val source: BookSource,
         val fields: EditBookFields,
-        /** 지금 보여 줄 표지 색. 직접 등록한 책이 아니면 null이다. */
+        /** 지금 보여 줄 표지 색. 색을 고른 적이 없으면 null이다. */
         val coverColor: CoverColor?,
         val canSave: Boolean,
         val hasChanges: Boolean,
         val isSaving: Boolean,
         val dialog: EditBookDialog?,
+        val coverImage: BookCoverImage? = null,
+        /** 도서관에 표지가 있는 책인지. */
+        val hasLibraryCover: Boolean = false,
     ) : EditBookUiState
 
     /** 화면을 닫는다. [isHandled]면 이미 닫았다. */
@@ -147,11 +152,9 @@ class EditBookViewModel(
         val content = EditBookUiState.Content(
             source = book.source,
             fields = fields,
-            coverColor = if (book.source == BookSource.MANUAL) {
-                savedStateHandle.get<Int>(KEY_COLOR)?.let(::CoverColor) ?: book.coverColor
-            } else {
-                null
-            },
+            coverColor = savedStateHandle.get<Int>(KEY_COLOR)?.let(::CoverColor) ?: book.coverColor,
+            coverImage = book.coverImage,
+            hasLibraryCover = book.coverUrl != null,
             canSave = false,
             hasChanges = false,
             isSaving = false,

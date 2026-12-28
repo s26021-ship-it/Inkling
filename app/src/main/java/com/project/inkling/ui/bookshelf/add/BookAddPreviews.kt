@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.project.inkling.domain.BookSearchFailure
 import com.project.inkling.domain.BookSearchResult
 import com.project.inkling.ui.component.LargeFontPreview
 import com.project.inkling.ui.component.LargeFontSheetPreview
@@ -87,6 +88,35 @@ private fun BookAddUnavailablePreview() {
     AddPreview("데미안", BookSearchState.Unavailable("데미안"))
 }
 
+@Preview(name = "책 추가(검색 중)", widthDp = 390, heightDp = 844)
+@LargeFontPreview
+@Composable
+private fun BookAddSearchingPreview() {
+    AddPreview("데미안", BookSearchState.Searching("데미안"))
+}
+
+@Preview(name = "책 추가(인터넷 끊김)", widthDp = 390, heightDp = 844)
+@LargeFontPreview
+@Composable
+private fun BookAddOfflinePreview() {
+    AddPreview("데미안", BookSearchState.Failed("데미안", BookSearchFailure.OFFLINE))
+}
+
+@Preview(name = "책 추가(다음 쪽 실패)", widthDp = 390, heightDp = 844)
+@LargeFontPreview
+@Composable
+private fun BookAddPartialFailurePreview() {
+    AddPreview(
+        query = "데미안",
+        search = BookSearchState.Results(
+            query = "데미안",
+            books = previewDemians,
+            isComplete = false,
+            failure = BookSearchFailure.OTHER,
+        ),
+    )
+}
+
 @Preview(name = "책 검색 시트 내용", widthDp = 390, showBackground = true)
 @LargeFontSheetPreview
 @Composable
@@ -98,6 +128,8 @@ private fun BookSearchSheetContentPreview() {
                 search = BookSearchState.Results("데미안", previewDemians),
                 onSearch = {},
                 onSelect = {},
+                onRetry = {},
+                onResultsEndReach = {},
             )
         }
     }

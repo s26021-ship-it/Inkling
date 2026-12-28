@@ -1,6 +1,7 @@
 package com.project.inkling.ui.quote.detail
 
 import androidx.compose.foundation.text.input.TextFieldState
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.domain.CoverColor
 import java.time.LocalDate
 
@@ -25,6 +26,7 @@ sealed interface QuoteDetailContent {
         val coverColor: CoverColor?,
         val thought: QuoteThoughtState,
         val otherQuotes: List<OtherQuote>,
+        val coverImage: BookCoverImage? = null,
     ) : QuoteDetailContent
 }
 

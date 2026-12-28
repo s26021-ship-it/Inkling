@@ -5,8 +5,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.BookSearchRepository
-import com.project.inkling.domain.BookSearchOutcome
+import com.project.inkling.domain.BookSearchCursor
+import com.project.inkling.domain.BookSearchFailure
 import com.project.inkling.domain.BookSearchResult
+import com.project.inkling.domain.withoutKnownBooks
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,7 +25,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 검색 입력을 따라 책을 찾는다. 두 글자 이상 입력하고 0.4초 멈추면 요청하고, 키보드의 검색 키는 바로 요청한다.
- * 요청은 한 번에 하나만 살아 있어 늦게 온 이전 답이 새 결과를 덮지 않는다.
+ * 요청은 한 번에 하나만 살아 있어 늦게 온 이전 답이 새 결과를 덮지 않는다. 다음 쪽은 보이는 줄 뒤에만 붙인다.
  */
 internal class BookSearcher(
     private val queryState: TextFieldState,
@@ -36,44 +38,61 @@ internal class BookSearcher(
     private val idSeed: String = savedStateHandle.get<String>(KEY_ID_SEED)
         ?: UUID.randomUUID().toString().also { savedStateHandle[KEY_ID_SEED] = it }
 
-    private val answer = MutableStateFlow<Answer?>(null)
+    private val shown = MutableStateFlow<Shown?>(null)
     private var requestJob: Job? = null
+    private var nextPageJob: Job? = null
     private var requestedQuery: String? = null
     private var startedQuery: String? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val state: Flow<BookSearchState> = answer.flatMapLatest(::toSearchState)
+    val state: Flow<BookSearchState> = shown.flatMapLatest(::toSearchState)
 
     fun start() {
         coroutineScope.launch {
-            snapshotFlow { queryState.text.toString().trim() }.collect(::onQueryChanged)
+            snapshotFlow { currentQuery() }.collect(::onQueryChanged)
         }
     }
 
     fun submit() {
-        val query = queryState.text.toString().trim()
+        val query = currentQuery()
         if (query.isEmpty()) return
+        val isRequesting = requestJob?.isActive == true || nextPageJob?.isActive == true
+        val isAnswered = (shown.value as? Answer)?.let { it.failure == null || it.hasBooks } == true
         val isHandled = query == requestedQuery && query == startedQuery &&
-            (requestJob?.isActive == true || answer.value?.outcome is BookSearchOutcome.Found)
+            (isRequesting || isAnswered)
         if (isHandled) return
 
-        requestJob?.cancel()
+        cancelRequests()
         requestedQuery = query
         requestJob = coroutineScope.launch { request(query) }
     }
 
+    /** 목록의 끝에 가까워졌다. 실패한 뒤에는 [retry]를 누를 때까지 더 받지 않는다. */
+    fun loadNextPage() {
+        val answer = shown.value as? Answer ?: return
+        if (answer.next != null && answer.failure == null) requestNextPage(answer)
+    }
+
+    /** 받지 못한 쪽부터 다시 받는다. */
+    fun retry() {
+        val answer = shown.value as? Answer ?: return
+        if (answer.failure != null) requestNextPage(answer)
+    }
+
+    private fun currentQuery(): String = queryState.text.toString().trim()
+
     private fun onQueryChanged(query: String) {
         if (query == requestedQuery) return
 
-        requestJob?.cancel()
+        cancelRequests()
         startedQuery = null
         // 다른 검색어의 "결과 없음"은 바로 치운다. 책 목록은 새 답이 올 때까지 둔다.
-        val shown = answer.value
-        if (shown != null && shown.query != query && !shown.hasBooks) answer.value = null
+        val previous = shown.value
+        if (previous != null && previous.query != query && !previous.hasBooks) shown.value = null
 
         if (query.length < MIN_QUERY_LENGTH) {
             requestedQuery = null
-            answer.value = null
+            shown.value = null
             return
         }
         requestedQuery = query
@@ -83,33 +102,75 @@ internal class BookSearcher(
         }
     }
 
-    private suspend fun request(query: String) {
-        startedQuery = query
-        val outcome = searchRepository.search(query)
-        // 취소를 따르지 않는 구현이 늦게 돌려줘도 버린다.
-        currentCoroutineContext().ensureActive()
-        answer.value = Answer(query, outcome)
+    private fun cancelRequests() {
+        requestJob?.cancel()
+        nextPageJob?.cancel()
     }
 
-    private fun toSearchState(shown: Answer?): Flow<BookSearchState> {
-        if (shown == null) return flowOf(BookSearchState.Idle)
-        return when (val outcome = shown.outcome) {
-            BookSearchOutcome.Unavailable -> flowOf(BookSearchState.Unavailable(shown.query))
+    private suspend fun request(query: String) {
+        startedQuery = query
+        if (shown.value?.hasBooks != true) shown.value = Searching(query)
+        val page = searchRepository.searchPage(query)
+        // 취소를 따르지 않는 구현이 늦게 돌려줘도 버린다.
+        currentCoroutineContext().ensureActive()
+        shown.value = Answer(query, page.books, page.next, page.failure)
+    }
 
-            is BookSearchOutcome.Found -> if (outcome.books.isEmpty()) {
-                flowOf(BookSearchState.NoResults(shown.query))
-            } else {
-                // 결과와 "책장에 있음"이 어긋나지 않게 같은 흐름에서 짝짓는다.
-                val foundBooks = withIds(outcome.books)
-                bookRepository.observeShelfMatches(outcome.books).map { matches ->
-                    BookSearchState.Results(
-                        query = shown.query,
-                        books = foundBooks.mapIndexed { index, found ->
-                            found.copy(shelfBookId = matches[index])
-                        },
-                    )
-                }
+    private fun requestNextPage(answer: Answer) {
+        // 새 검색어를 치는 동안 남아 있는 옛 목록에는 이어 붙이지 않는다.
+        val isCurrent = answer.query == currentQuery() && answer.query == requestedQuery
+        val isRequesting = requestJob?.isActive == true || nextPageJob?.isActive == true
+        if (!isCurrent || isRequesting) return
+
+        nextPageJob = coroutineScope.launch {
+            if (!answer.hasBooks) shown.value = Searching(answer.query)
+            var latest = answer
+            // 모두 이미 보이는 책이면 목록이 그대로라 스크롤 신호가 다시 오지 않는다.
+            for (attempt in 1..MAX_PAGES_AT_ONCE) {
+                latest = withNextPage(latest)
+                val hasNewBooks = latest.books.size > answer.books.size
+                if (hasNewBooks || latest.next == null || latest.failure != null) break
             }
+            shown.value = latest
+        }
+    }
+
+    private suspend fun withNextPage(answer: Answer): Answer {
+        val page = searchRepository.searchPage(answer.query, answer.next)
+        currentCoroutineContext().ensureActive()
+        return answer.copy(
+            books = answer.books + withoutKnownBooks(page.books, known = answer.books),
+            next = page.next,
+            failure = page.failure,
+        )
+    }
+
+    private fun toSearchState(shown: Shown?): Flow<BookSearchState> = when (shown) {
+        null -> flowOf(BookSearchState.Idle)
+        is Searching -> flowOf(BookSearchState.Searching(shown.query))
+        is Answer -> if (shown.hasBooks) toResults(shown) else flowOf(toEmptyState(shown))
+    }
+
+    private fun toEmptyState(answer: Answer): BookSearchState = when (answer.failure) {
+        null -> BookSearchState.NoResults(answer.query)
+        BookSearchFailure.UNAVAILABLE -> BookSearchState.Unavailable(answer.query)
+        BookSearchFailure.OFFLINE, BookSearchFailure.OTHER ->
+            BookSearchState.Failed(answer.query, answer.failure)
+    }
+
+    // 결과와 "책장에 있음"이 어긋나지 않게 같은 흐름에서 짝짓는다.
+    private fun toResults(answer: Answer): Flow<BookSearchState> {
+        // id는 몇 번째로 겹친 책인지로 구분하므로 쪽마다가 아니라 받은 목록 전체에 매긴다.
+        val foundBooks = withIds(answer.books)
+        return bookRepository.observeShelfMatches(answer.books).map { matches ->
+            BookSearchState.Results(
+                query = answer.query,
+                books = foundBooks.mapIndexed { index, found ->
+                    found.copy(shelfBookId = matches[index])
+                },
+                isComplete = answer.next == null && answer.failure == null,
+                failure = answer.failure,
+            )
         }
     }
 
@@ -134,14 +195,30 @@ internal class BookSearcher(
         }
     }
 
-    private data class Answer(val query: String, val outcome: BookSearchOutcome) {
+    /** 지금 보여 줄 것과 그 검색어. */
+    private sealed interface Shown {
+        val query: String
         val hasBooks: Boolean
-            get() = outcome is BookSearchOutcome.Found && outcome.books.isNotEmpty()
+    }
+
+    private data class Searching(override val query: String) : Shown {
+        override val hasBooks = false
+    }
+
+    private data class Answer(
+        override val query: String,
+        val books: List<BookSearchResult>,
+        val next: BookSearchCursor?,
+        val failure: BookSearchFailure?,
+    ) : Shown {
+        override val hasBooks: Boolean
+            get() = books.isNotEmpty()
     }
 
     private companion object {
         const val KEY_ID_SEED = "searchIdSeed"
         const val MIN_QUERY_LENGTH = 2
         const val DEBOUNCE_MILLIS = 400L
+        const val MAX_PAGES_AT_ONCE = 5
     }
 }
