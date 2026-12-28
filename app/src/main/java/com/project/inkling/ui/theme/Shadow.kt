@@ -8,6 +8,12 @@ import androidx.compose.ui.unit.dp
 /** `Modifier.dropShadow(shape, InklingTheme.shadows.floating)`처럼 배경보다 먼저 적용한다. */
 @Immutable
 data class InklingShadows(
+    // 테두리가 있는 흰 카드에 겹쳐 쓰므로 옅게 한다.
+    val card: Shadow = Shadow(
+        radius = 8.dp,
+        color = Navy900.copy(alpha = 0.06f),
+        offset = DpOffset(x = 0.dp, y = 2.dp),
+    ),
     val floating: Shadow = Shadow(
         radius = 16.dp,
         color = Navy900.copy(alpha = 0.16f),
