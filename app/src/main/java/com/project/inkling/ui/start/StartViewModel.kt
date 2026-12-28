@@ -3,6 +3,7 @@ package com.project.inkling.ui.start
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.repository.SettingsRepository
+import com.project.inkling.domain.QuoteFont
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,12 @@ class StartViewModel(private val settingsRepository: SettingsRepository) : ViewM
     /** 읽기 전에는 null이다. */
     val isStartScreenSeen: StateFlow<Boolean?> = settingsRepository.observeSettings()
         .map { it.isStartScreenSeen }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** 읽기 전에는 null이다. */
+    val quoteFont: StateFlow<QuoteFont?> = settingsRepository.observeSettings()
+        .map { it.quoteFont }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

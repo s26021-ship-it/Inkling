@@ -1,6 +1,7 @@
 package com.project.inkling.data.repository
 
 import com.project.inkling.domain.AppSettings
+import com.project.inkling.domain.QuoteFont
 import java.time.LocalTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +51,10 @@ class InMemorySettingsRepository(
         if (!bookPresence.hasBook(bookId)) return UpdateResult.NotFound
         updateSettings { settings -> settings.copy(lastSelectedBookId = bookId) }
         return UpdateResult.Updated
+    }
+
+    override suspend fun setQuoteFont(quoteFont: QuoteFont) {
+        updateSettings { settings -> settings.copy(quoteFont = quoteFont) }
     }
 
     private fun updateSettings(change: (AppSettings) -> AppSettings) {

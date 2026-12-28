@@ -161,7 +161,7 @@ private fun ShareCardQuote(
             typography.quoteDetail,
             typography.quoteHeroLong,
             typography.quoteList,
-            typography.quotePage.copy(lineHeight = typography.bodyMd.lineHeight),
+            typography.quoteSmall.copy(lineHeight = typography.bodyMd.lineHeight),
         ).map { it.breakingAtSpaces().copy(textAlign = TextAlign.Center) }
     }
     val fit = remember(quote, thought, availableSize, density, textMeasurer, quoteStyles) {

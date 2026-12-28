@@ -27,6 +27,14 @@ internal val NotoSansKrFontFamily = FontFamily(
     variableFont(R.font.noto_sans_kr, FontWeight.Bold),
 )
 
+internal val NanumMyeongjoFontFamily = regularFontFamily(R.font.nanum_myeongjo)
+internal val GowunBatangFontFamily = regularFontFamily(R.font.gowun_batang)
+internal val GowunDodumFontFamily = regularFontFamily(R.font.gowun_dodum)
+internal val NanumPenFontFamily = regularFontFamily(R.font.nanum_pen_script)
+
+// 굵기가 하나뿐인 정적 글꼴이라 축을 지정하지 않는다.
+private fun regularFontFamily(resId: Int) = FontFamily(Font(resId, FontWeight.Normal))
+
 // 가변 글꼴은 wght 축을 지정하지 않으면 기본 인스턴스(Noto Serif KR 200, Noto Sans KR 100)로 그려질 수 있다.
 @OptIn(ExperimentalTextApi::class)
 private fun variableFont(
@@ -49,6 +57,9 @@ data class InklingTypography(
     val quoteDetail: TextStyle = serifStyle(fontSize = 24, lineHeight = 40),
     val quoteHeroLong: TextStyle = serifStyle(fontSize = 22, lineHeight = 36),
     val quoteList: TextStyle = serifStyle(fontSize = 17, lineHeight = 28),
+    val quoteCard: TextStyle = serifStyle(fontSize = 20, lineHeight = 36),
+    val quoteSmall: TextStyle = serifStyle(fontSize = 15, lineHeight = 32),
+    /** 촬영한 책 페이지. 고른 문장 글꼴을 따르지 않는다. */
     val quotePage: TextStyle = serifStyle(fontSize = 15, lineHeight = 32),
     val titleScreen: TextStyle = serifStyle(fontSize = 28, lineHeight = 40),
     val titleSection: TextStyle = serifStyle(fontSize = 20, lineHeight = 28),
@@ -68,6 +79,35 @@ data class InklingTypography(
     val numberRating: TextStyle = sansStyle(FontWeight.Bold, fontSize = 24, lineHeight = 32),
     val numberMd: TextStyle = sansStyle(FontWeight.Bold, fontSize = 17, lineHeight = 24),
 )
+
+/**
+ * 책 문장에 쓰는 글꼴.
+ *
+ * @property sizeScale 글자가 작아 보이는 글꼴을 키우는 배율. 줄 높이는 바꾸지 않는다.
+ */
+@Immutable
+internal data class InklingQuoteTypeface(
+    val fontFamily: FontFamily,
+    val sizeScale: Float = 1f,
+)
+
+/** 책 문장 스타일의 글꼴과 글자 크기만 바꾼다. */
+internal fun InklingTypography.withQuoteTypeface(
+    typeface: InklingQuoteTypeface,
+): InklingTypography {
+    fun TextStyle.inTypeface() = copy(
+        fontFamily = typeface.fontFamily,
+        fontSize = fontSize * typeface.sizeScale,
+    )
+    return copy(
+        quoteHero = quoteHero.inTypeface(),
+        quoteDetail = quoteDetail.inTypeface(),
+        quoteHeroLong = quoteHeroLong.inTypeface(),
+        quoteList = quoteList.inTypeface(),
+        quoteCard = quoteCard.inTypeface(),
+        quoteSmall = quoteSmall.inTypeface(),
+    )
+}
 
 private fun logoStyle(fontSize: Int, lineHeight: Int) =
     inklingTextStyle(PlayfairDisplayFontFamily, FontWeight.Bold, fontSize, lineHeight, FontStyle.Italic)

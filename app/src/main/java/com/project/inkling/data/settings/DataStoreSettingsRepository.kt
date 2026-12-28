@@ -7,9 +7,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.project.inkling.data.repository.InMemorySettingsRepository
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.domain.AppSettings
+import com.project.inkling.domain.QuoteFont
 import java.io.IOException
 import java.time.LocalTime
 import java.time.temporal.ChronoField
@@ -22,8 +24,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /**
- * 시작 화면과 알림 안내를 봤는지, 알림 켬과 시간을 [dataStore]에 남기고, 마지막에 고른 책은
- * [memory]에 맡긴다. 파일에 쓰지 못해도 이번 실행에서는 바꾼 값으로 이어 간다.
+ * 시작 화면과 알림 안내를 봤는지, 알림 켬과 시간, 문장 글꼴을 [dataStore]에 남기고, 마지막에
+ * 고른 책은 [memory]에 맡긴다. 파일에 쓰지 못해도 이번 실행에서는 바꾼 값으로 이어 간다.
  */
 class DataStoreSettingsRepository(
     private val memory: InMemorySettingsRepository,
@@ -35,13 +37,13 @@ class DataStoreSettingsRepository(
     }
 
     // 끈 것도 남겨야 하므로 "봄"처럼 파일의 값과 합치지 않고 덮어쓴다.
-    private val changedNotification = MutableStateFlow(ChangedNotification())
+    private val changedSettings = MutableStateFlow(ChangedSettings())
 
     override fun observeSettings(): Flow<AppSettings> =
         combine(
             memory.observeSettings(),
             stored,
-            changedNotification,
+            changedSettings,
         ) { settings, preferences, changed ->
             settings.copy(
                 isStartScreenSeen =
@@ -54,6 +56,9 @@ class DataStoreSettingsRepository(
                 notificationTime = (changed.minuteOfDay ?: preferences[NotificationMinute])
                     ?.toTimeOrNull()
                     ?: settings.notificationTime,
+                quoteFont = changed.quoteFont
+                    ?: preferences[QuoteFontId]?.let(QuoteFont::fromId)
+                    ?: settings.quoteFont,
             )
         }
 
@@ -68,14 +73,19 @@ class DataStoreSettingsRepository(
     }
 
     override suspend fun setNotificationEnabled(isEnabled: Boolean) {
-        changedNotification.update { it.copy(isEnabled = isEnabled) }
+        changedSettings.update { it.copy(isEnabled = isEnabled) }
         store { preferences -> preferences[NotificationEnabled] = isEnabled }
     }
 
     override suspend fun setNotificationTime(time: LocalTime) {
         val minuteOfDay = time.get(ChronoField.MINUTE_OF_DAY)
-        changedNotification.update { it.copy(minuteOfDay = minuteOfDay) }
+        changedSettings.update { it.copy(minuteOfDay = minuteOfDay) }
         store { preferences -> preferences[NotificationMinute] = minuteOfDay }
+    }
+
+    override suspend fun setQuoteFont(quoteFont: QuoteFont) {
+        changedSettings.update { it.copy(quoteFont = quoteFont) }
+        store { preferences -> preferences[QuoteFontId] = quoteFont.id }
     }
 
     private suspend fun store(change: (MutablePreferences) -> Unit) {
@@ -92,10 +102,11 @@ class DataStoreSettingsRepository(
     private fun Int.toTimeOrNull(): LocalTime? =
         takeIf { it in 0 until MINUTES_PER_DAY }?.let { LocalTime.of(it / 60, it % 60) }
 
-    /** 이번 실행에서 바꾼 알림 설정. null은 바꾸지 않은 것이다. */
-    private data class ChangedNotification(
+    /** 이번 실행에서 바꾼 설정. null은 바꾸지 않은 것이다. */
+    private data class ChangedSettings(
         val isEnabled: Boolean? = null,
         val minuteOfDay: Int? = null,
+        val quoteFont: QuoteFont? = null,
     )
 
     private companion object {
@@ -104,5 +115,6 @@ class DataStoreSettingsRepository(
         val NotificationGuideSeen = booleanPreferencesKey("notification_guide_seen")
         val NotificationEnabled = booleanPreferencesKey("notification_enabled")
         val NotificationMinute = intPreferencesKey("notification_minute")
+        val QuoteFontId = stringPreferencesKey("quote_font")
     }
 }
