@@ -97,8 +97,14 @@ private fun SettingsContent(
         }
 
         InklingToastHost(
-            toast = content.toastId?.let { toastId ->
-                InklingToastMessage(toastId, stringResource(R.string.settings_preparing))
+            toast = content.toast?.let { toast ->
+                InklingToastMessage(
+                    id = toast.id,
+                    text = stringResource(
+                        toast.message.textId,
+                        *toast.message.arguments.toTypedArray(),
+                    ),
+                )
             },
             onAction = {},
             onDismiss = { toast -> actions.onToastDismiss(toast.id) },
@@ -107,6 +113,8 @@ private fun SettingsContent(
     }
 
     content.deleteDialog?.let { dialog -> DeleteRecordsConfirmDialog(dialog, actions) }
+
+    content.backupDialog?.let { dialog -> BackupConfirmDialog(dialog, actions) }
 
     content.timePickerTime?.let { time ->
         NotificationTimeSheet(

@@ -34,6 +34,12 @@ interface BookDao {
     )
     fun observeCount(status: String, firstDate: String, lastDate: String): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM Book")
+    suspend fun count(): Int
+
+    @Query("SELECT * FROM Book ORDER BY createdAt, id")
+    suspend fun findAll(): List<BookEntity>
+
     @Query("SELECT EXISTS(SELECT 1 FROM Book WHERE id = :bookId)")
     fun observeExists(bookId: String): Flow<Boolean>
 

@@ -2,6 +2,7 @@ package com.project.inkling.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.R
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.data.repository.RecordsRepository
@@ -9,6 +10,7 @@ import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.domain.CurrentTime
 import java.time.LocalTime
 import java.time.YearMonth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,7 +33,7 @@ class SettingsViewModel(
 ) : ViewModel() {
     private val deleteDialog = MutableStateFlow<DeleteRecordsDialog?>(null)
     private val timePickerTime = MutableStateFlow<LocalTime?>(null)
-    private val toastId = MutableStateFlow<Long?>(null)
+    private val toast = MutableStateFlow<SettingsToast?>(null)
     private var confirmedPickerTime: LocalTime? = null
     private var lastToastId = 0L
 
@@ -45,8 +47,8 @@ class SettingsViewModel(
         settingsRepository.observeSettings(),
         deleteDialog,
         timePickerTime,
-        toastId,
-    ) { counts, settings, dialog, pickerTime, currentToastId ->
+        toast,
+    ) { counts, settings, dialog, pickerTime, currentToast ->
         SettingsUiState.Content(
             finishedBookCount = counts.finishedBooks,
             quoteCount = counts.quotes,
@@ -55,7 +57,7 @@ class SettingsViewModel(
             notificationTime = settings.notificationTime,
             deleteDialog = dialog,
             timePickerTime = pickerTime,
-            toastId = currentToastId,
+            toast = currentToast,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -107,7 +109,15 @@ class SettingsViewModel(
         if (dialog == null || dialog.isClearing) return
         deleteDialog.value = dialog.copy(isClearing = true)
         viewModelScope.launch {
-            recordsRepository.clearAllRecords()
+            try {
+                recordsRepository.clearAllRecords()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                deleteDialog.value = null
+                showToast(SettingsMessage(R.string.settings_delete_failed))
+                return@launch
+            }
             deleteDialog.value = null
             _isRecordsCleared.value = true
         }
@@ -117,13 +127,16 @@ class SettingsViewModel(
     fun consumeRecordsCleared(): Boolean =
         _isRecordsCleared.compareAndSet(expect = true, update = false)
 
-    fun showPreparingToast() {
+    fun showPreparingToast() = showToast(SettingsMessage(R.string.settings_preparing))
+
+    // 번호가 겹치지 않도록 이 화면의 토스트는 모두 여기서 띄운다.
+    fun showToast(message: SettingsMessage) {
         lastToastId += 1
-        toastId.value = lastToastId
+        toast.value = SettingsToast(lastToastId, message)
     }
 
     fun dismissToast(dismissedId: Long) {
-        toastId.compareAndSet(expect = dismissedId, update = null)
+        toast.update { current -> current?.takeUnless { it.id == dismissedId } }
     }
 
     // 날짜는 구독할 때마다 다시 읽어, 화면에 돌아오면 해와 달이 바뀐 것을 반영한다.

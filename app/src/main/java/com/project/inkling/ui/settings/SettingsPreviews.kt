@@ -2,6 +2,7 @@ package com.project.inkling.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.project.inkling.R
 import com.project.inkling.ui.component.LargeFontPreview
 import com.project.inkling.ui.component.LargeFontSheetPreview
 import com.project.inkling.ui.theme.InklingTheme
@@ -55,7 +56,24 @@ private fun SettingsClearingPreview() = SettingsPreview(
 @Preview(name = "토스트", widthDp = 390, heightDp = 844)
 @LargeFontPreview
 @Composable
-private fun SettingsToastPreview() = SettingsPreview(SampleContent.copy(toastId = 1))
+private fun SettingsToastPreview() = SettingsPreview(
+    SampleContent.copy(
+        toast = SettingsToast(id = 1, SettingsMessage(R.string.settings_preparing)),
+    ),
+)
+
+@Preview(name = "백업 만들기 확인", widthDp = 390, heightDp = 844)
+@LargeFontPreview
+@Composable
+private fun SettingsCreateBackupPreview() =
+    SettingsPreview(SampleContent.copy(backupDialog = BackupDialog.Create))
+
+@Preview(name = "백업 가져오기 확인", widthDp = 390, heightDp = 844)
+@LargeFontPreview
+@Composable
+private fun SettingsImportBackupPreview() = SettingsPreview(
+    SampleContent.copy(backupDialog = BackupDialog.Import(bookCount = 12, quoteCount = 48)),
+)
 
 @Preview(name = "기록 없음", widthDp = 390, heightDp = 844)
 @LargeFontPreview

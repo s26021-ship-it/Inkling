@@ -1,7 +1,9 @@
 package com.project.inkling.ui.settings
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +15,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.project.inkling.data.DeviceCurrentTime
+import com.project.inkling.data.backup.BackupCreateResult
+import com.project.inkling.data.backup.BackupFile
+import com.project.inkling.data.backup.BackupReadResult
+import com.project.inkling.data.backup.BackupRepository
+import com.project.inkling.data.backup.ImportedCounts
+import com.project.inkling.data.backup.backupOf
+import com.project.inkling.data.backup.sampleBook
+import com.project.inkling.data.backup.sampleQuote
 import com.project.inkling.data.repository.InMemoryBookRepository
 import com.project.inkling.data.repository.InMemoryQuoteRepository
 import com.project.inkling.data.repository.InMemoryRecordStore
@@ -55,19 +65,25 @@ class SettingsRouteTest {
     private var isPermitted by mutableStateOf(true)
     private var clearedCount = 0
     private var openSettingsCount = 0
-    private val navigationEvents = mutableListOf<String>()
+    private var backCount = 0
+    private var importedCount = 0
+    private val backups = FakeBackupRepository()
+    private val backupViewModel = BackupViewModel(backups, currentTime)
+    private val documentPicker = FakeDocumentPicker()
 
     private val route: @Composable () -> Unit = {
         InklingTheme {
-            SettingsRoute(
-                onBackClick = { navigationEvents += "back" },
-                onOpenNotificationSettings = { openSettingsCount++ },
-                onCreateBackup = { navigationEvents += "createBackup" },
-                onImportBackup = { navigationEvents += "importBackup" },
-                onRecordsCleared = { clearedCount++ },
-                isNotificationPermitted = isPermitted,
-                viewModel = viewModel,
-            )
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides documentPicker) {
+                SettingsRoute(
+                    onBackClick = { backCount++ },
+                    onOpenNotificationSettings = { openSettingsCount++ },
+                    onRecordsCleared = { clearedCount++ },
+                    isNotificationPermitted = isPermitted,
+                    onRecordsImported = { importedCount++ },
+                    viewModel = viewModel,
+                    backupViewModel = backupViewModel,
+                )
+            }
         }
     }
 
@@ -76,15 +92,62 @@ class SettingsRouteTest {
         rule.setContent(route)
 
         rule.onNodeWithContentDescription("뒤로").performClick()
-        rule.runOnIdle { assertEquals(listOf("back"), navigationEvents) }
-        rule.onNodeWithText("백업 파일 만들기").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(listOf("back", "createBackup"), navigationEvents) }
-        rule.onNodeWithText("백업 파일 가져오기").performScrollTo().performClick()
+
         rule.runOnIdle {
-            assertEquals(listOf("back", "createBackup", "importBackup"), navigationEvents)
+            assertEquals(1, backCount)
             assertEquals(0, clearedCount)
             assertEquals(0, openSettingsCount)
         }
+    }
+
+    @Test
+    fun createBackup_asksThenSavesToThePickedDocument() {
+        rule.setContent(route)
+
+        rule.onNodeWithText("백업 파일 만들기").performScrollTo().performClick()
+        rule.onNodeWithText("백업 파일을 만들까요?").assertIsDisplayed()
+        rule.onNodeWithText("파일 만들기").performClick()
+
+        rule.onNodeWithText("백업 파일을 만들었어요").assertIsDisplayed()
+        rule.runOnIdle {
+            assertEquals(
+                listOf<Any?>("inkling-backup-${currentTime.today()}.json"),
+                documentPicker.launchedInputs,
+            )
+            assertEquals(listOf(PICKED_DOCUMENT_URI), backups.createdUris)
+        }
+    }
+
+    @Test
+    fun importBackup_showsCountsAndReportsNewRecordsOnce() {
+        val restorationTester = StateRestorationTester(rule)
+        restorationTester.setContent(route)
+
+        rule.onNodeWithText("백업 파일 가져오기").performScrollTo().performClick()
+        rule.onNodeWithText("책 1권과 문장 2개가 들어 있어요. 지금 기록은 그대로 두고 없는 기록만 더해요.")
+            .assertIsDisplayed()
+        rule.runOnIdle { assertEquals(0, importedCount) }
+        rule.onNodeWithText("가져오기").performClick()
+
+        rule.onNodeWithText("책 0권과 문장 2개를 가져왔어요").assertIsDisplayed()
+        restorationTester.emulateSavedInstanceStateRestore()
+        rule.runOnIdle { assertEquals(1, importedCount) }
+    }
+
+    @Test
+    fun cancelledOrMissingPicker_leavesTheScreenUsable() {
+        documentPicker.pickedUri = null
+        rule.setContent(route)
+        rule.onNodeWithText("백업 파일 가져오기").performScrollTo().performClick()
+        rule.onNodeWithText("백업 파일을 가져올까요?").assertDoesNotExist()
+
+        documentPicker.isMissing = true
+        rule.onNodeWithText("백업 파일 가져오기").performClick()
+        rule.onNodeWithText("파일을 읽지 못했어요. 다시 시도해 주세요").assertIsDisplayed()
+
+        rule.onNodeWithText("백업 파일 만들기").performClick()
+        rule.onNodeWithText("파일 만들기").performClick()
+        rule.onNodeWithText("백업 파일을 만들지 못했어요. 다시 시도해 주세요").assertIsDisplayed()
     }
 
     @Test
@@ -167,4 +230,24 @@ class SettingsRouteTest {
     }
 
     private fun savedSettings() = runBlocking { settings.observeSettings().first() }
+
+    private class FakeBackupRepository : BackupRepository {
+        val createdUris = mutableListOf<String>()
+
+        override suspend fun countBooks() = 1
+
+        override suspend fun createBackup(documentUri: String): BackupCreateResult {
+            createdUris += documentUri
+            return BackupCreateResult.CREATED
+        }
+
+        override suspend fun readBackup(documentUri: String) = BackupReadResult.Ready(
+            backupOf(
+                books = listOf(sampleBook("b")),
+                quotes = listOf(sampleQuote("1", "b"), sampleQuote("2", "b")),
+            ),
+        )
+
+        override suspend fun importBackup(file: BackupFile) = ImportedCounts(books = 0, quotes = 2)
+    }
 }

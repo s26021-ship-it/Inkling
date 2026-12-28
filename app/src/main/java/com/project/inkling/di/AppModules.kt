@@ -20,6 +20,7 @@ val appModules = listOf(
     appModule,
     databaseModule,
     searchModule,
+    backupModule,
     bookAddModule,
     bookshelfModule,
     captureModule,

@@ -104,7 +104,7 @@ internal class RecordTestFixture(
     otherDrafts: DraftStore? = null,
 ) {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val quoteDeletions = QuoteDeletions(database, applicationScope)
+    val quoteDeletions = QuoteDeletions(database, applicationScope)
     private val roomBooks = RoomBookRepository(database, quoteDeletions, time)
     val books: BookRepository = roomBooks
     val quotes: QuoteRepository =
