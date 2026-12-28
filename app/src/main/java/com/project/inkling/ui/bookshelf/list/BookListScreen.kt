@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.project.inkling.R
 import com.project.inkling.domain.BookSort
@@ -414,11 +416,22 @@ private fun ChipsWithSort(
 @Composable
 private fun SortButton(sort: BookSort, onClick: () -> Unit) {
     val color = InklingTheme.colors.text.accent
+    val pressStart = InklingTheme.spacing.space4
     Row(
         modifier = Modifier
+            // 글자와 화살표 자리는 그대로 두고 눌림 표시만 양옆으로 넓힌다.
+            .layout { measurable, constraints ->
+                val start = pressStart.roundToPx()
+                val extraWidth = start + SortPressEnd.roundToPx()
+                val placeable = measurable.measure(constraints.offset(horizontal = extraWidth))
+                layout(placeable.width - extraWidth, placeable.height) {
+                    placeable.placeRelative(-start, 0)
+                }
+            }
             .clip(InklingTheme.shapes.sm)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = SortButtonHeight),
+            .heightIn(min = SortButtonHeight)
+            .padding(start = pressStart, end = SortPressEnd),
         horizontalArrangement = Arrangement.spacedBy(SortIconSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -493,6 +506,9 @@ private val AddIconSize = 20.dp
 private val SortButtonHeight = 44.dp
 private val SortIconSize = 16.dp
 private val SortIconSpacing = 2.dp
+
+// 화살표 그림 안에 빈 곳이 있어, 보이는 여백이 글자 앞과 같아지려면 이만큼이면 된다.
+private val SortPressEnd = 1.5.dp
 
 private val previewBooks = listOf(
     BookListItem("1", "데미안", "헤르만 헤세", null, 9, ReadingStatus.FINISHED, 3),

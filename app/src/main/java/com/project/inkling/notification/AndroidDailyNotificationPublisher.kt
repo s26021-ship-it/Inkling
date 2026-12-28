@@ -1,11 +1,13 @@
 package com.project.inkling.notification
 
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.window.SplashScreen
 import androidx.core.app.NotificationCompat
 import com.project.inkling.MainActivity
 import com.project.inkling.R
@@ -74,6 +76,10 @@ internal class AndroidDailyNotificationPublisher(
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(EXTRA_QUOTE_ID, quoteId),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        // 알림에서 켜면 시스템이 로고 없는 스플래시를 고르므로 로고가 있는 것을 지정한다.
+        ActivityOptions.makeBasic()
+            .setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON)
+            .toBundle(),
     )
 
     private companion object {
