@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import com.project.inkling.ui.theme.InklingTheme
 import kotlin.math.roundToInt
 
@@ -74,10 +73,10 @@ internal fun underlinedQuoteAppearance(style: UnderlinedQuoteStyle): UnderlinedQ
             textColor = colors.text.inverse,
         )
 
-        // 28dp 글의 줄 사이를 8dp 벌리려고 줄 높이를 36으로 둔다. 글자가 4씩 내려가므로 첫 줄 위에서
-        // 그만큼 덜어 낸다. 두 줄이면 68이 된다.
+        // quoteCard는 28dp 글의 줄 사이를 8dp 벌리려고 줄 높이가 36이다. 글자가 4씩 내려가므로 첫 줄
+        // 위에서 그만큼 덜어 낸다. 두 줄이면 68이 된다.
         UnderlinedQuoteStyle.Card -> UnderlinedQuoteAppearance(
-            textStyle = typography.titleSection.copy(lineHeight = CardLineHeight),
+            textStyle = typography.quoteCard,
             textColor = colors.text.primary,
             firstLineTrim = 4f / 36f,
         )
@@ -95,5 +94,3 @@ internal fun Modifier.trimFirstLineTop(
         placeable.place(0, -trimmedHeight)
     }
 }
-
-private val CardLineHeight = 36.sp

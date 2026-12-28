@@ -1,6 +1,7 @@
 package com.project.inkling.data.repository
 
 import com.project.inkling.domain.AppSettings
+import com.project.inkling.domain.QuoteFont
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 
@@ -22,4 +23,7 @@ interface SettingsRepository {
 
     // 문장을 저장할 때 미리 골라 둘 책을 기억한다. 책이 없으면 바꾸지 않는다.
     suspend fun setLastSelectedBook(bookId: String): UpdateResult
+
+    // 앱 전체의 책 문장에 쓸 글꼴을 저장한다.
+    suspend fun setQuoteFont(quoteFont: QuoteFont)
 }

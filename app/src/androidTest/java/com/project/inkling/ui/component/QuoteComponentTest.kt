@@ -1,5 +1,6 @@
 package com.project.inkling.ui.component
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +39,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.project.inkling.domain.QuoteFont
+import com.project.inkling.ui.format.toInklingQuoteTypeface
 import com.project.inkling.ui.theme.InklingColors
 import com.project.inkling.ui.theme.InklingIcons
+import com.project.inkling.ui.theme.InklingQuoteTheme
 import com.project.inkling.ui.theme.InklingTypography
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -160,6 +164,21 @@ class QuoteComponentTest {
     }
 
     @Test
+    fun pickedQuoteRow_followsQuoteFont() {
+        val typeface = QuoteFont.NANUM_PEN.toInklingQuoteTypeface()
+        rule.setContent {
+            SizedContent(350.dp) {
+                InklingQuoteTheme(typeface) { PickedQuoteRow(1, "담은 문장", {}, {}) }
+            }
+        }
+
+        assertEquals(
+            typeface.fontFamily,
+            unmerged("담은 문장").textLayout().layoutInput.style.fontFamily,
+        )
+    }
+
+    @Test
     fun numberBadge_growsWithFont() {
         var fontScale by mutableStateOf(1f)
         rule.setContent {
@@ -176,32 +195,56 @@ class QuoteComponentTest {
     }
 
     @Test
-    fun quoteCard_readingAndEditingDrawTheSamePixels() {
+    fun quoteCard_readingAndEditingDrawTheSamePixels_inEveryFont() {
         val quote = "네 장미를 그토록 소중하게 만든 건 네가 장미에게 들인 시간이야.\n\n빈 줄 다음"
         val quoteState = TextFieldState(quote)
         var isEditing by mutableStateOf(false)
+        var quoteFont by mutableStateOf(QuoteFont.DEFAULT)
         rule.setContent {
             SizedContent(350.dp) {
-                QuoteWithBookCard(
-                    quoteState = quoteState,
-                    isEditing = isEditing,
-                    onEditRequest = {},
-                    placeholder = "",
-                    modifier = Modifier.testTag("card"),
-                ) {}
+                InklingQuoteTheme(quoteFont.toInklingQuoteTypeface()) {
+                    QuoteWithBookCard(
+                        quoteState = quoteState,
+                        isEditing = isEditing,
+                        onEditRequest = {},
+                        placeholder = "",
+                        modifier = Modifier.testTag("card"),
+                    ) {}
+                }
             }
         }
-        val reading = rule.onNodeWithTag("card").captureToImage().asAndroidBitmap()
-        rule.mainClock.autoAdvance = false
 
-        rule.runOnUiThread { isEditing = true }
-        rule.mainClock.advanceTimeByFrame()
-        rule.mainClock.advanceTimeByFrame()
-        val editing = rule.onNodeWithTag("card").captureToImage().asAndroidBitmap()
+        val readings = QuoteFont.entries.map { font ->
+            rule.runOnUiThread {
+                quoteFont = font
+                isEditing = false
+            }
+            rule.waitForIdle()
+            assertEquals(
+                font.toInklingQuoteTypeface().fontFamily,
+                rule.onNodeWithText(quote).textLayout().layoutInput.style.fontFamily,
+            )
+            val reading = rule.onNodeWithTag("card").captureToImage().asAndroidBitmap()
 
-        rule.onNode(hasSetTextAction()).assertExists()
-        assertEquals(reading.width to reading.height, editing.width to editing.height)
-        // 진해지는 테두리를 뺀 안쪽에서는 커서 한 줄만 달라야 한다.
+            rule.mainClock.autoAdvance = false
+            rule.runOnUiThread { isEditing = true }
+            rule.mainClock.advanceTimeByFrame()
+            rule.mainClock.advanceTimeByFrame()
+            rule.onNode(hasSetTextAction()).assertExists()
+            val editing = rule.onNodeWithTag("card").captureToImage().asAndroidBitmap()
+            rule.mainClock.autoAdvance = true
+
+            assertSamePixelsExceptCursor(font.id, reading, editing)
+            reading
+        }
+        readings.forEachIndexed { index, reading ->
+            readings.drop(index + 1).forEach { other -> assertFalse(reading.sameAs(other)) }
+        }
+    }
+
+    // 진해지는 테두리를 뺀 안쪽에서는 커서 한 줄만 달라야 한다.
+    private fun assertSamePixelsExceptCursor(name: String, reading: Bitmap, editing: Bitmap) {
+        assertEquals(name, reading.width to reading.height, editing.width to editing.height)
         val inset = 16
         val changedColumns = (inset until reading.width - inset).filter { x ->
             (inset until reading.height - inset).any { y ->
@@ -209,7 +252,7 @@ class QuoteComponentTest {
             }
         }
         val changedWidth = changedColumns.lastOrNull()?.let { it - changedColumns.first() + 1 } ?: 0
-        assertTrue("바뀐 열 $changedColumns", changedWidth <= 6)
+        assertTrue("$name: 바뀐 열 $changedColumns", changedWidth <= 6)
     }
 
     @Test
@@ -344,6 +387,35 @@ class QuoteComponentTest {
         assertNear(350.dp, card.height)
         assertTrue(unmerged(quote).showsWholeText())
         assertTrue(unmerged(quote).textLayout().layoutInput.style.fontSize.value < 24f)
+    }
+
+    @Test
+    fun shareCard_fitsLongQuoteInEveryFont() {
+        val quote = "새는 알에서 나오려고 투쟁한다. 알은 세계이다. ".repeat(3).trim()
+        var quoteFont by mutableStateOf(QuoteFont.DEFAULT)
+        rule.setContent {
+            SizedContent(280.dp) {
+                InklingQuoteTheme(quoteFont.toInklingQuoteTypeface()) {
+                    ShareCard(
+                        quote = quote,
+                        source = "헤르만 헤세, 『데미안』 98쪽",
+                        background = InklingColors().card.navy.background,
+                        modifier = Modifier.testTag("card"),
+                    )
+                }
+            }
+        }
+
+        QuoteFont.entries.forEach { font ->
+            rule.runOnIdle { quoteFont = font }
+
+            assertNear(350.dp, rule.onNodeWithTag("card").getUnclippedBoundsInRoot().height)
+            assertTrue(font.id, unmerged(quote).showsWholeText())
+            assertEquals(
+                font.toInklingQuoteTypeface().fontFamily,
+                unmerged(quote).textLayout().layoutInput.style.fontFamily,
+            )
+        }
     }
 
     @Test

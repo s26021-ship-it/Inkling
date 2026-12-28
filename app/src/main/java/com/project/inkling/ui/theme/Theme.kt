@@ -5,6 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 
 internal val InklingColorScheme = with(InklingColors()) {
@@ -85,6 +86,16 @@ fun InklingTheme(content: @Composable () -> Unit) {
             content = content,
         )
     }
+}
+
+/** [content]의 책 문장을 [typeface]로 보인다. [InklingTheme] 안에서 쓴다. */
+@Composable
+internal fun InklingQuoteTheme(
+    typeface: InklingQuoteTypeface,
+    content: @Composable () -> Unit,
+) {
+    val typography = remember(typeface) { inklingTypography.withQuoteTypeface(typeface) }
+    CompositionLocalProvider(LocalInklingTypography provides typography, content = content)
 }
 
 object InklingTheme {

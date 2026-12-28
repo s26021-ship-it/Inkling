@@ -253,6 +253,8 @@ private fun TypographyCatalog() {
             "quote/detail 마음에 남은 문장" to quoteDetail,
             "quote/hero-long 마음에 남은 문장" to quoteHeroLong,
             "quote/list 마음에 남은 문장" to quoteList,
+            "quote/card 마음에 남은 문장" to quoteCard,
+            "quote/small 마음에 남은 문장" to quoteSmall,
             "quote/page 마음에 남은 문장" to quotePage,
             "title/screen 책장" to titleScreen,
             "title/section 최근 기록" to titleSection,

@@ -5,3 +5,7 @@ Files are unmodified (renamed only).
 noto_serif_kr.ttf <- ofl/notoserifkr/NotoSerifKR[wght].ttf (license: OFL-NotoSerifKR.txt)
 noto_sans_kr.ttf <- ofl/notosanskr/NotoSansKR[wght].ttf (license: OFL-NotoSansKR.txt)
 playfair_display_italic.ttf <- ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf (license: OFL-PlayfairDisplay.txt)
+nanum_myeongjo.ttf <- ofl/nanummyeongjo/NanumMyeongjo-Regular.ttf (license: OFL-NanumMyeongjo.txt)
+gowun_batang.ttf <- ofl/gowunbatang/GowunBatang-Regular.ttf (license: OFL-GowunBatang.txt)
+gowun_dodum.ttf <- ofl/gowundodum/GowunDodum-Regular.ttf (license: OFL-GowunDodum.txt)
+nanum_pen_script.ttf <- ofl/nanumpenscript/NanumPenScript-Regular.ttf (license: OFL-NanumPenScript.txt)

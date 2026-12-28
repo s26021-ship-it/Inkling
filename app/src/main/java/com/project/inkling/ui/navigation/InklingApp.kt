@@ -9,10 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.project.inkling.data.repository.QuoteRepository
+import com.project.inkling.ui.format.toInklingQuoteTypeface
 import com.project.inkling.ui.quote.save.UnsavedQuoteDialog
 import com.project.inkling.ui.quote.save.UnsavedQuoteViewModel
 import com.project.inkling.ui.start.StartScreen
 import com.project.inkling.ui.start.StartViewModel
+import com.project.inkling.ui.theme.InklingQuoteTheme
 import com.project.inkling.ui.theme.InklingTheme
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
@@ -28,6 +30,7 @@ fun InklingApp(widgetQuoteId: String?, onWidgetQuoteHandled: () -> Unit) {
     val stacks = rememberAppStacks()
     val startViewModel = koinViewModel<StartViewModel>()
     val isStartScreenSeen by startViewModel.isStartScreenSeen.collectAsStateWithLifecycle()
+    val quoteFont by startViewModel.quoteFont.collectAsStateWithLifecycle()
     val unsavedQuoteViewModel = koinViewModel<UnsavedQuoteViewModel>()
     val unsavedQuote by unsavedQuoteViewModel.unsavedQuote.collectAsStateWithLifecycle()
     val quoteRepository = koinInject<QuoteRepository>()
@@ -42,26 +45,21 @@ fun InklingApp(widgetQuoteId: String?, onWidgetQuoteHandled: () -> Unit) {
         onWidgetQuoteHandled()
     }
 
-    when (isStartScreenSeen) {
-        // 읽기 전에는 어느 화면도 잠깐 보이지 않게 비운다.
-        null -> Box(
+    val isSeen = isStartScreenSeen
+    val loadedFont = quoteFont
+    if (isSeen == null || loadedFont == null) {
+        // 읽기 전에는 어느 화면도, 다른 글꼴의 문장도 잠깐 보이지 않게 비운다.
+        Box(
             Modifier
                 .fillMaxSize()
                 .background(InklingTheme.colors.bg.page),
         )
+        return
+    }
 
-        false -> {
-            val toastId by startViewModel.preparingToastId.collectAsStateWithLifecycle()
-            StartScreen(
-                preparingToastId = toastId,
-                onStartClick = startViewModel::start,
-                onTermsClick = startViewModel::showPreparingToast,
-                onPrivacyPolicyClick = startViewModel::showPreparingToast,
-                onToastDismiss = startViewModel::dismissToast,
-            )
-        }
-
-        true -> {
+    // 글꼴에 따라 감싸는 구조가 달라지면 글꼴을 바꿀 때 화면의 상태가 사라진다.
+    InklingQuoteTheme(loadedFont.toInklingQuoteTypeface()) {
+        if (isSeen) {
             InklingNavDisplay(stacks)
             // 위젯에서 누른 문장을 먼저 연다.
             if (unsavedQuote != null && widgetQuoteId == null) {
@@ -80,6 +78,15 @@ fun InklingApp(widgetQuoteId: String?, onWidgetQuoteHandled: () -> Unit) {
                     onDiscard = unsavedQuoteViewModel::discard,
                 )
             }
+        } else {
+            val toastId by startViewModel.preparingToastId.collectAsStateWithLifecycle()
+            StartScreen(
+                preparingToastId = toastId,
+                onStartClick = startViewModel::start,
+                onTermsClick = startViewModel::showPreparingToast,
+                onPrivacyPolicyClick = startViewModel::showPreparingToast,
+                onToastDismiss = startViewModel::dismissToast,
+            )
         }
     }
 }

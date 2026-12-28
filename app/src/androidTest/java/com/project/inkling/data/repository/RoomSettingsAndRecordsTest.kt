@@ -2,6 +2,7 @@ package com.project.inkling.data.repository
 
 import com.project.inkling.domain.AppSettings
 import com.project.inkling.domain.DailyQuoteState
+import com.project.inkling.domain.QuoteFont
 import java.time.LocalTime
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.first
@@ -27,6 +28,7 @@ class RoomSettingsAndRecordsTest {
                 notificationTime = LocalTime.of(8, 0),
                 isNotificationGuideSeen = false,
                 lastSelectedBookId = null,
+                quoteFont = QuoteFont.NOTO_SERIF,
             ),
             fixture.settings.observeSettings().first(),
         )
@@ -54,6 +56,7 @@ class RoomSettingsAndRecordsTest {
         fixture.settings.setNotificationEnabled(true)
         fixture.settings.setNotificationTime(LocalTime.of(21, 30))
         fixture.settings.setLastSelectedBook("a")
+        fixture.settings.setQuoteFont(QuoteFont.GOWUN_DODUM)
 
         fixture.records.clearAllRecords()
 
@@ -68,6 +71,7 @@ class RoomSettingsAndRecordsTest {
                 notificationTime = LocalTime.of(21, 30),
                 isNotificationGuideSeen = true,
                 lastSelectedBookId = null,
+                quoteFont = QuoteFont.GOWUN_DODUM,
             ),
             fixture.settings.observeSettings().first(),
         )

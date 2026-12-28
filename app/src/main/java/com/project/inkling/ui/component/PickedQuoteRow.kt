@@ -55,7 +55,7 @@ fun PickedQuoteRow(
             Text(
                 text = quote,
                 color = InklingTheme.colors.text.primary,
-                style = InklingTheme.typography.quotePage,
+                style = InklingTheme.typography.quoteSmall,
                 maxLines = if (isLargeFontScale()) LARGE_FONT_QUOTE_MAX_LINES else 1,
                 overflow = TextOverflow.Ellipsis,
             )

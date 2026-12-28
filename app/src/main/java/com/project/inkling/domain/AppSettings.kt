@@ -8,6 +8,7 @@ data class AppSettings(
     val notificationTime: LocalTime = DEFAULT_NOTIFICATION_TIME,
     val isNotificationGuideSeen: Boolean = false,
     val lastSelectedBookId: String? = null,
+    val quoteFont: QuoteFont = QuoteFont.DEFAULT,
 ) {
     companion object {
         val DEFAULT_NOTIFICATION_TIME: LocalTime = LocalTime.of(8, 0)

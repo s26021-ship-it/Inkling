@@ -5,12 +5,14 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.project.inkling.data.repository.InMemoryRecordStore
 import com.project.inkling.data.repository.InMemoryRecordsRepository
 import com.project.inkling.data.repository.InMemorySettingsRepository
 import com.project.inkling.data.repository.InitialRecords
 import com.project.inkling.data.repository.InitialRecordsProvider
 import com.project.inkling.domain.AppSettings
+import com.project.inkling.domain.QuoteFont
 import java.io.File
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
@@ -87,6 +89,38 @@ class DataStoreSettingsRepositoryTest {
     }
 
     @Test
+    fun quoteFont_survivesClearingRecordsAndANewRepository() = runTest {
+        val file = settingsFile()
+        // 마지막에는 기본 글꼴로 되돌린다.
+        (QuoteFont.entries.drop(1) + QuoteFont.DEFAULT).forEach { quoteFont ->
+            withRepository(file) { repository, records ->
+                repository.setQuoteFont(quoteFont)
+                records.clearAllRecords()
+                assertEquals(quoteFont, repository.observeSettings().first().quoteFont)
+            }
+
+            withRepository(file) { repository, _ ->
+                assertEquals(quoteFont, repository.observeSettings().first().quoteFont)
+            }
+        }
+    }
+
+    @Test
+    fun missingOrUnknownQuoteFont_readsAsNotoSerif() = runTest {
+        val file = settingsFile()
+        withRepository(file) { repository, _ ->
+            assertEquals(QuoteFont.NOTO_SERIF, repository.observeSettings().first().quoteFont)
+        }
+
+        withDataStore(file) { dataStore, _ ->
+            dataStore.edit { it[stringPreferencesKey("quote_font")] = "unknown_font" }
+        }
+        withRepository(file) { repository, _ ->
+            assertEquals(QuoteFont.NOTO_SERIF, repository.observeSettings().first().quoteFont)
+        }
+    }
+
+    @Test
     fun callerCancelledWhileSaving_stillSaves() = runTest {
         val file = settingsFile()
         withRepository(file) { repository, _ ->
@@ -118,6 +152,9 @@ class DataStoreSettingsRepositoryTest {
 
             repository.setNotificationEnabled(false)
             assertFalse(repository.observeSettings().first().isNotificationEnabled)
+
+            repository.setQuoteFont(QuoteFont.NANUM_PEN)
+            assertEquals(QuoteFont.NANUM_PEN, repository.observeSettings().first().quoteFont)
         }
     }
 

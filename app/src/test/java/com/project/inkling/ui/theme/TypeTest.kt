@@ -6,6 +6,7 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontListFontFamily
+import androidx.compose.ui.text.font.FontLoadingStrategy
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.ResourceFont
@@ -59,6 +60,8 @@ class TypeTest {
             "quoteDetail" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 24, lineHeight = 40),
             "quoteHeroLong" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 22, lineHeight = 36),
             "quoteList" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 17, lineHeight = 28),
+            "quoteCard" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 20, lineHeight = 36),
+            "quoteSmall" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 15, lineHeight = 32),
             "quotePage" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 15, lineHeight = 32),
             "titleScreen" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 28, lineHeight = 40),
             "titleSection" to FigmaStyle(NotoSerifKrFontFamily, FontWeight.Normal, size = 20, lineHeight = 28),
@@ -98,6 +101,57 @@ class TypeTest {
 
         (inklingStyles + materialStyles).forEach { (name, textStyle) ->
             assertEquals(name, expected, textStyle.lineHeightStyle)
+        }
+    }
+
+    // 축을 지정하면 정적 글꼴이 제 굵기로 그려지지 않을 수 있다.
+    @Test
+    fun staticFontsHaveOnlyRegularWithoutAxes() {
+        val fontFamilies = listOf(
+            NanumMyeongjoFontFamily,
+            GowunBatangFontFamily,
+            GowunDodumFontFamily,
+            NanumPenFontFamily,
+        )
+
+        fontFamilies.forEach { fontFamily ->
+            val font = resourceFontsOf(fontFamily).single()
+
+            assertEquals(FontWeight.Normal to FontStyle.Normal, font.weight to font.style)
+            assertTrue(font.variationSettings.settings.isEmpty())
+            // 글꼴을 읽는 동안 다른 글꼴이 먼저 보이지 않아야 한다.
+            assertEquals(FontLoadingStrategy.Blocking, font.loadingStrategy)
+        }
+    }
+
+    @Test
+    fun withQuoteTypeface_changesOnlyFamilyAndSizeOfQuoteStyles() {
+        val quoteStyleNames = setOf(
+            "quoteHero",
+            "quoteDetail",
+            "quoteHeroLong",
+            "quoteList",
+            "quoteCard",
+            "quoteSmall",
+        )
+
+        val changedStyles = textStylesOf(
+            inklingTypography.withQuoteTypeface(
+                InklingQuoteTypeface(NanumPenFontFamily, sizeScale = 1.5f),
+            ),
+        )
+
+        assertEquals(inklingStyles.keys, changedStyles.keys)
+        inklingStyles.forEach { (name, original) ->
+            val expected = if (name in quoteStyleNames) {
+                original.copy(
+                    fontFamily = NanumPenFontFamily,
+                    fontSize = original.fontSize * 1.5f,
+                )
+            } else {
+                original
+            }
+            assertEquals(name, expected, changedStyles.getValue(name))
         }
     }
 
