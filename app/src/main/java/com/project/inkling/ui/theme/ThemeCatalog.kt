@@ -223,7 +223,7 @@ private fun ShapeCatalog() {
 @Composable
 private fun ShadowCatalog() {
     val shadows = with(InklingTheme.shadows) {
-        listOf("floating" to floating, "sheet" to sheet)
+        listOf("card" to card, "floating" to floating, "sheet" to sheet)
     }
 
     CatalogSection(title = "그림자") {
