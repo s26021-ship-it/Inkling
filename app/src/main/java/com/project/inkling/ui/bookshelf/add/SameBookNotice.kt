@@ -45,6 +45,7 @@ internal fun SameBookNotice(sameBook: SameBook, modifier: Modifier = Modifier) {
             title = sameBook.title,
             author = sameBook.author,
             color = sameBook.coverColor.toInklingCoverColor(),
+            image = sameBook.coverImage,
             size = BookCoverSize.XSmall,
         )
         Column(modifier = Modifier.weight(1f)) {

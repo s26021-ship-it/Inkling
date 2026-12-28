@@ -219,6 +219,7 @@ private fun QuoteCard(content: QuoteDetailContent.Content, onBookClick: (String)
             title = content.bookTitle,
             author = content.author,
             coverColor = content.coverColor.toInklingCoverColor(),
+            coverImage = content.coverImage,
             detail = content.page?.let {
                 stringResource(R.string.quote_detail_page_underlined_date, pageText(it), date)
             } ?: stringResource(R.string.quote_detail_underlined_date, date),

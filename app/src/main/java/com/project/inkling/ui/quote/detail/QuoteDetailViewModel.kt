@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.domain.CurrentTime
 import com.project.inkling.domain.Quote
@@ -161,6 +162,7 @@ class QuoteDetailViewModel(
             bookTitle = book.title,
             author = book.author,
             coverColor = book.coverColor,
+            coverImage = book.coverImage,
             thought = if (!isWriting && savedThought != null) {
                 QuoteThoughtState.Read(savedThought, quote.thoughtAt?.toLocalDate(zone))
             } else {

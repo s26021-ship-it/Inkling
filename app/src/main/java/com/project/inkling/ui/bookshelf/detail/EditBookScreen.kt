@@ -176,12 +176,15 @@ private fun CoverCard(content: EditBookUiState.Content) {
         coverTitle = title,
         coverAuthor = author,
         coverColor = content.coverColor.toInklingCoverColor(),
+        coverImage = content.coverImage,
         title = stringResource(R.string.bookshelf_cover),
         description = stringResource(
-            if (content.source == BookSource.MANUAL) {
-                R.string.bookshelf_cover_color_guide
-            } else {
-                R.string.bookshelf_cover_from_search
+            when {
+                content.source == BookSource.MANUAL || content.coverColor != null ->
+                    R.string.bookshelf_cover_color_guide
+
+                content.hasLibraryCover -> R.string.bookshelf_cover_from_search
+                else -> R.string.bookshelf_cover_not_in_library
             },
         ),
     )

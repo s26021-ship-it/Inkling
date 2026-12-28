@@ -1,6 +1,7 @@
 package com.project.inkling.ui.quote.edit
 
 import androidx.compose.foundation.text.input.TextFieldState
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.domain.CoverColor
 
 data class QuoteEditUiState(
@@ -23,6 +24,7 @@ sealed interface QuoteEditContent {
         val author: String,
         val coverColor: CoverColor?,
         val canSave: Boolean,
+        val coverImage: BookCoverImage? = null,
     ) : QuoteEditContent
 }
 

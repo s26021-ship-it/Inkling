@@ -9,6 +9,7 @@ import com.project.inkling.data.repository.sampleNewBook
 import com.project.inkling.data.repository.sampleNewQuote
 import com.project.inkling.domain.Book
 import com.project.inkling.domain.BookQuoteSort
+import com.project.inkling.domain.CoverColor
 import com.project.inkling.domain.Quote
 import com.project.inkling.domain.ReadingRecord
 import com.project.inkling.domain.ReadingStatus
@@ -53,6 +54,14 @@ class BookDetailViewModelTest {
     }
 
     private fun BookDetailViewModel.content() = uiState.value as BookDetailUiState.Content
+
+    @Test
+    fun libraryBook_showsItsPickedColor() = viewModelTest {
+        val fixture = RecordTestFixture(backgroundScope)
+        fixture.books.addBook(sampleNewBook(BOOK).copy(coverColor = CoverColor.DEFAULT_MANUAL))
+
+        assertEquals(CoverColor.DEFAULT_MANUAL, viewModel(fixture).content().book.coverColor)
+    }
 
     @Test
     fun sameStatus_isIgnored() = viewModelTest {

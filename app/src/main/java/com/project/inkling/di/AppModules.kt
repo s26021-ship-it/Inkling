@@ -19,6 +19,7 @@ import org.koin.core.context.startKoin
 val appModules = listOf(
     appModule,
     databaseModule,
+    searchModule,
     backupModule,
     bookAddModule,
     bookshelfModule,

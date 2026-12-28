@@ -105,6 +105,7 @@ fun QuoteEditScreen(
                             title = content.bookTitle,
                             author = content.author,
                             coverColor = content.coverColor.toInklingCoverColor(),
+                            coverImage = content.coverImage,
                             pageState = content.pageState,
                             onBookClick = {
                                 focusManager.clearFocus()

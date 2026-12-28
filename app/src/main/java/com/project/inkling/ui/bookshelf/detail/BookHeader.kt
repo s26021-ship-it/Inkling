@@ -76,6 +76,7 @@ private fun BookIdentity(book: BookDetailBook) {
             title = book.title,
             author = book.author,
             color = book.coverColor.toInklingCoverColor(),
+            image = book.coverImage,
             size = BookCoverSize.Large,
         )
         Column(

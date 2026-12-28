@@ -100,6 +100,28 @@ class EditBookViewModelTest {
     }
 
     @Test
+    fun libraryBook_showsItsPickedColor_andKeepsItOnSave() = viewModelTest {
+        val fixture = RecordTestFixture(backgroundScope)
+        fixture.books.addBook(sampleNewBook(BOOK).copy(coverColor = CoverColor.DEFAULT_MANUAL))
+        val viewModel = viewModel(fixture)
+        assertEquals(CoverColor.DEFAULT_MANUAL, viewModel.content().coverColor)
+        assertFalse(viewModel.content().hasLibraryCover)
+
+        viewModel.content().fields.title.setTextAndPlaceCursorAtEnd("새 제목")
+        applySnapshots()
+        viewModel.onSaveClick()
+
+        val saved = fixture.books.getBook(BOOK)!!
+        assertEquals("새 제목", saved.title)
+        assertEquals(CoverColor.DEFAULT_MANUAL, saved.coverColor)
+    }
+
+    @Test
+    fun coverGuide_knowsWhetherTheLibraryHasACover() = viewModelTest {
+        assertTrue(viewModel(fixture()).content().hasLibraryCover)
+    }
+
+    @Test
     fun manualColor_isSavedOnlyWhenChanged() = viewModelTest {
         val fixture = fixture(BookSource.MANUAL)
         val viewModel = viewModel(fixture)

@@ -1,6 +1,8 @@
 package com.project.inkling.ui.capture
 
 import androidx.compose.runtime.Immutable
+import com.project.inkling.data.cover.BookCoverImage
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.domain.CoverColor
@@ -18,6 +20,7 @@ data class SelectedBook(
     val title: String,
     val author: String,
     val coverColor: CoverColor? = null,
+    val coverImage: BookCoverImage? = null,
 )
 
 /** [chosenBookId]의 책. 없으면 마지막에 고른 책이다. 고른 적이 없거나 지워졌으면 null이다. */
@@ -36,7 +39,9 @@ internal fun observeSelectedBook(
             flowOf(null)
         } else {
             bookRepository.observeBook(bookId).map { book ->
-                book?.let { SelectedBook(it.id, it.title, it.author, it.coverColor) }
+                book?.let {
+                    SelectedBook(it.id, it.title, it.author, it.coverColor, it.coverImage)
+                }
             }
         }
     }

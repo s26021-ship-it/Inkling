@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.ui.format.toInklingCoverColor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +36,7 @@ class BookPickerViewModel(
                             title = book.title,
                             author = book.author,
                             coverColor = book.coverColor.toInklingCoverColor(),
+                            coverImage = book.coverImage,
                         )
                     },
                     hasNoBooks = bookCount == 0,

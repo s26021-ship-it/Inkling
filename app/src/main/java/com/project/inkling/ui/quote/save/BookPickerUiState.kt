@@ -2,6 +2,7 @@ package com.project.inkling.ui.quote.save
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.theme.InklingCoverColor
 
 @Immutable
@@ -20,4 +21,5 @@ data class PickableBookUiState(
     val title: String,
     val author: String,
     val coverColor: InklingCoverColor? = null,
+    val coverImage: BookCoverImage? = null,
 )

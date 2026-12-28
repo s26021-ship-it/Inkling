@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.domain.CoverColor
 import com.project.inkling.ui.component.BookCoverPreview
 import com.project.inkling.ui.format.toInklingCoverColor
@@ -23,6 +24,7 @@ internal fun BookAddCoverPreview(
     title: String,
     author: String,
     coverColor: CoverColor?,
+    coverImage: BookCoverImage?,
     modifier: Modifier = Modifier,
 ) {
     val colors = InklingTheme.colors
@@ -43,6 +45,7 @@ internal fun BookAddCoverPreview(
             title = title.ifBlank { stringResource(R.string.book_add_cover_title) },
             author = author.ifBlank { stringResource(R.string.book_add_cover_author) },
             color = coverColor.toInklingCoverColor(),
+            image = coverImage,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(
