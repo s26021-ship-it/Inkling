@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
+import com.project.inkling.data.backup.MAX_BOOK_INFO_LENGTH
 import com.project.inkling.data.backup.MAX_NAME_LENGTH
 import com.project.inkling.data.backup.MAX_TEXT_LENGTH
 import com.project.inkling.ui.bookshelf.demian
@@ -135,7 +136,7 @@ class LongestQuoteTest {
         )
     }
 
-    /** 책 상세의 첫 항목 */
+    /** 책 상세의 첫 항목. 출판사, ISBN, 소개는 백업 검사가 줄바꿈을 공백으로 바꾼 뒤에 그려진다. */
     @Composable
     private fun BookInfo() {
         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -143,9 +144,9 @@ class LongestQuoteTest {
                 book = demian.copy(
                     title = longestName,
                     author = longestName,
-                    publisher = longestName,
-                    isbn = halfText,
-                    description = halfText,
+                    publisher = "가".repeat(MAX_NAME_LENGTH),
+                    isbn = "9788937460449",
+                    description = "가".repeat(MAX_BOOK_INFO_LENGTH - 13),
                 ),
                 quoteCount = 1,
                 isInfoExpanded = true,

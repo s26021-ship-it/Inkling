@@ -118,20 +118,58 @@ class BackupChecksTest {
     }
 
     @Test
-    fun isbnAndDescription_areLimitedTo50000CharactersTogether() {
-        val half = "\n".repeat(25_000)
-        val longest = book.copy(isbn13 = half, description = half)
+    fun isbnAndDescription_areLimitedTo2100CharactersTogether() {
+        val longest = book.copy(isbn13 = "가".repeat(100), description = "가".repeat(2_000))
 
         assertNotNull(checkedWith(longest))
-        assertNull(checkedWith(longest.copy(isbn13 = half + "\n")))
-        assertNull(checkedWith(longest.copy(description = half + "\n")))
+        assertNull(checkedWith(longest.copy(isbn13 = longest.isbn13 + "가")))
+        assertNull(checkedWith(longest.copy(description = longest.description + "가")))
+    }
+
+    @Test
+    fun lineBreaksInBookInfo_becomeSpaces() {
+        val lines = "가\n나\r다\u000B라\u000C마\u0085바\u2028사\u2029아"
+        val spaced = "가 나 다 라 마 바 사 아"
+        val original = book.copy(
+            title = lines,
+            author = lines,
+            publisher = lines,
+            isbn13 = lines,
+            description = lines,
+            review = lines,
+        )
+
+        val checked = checkedWith(original)!!.books.single()
+
+        assertEquals(
+            original.copy(publisher = spaced, isbn13 = spaced, description = spaced),
+            checked,
+        )
+    }
+
+    @Test
+    fun longestBookFromSearch_canBeExportedAndImported() {
+        val original = book.copy(
+            publisher = "가나\n출판사",
+            isbn13 = "9788937460449",
+            description = "가".repeat(2_000),
+        )
+        val expected = backupOf(listOf(original.copy(publisher = "가나 출판사")))
+
+        val exported = checkedWith(original)!!
+
+        assertEquals(expected, exported)
+        assertEquals(
+            DecodedBackup.Valid(expected),
+            BackupCodec.decode(BackupCodec.encode(exported)),
+        )
     }
 
     @Test
     fun review_isLimitedTo50000CharactersOnItsOwn() {
         val longest = "\n".repeat(50_000)
 
-        assertNotNull(checkedWith(book.copy(description = longest, review = longest)))
+        assertNotNull(checkedWith(book.copy(review = longest)))
         assertNull(checkedWith(book.copy(review = longest + "\n")))
     }
 

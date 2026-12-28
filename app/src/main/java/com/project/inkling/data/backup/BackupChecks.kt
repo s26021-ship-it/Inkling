@@ -18,13 +18,20 @@ internal const val MAX_DAILY_PICKS = 40_000
  *
  * 한 화면에 함께 그리는 긴 칸은 합쳐서 이 값까지만 받는다. 제목, 저자, 출판사를 더한 높이는 이렇다.
  * - 문장과 생각: 홈이 문장(36sp)을 그려 14,752,000px로 가장 크다.
- * - ISBN과 소개: 책 상세가 함께(20sp) 그려 8,832,000px다.
  * - 감상: 감상 쓰기가 혼자(24sp) 그려 10,112,000px다.
  */
 internal const val MAX_TEXT_LENGTH = 50_000
 
 /** 제목, 저자, 출판사는 다른 긴 글과 함께 그려지므로 짧게 받는다. */
 internal const val MAX_NAME_LENGTH = 1_000
+
+/**
+ * ISBN과 소개를 더한 상한. 책 검색이 저장하는 소개 2,000자와 ISBN 13자는 받아야 한다.
+ *
+ * 책 상세는 출판사, ISBN, 소개를 그림자 있는 카드에 그린다. 그림자가 카드와 같은 크기의 비트맵이라
+ * 카드가 높으면 높이 한도보다 먼저 종료된다. 그래서 짧게 받고 줄바꿈도 공백으로 바꾼다.
+ */
+internal const val MAX_BOOK_INFO_LENGTH = 2_100
 
 private const val MAX_ID_LENGTH = 200
 private const val MAX_COVER_URL_LENGTH = 2_048
@@ -38,6 +45,7 @@ private const val MAX_TIME_MILLIS = 253_402_300_799_999L
  */
 internal const val MAX_ROW_TEXT_BYTES = 2 * 1024 * 1024 - 4 * 1024
 
+private val LINE_BREAK = Regex("[\\n\\r\\u000B\\u000C\\u0085\\u2028\\u2029]")
 private val DATE_PATTERN = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 internal fun BackupFile.hasTooManyRecords(): Boolean {
@@ -60,10 +68,10 @@ internal fun List<BackupDailyPick>.withoutFuture(today: LocalDate): List<BackupD
 
 /**
  * 저장하면 앱이 읽다가 종료되거나 서로 맞지 않는 기록이 있으면 null이다.
- * 없어도 되는 표지 값이 틀린 것은 그 값만 비운다.
+ * 없어도 되는 표지 값이 틀린 것은 그 값만 비우고, 책 정보의 줄바꿈은 공백으로 바꾼다.
  */
 internal fun BackupFile.checkedOrNull(): BackupFile? {
-    val books = books.map(BackupBook::withoutBrokenCover)
+    val books = books.map { book -> book.withoutBrokenCover().withSingleLineInfo() }
     val bookIds = books.mapTo(HashSet(), BackupBook::id)
     val quoteIds = quotes.mapTo(HashSet(), BackupQuote::id)
     val pickDates = dailyPicks.mapTo(HashSet(), BackupDailyPick::date)
@@ -86,7 +94,7 @@ private fun BackupBook.isReadable(): Boolean {
         title.length <= MAX_NAME_LENGTH &&
         author.length <= MAX_NAME_LENGTH &&
         (publisher == null || publisher.length <= MAX_NAME_LENGTH) &&
-        totalLength(isbn13, description) <= MAX_TEXT_LENGTH &&
+        totalLength(isbn13, description) <= MAX_BOOK_INFO_LENGTH &&
         hasReadableTexts(*texts())
 }
 
@@ -108,6 +116,14 @@ private fun BackupBook.withoutBrokenCover(): BackupBook {
     return copy(
         coverUrl = coverUrl?.let(::cleanCoverUrlOrNull),
         coverColor = coverColor?.takeIf { CoverColor.fromHexOrNull(it) != null },
+    )
+}
+
+private fun BackupBook.withSingleLineInfo(): BackupBook {
+    return copy(
+        publisher = publisher?.replace(LINE_BREAK, " "),
+        isbn13 = isbn13?.replace(LINE_BREAK, " "),
+        description = description?.replace(LINE_BREAK, " "),
     )
 }
 
