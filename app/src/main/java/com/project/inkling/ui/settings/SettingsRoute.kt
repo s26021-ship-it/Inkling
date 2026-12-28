@@ -1,7 +1,12 @@
 package com.project.inkling.ui.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,35 +22,54 @@ import org.koin.androidx.compose.koinViewModel
  *
  * [isNotificationPermitted]는 기기의 알림 허용 여부다. 이 화면은 권한을 읽거나 요청하지 않으므로
  * 화면을 연결하는 쪽이 넘긴다.
+ * [onRecordsImported]는 백업에서 기록을 하나라도 더했을 때 한 번 부른다.
  */
 @Composable
 fun SettingsRoute(
     onBackClick: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onCreateBackup: () -> Unit,
-    onImportBackup: () -> Unit,
     onRecordsCleared: () -> Unit,
     modifier: Modifier = Modifier,
     isNotificationPermitted: Boolean = true,
     onRequestNotificationPermission: () -> Unit = onOpenNotificationSettings,
+    onRecordsImported: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
+    backupViewModel: BackupViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRecordsCleared by viewModel.isRecordsCleared.collectAsStateWithLifecycle()
     val currentOnRecordsCleared by rememberUpdatedState(onRecordsCleared)
+    val backupDialog by backupViewModel.dialog.collectAsStateWithLifecycle()
+    val backupOutcome by backupViewModel.outcome.collectAsStateWithLifecycle()
+    val currentOnRecordsImported by rememberUpdatedState(onRecordsImported)
     val context = LocalContext.current
     val appVersion = remember(context) { context.appVersionName() }
 
     LaunchedEffect(isRecordsCleared) {
         if (isRecordsCleared && viewModel.consumeRecordsCleared()) currentOnRecordsCleared()
     }
+    LaunchedEffect(backupOutcome) {
+        val outcome = backupViewModel.consumeOutcome() ?: return@LaunchedEffect
+        viewModel.showToast(outcome.message)
+        if (outcome.hasNewRecords) currentOnRecordsImported()
+    }
     // 시간을 고르던 중에 권한이 없어지면 다시 허용해도 시트가 저절로 열리지 않게 한다.
     LaunchedEffect(isNotificationPermitted) {
         if (!isNotificationPermitted) viewModel.dismissTimePicker()
     }
 
+    // 파일을 고르다 앱이 종료돼도 돌아오면 바로 결과를 받도록 화면 내용과 상관없이 등록한다.
+    val createLauncher = rememberLauncherForActivityResult(CreateDocument(BACKUP_MIME_TYPE)) {
+        backupViewModel.saveTo(it?.toString())
+    }
+    val importLauncher = rememberLauncherForActivityResult(OpenDocument()) {
+        backupViewModel.readFrom(it?.toString())
+    }
+
     SettingsScreen(
-        uiState = uiState.withDeviceValues(isNotificationPermitted, appVersion),
+        uiState = uiState
+            .withDeviceValues(isNotificationPermitted, appVersion)
+            .withBackupDialog(backupDialog),
         actions = SettingsActions(
             onBackClick = onBackClick,
             onNotificationToggle = viewModel::setNotificationEnabled,
@@ -62,8 +86,19 @@ fun SettingsRoute(
             // 약관과 처리방침 주소(SettingsLinks)가 정해지기 전에는 준비 중이라고만 알린다.
             onTermsClick = viewModel::showPreparingToast,
             onPrivacyPolicyClick = viewModel::showPreparingToast,
-            onCreateBackup = onCreateBackup,
-            onImportBackup = onImportBackup,
+            onCreateBackup = backupViewModel::requestCreate,
+            onCreateBackupConfirm = {
+                backupViewModel.confirmCreate()?.let { fileName ->
+                    createLauncher.launchOr(fileName, backupViewModel::onCreateLaunchFailed)
+                }
+            },
+            onImportBackup = {
+                if (backupViewModel.requestImport()) {
+                    importLauncher.launchOr(AnyMimeType, backupViewModel::onImportLaunchFailed)
+                }
+            },
+            onImportBackupConfirm = backupViewModel::confirmImport,
+            onBackupDialogDismiss = backupViewModel::dismissDialog,
             onDeleteRecordsClick = viewModel::openDeleteDialog,
             onDeleteRecordsConfirm = viewModel::confirmDelete,
             onDeleteRecordsDismiss = viewModel::dismissDeleteDialog,
@@ -72,6 +107,19 @@ fun SettingsRoute(
         modifier = modifier,
     )
 }
+
+private fun <I> ActivityResultLauncher<I>.launchOr(input: I, onNoActivity: () -> Unit) {
+    try {
+        launch(input)
+    } catch (_: ActivityNotFoundException) {
+        onNoActivity()
+    }
+}
+
+private const val BACKUP_MIME_TYPE = "application/json"
+
+// 제공자마다 JSON의 종류를 다르게 적어, 고를 때는 모든 파일을 보여 준다.
+private val AnyMimeType = arrayOf("*/*")
 
 private fun Context.appVersionName(): String =
     packageManager

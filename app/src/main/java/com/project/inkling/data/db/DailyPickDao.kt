@@ -18,8 +18,19 @@ interface DailyPickDao {
     )
     suspend fun findVisibleQuote(date: String): QuoteWithBookRow?
 
+    @Query("SELECT COUNT(*) FROM DailyPick")
+    suspend fun count(): Int
+
     @Query("SELECT EXISTS(SELECT 1 FROM DailyPick WHERE date = :date)")
     suspend fun exists(date: String): Boolean
+
+    @Query(
+        """
+        SELECT DailyPick.* FROM DailyPick INNER JOIN Quote ON Quote.id = DailyPick.quoteId
+        WHERE Quote.deletedAt IS NULL ORDER BY DailyPick.date
+        """,
+    )
+    suspend fun findAllOfVisibleQuotes(): List<DailyPickEntity>
 
     // 순서는 domain의 pickDailyQuote와 같다.
     // 오늘 전에 저장한 문장, 보여 준 적 없는 문장, 가장 오래전에 보여 준 문장, 먼저 저장한 문장 순이다.

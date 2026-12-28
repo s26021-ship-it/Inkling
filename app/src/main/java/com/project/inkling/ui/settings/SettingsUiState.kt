@@ -1,5 +1,6 @@
 package com.project.inkling.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.project.inkling.domain.AppSettings
 import java.time.LocalTime
@@ -19,7 +20,9 @@ sealed interface SettingsUiState {
         val appVersion: String = "",
         val deleteDialog: DeleteRecordsDialog? = null,
         val timePickerTime: LocalTime? = null,
-        val toastId: Long? = null,
+        // 백업은 BackupViewModel이 맡아 Route가 그릴 때 채운다.
+        val backupDialog: BackupDialog? = null,
+        val toast: SettingsToast? = null,
     ) : SettingsUiState {
         // 기기에서 알림이 꺼져 있으면 저장값이 켬이어도 꺼진 모양이다.
         val isNotificationOn: Boolean
@@ -32,6 +35,26 @@ data class DeleteRecordsDialog(
     val quoteCount: Int,
     val isClearing: Boolean = false,
 )
+
+/** 화면에 띄울 글. [arguments]는 문구의 `%s` 자리에 차례로 들어간다. */
+@Immutable
+data class SettingsMessage(
+    @param:StringRes val textId: Int,
+    val arguments: List<String> = emptyList(),
+)
+
+@Immutable
+data class SettingsToast(
+    val id: Long,
+    val message: SettingsMessage,
+)
+
+/** 한 번에 하나만 뜨도록, 다른 창이 떠 있으면 닫힌 뒤에 보인다. */
+internal fun SettingsUiState.withBackupDialog(dialog: BackupDialog?): SettingsUiState {
+    if (this !is SettingsUiState.Content) return this
+    val hasOtherWindow = deleteDialog != null || timePickerTime != null
+    return copy(backupDialog = dialog.takeUnless { hasOtherWindow })
+}
 
 internal fun SettingsUiState.withDeviceValues(
     isNotificationPermitted: Boolean,

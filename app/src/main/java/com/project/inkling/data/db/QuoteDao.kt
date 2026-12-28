@@ -38,6 +38,9 @@ interface QuoteDao {
     @Query("SELECT * FROM Quote WHERE id = :quoteId AND deletedAt IS NULL")
     suspend fun findVisible(quoteId: String): QuoteEntity?
 
+    @Query("SELECT * FROM Quote WHERE deletedAt IS NULL ORDER BY savedOrder, id")
+    suspend fun findAllVisible(): List<QuoteEntity>
+
     // 지금 문장이 삭제 대기 중이어도 그 자리의 다음이고, 끝이거나 지금 문장이 없으면 맨 앞이다.
     // 순서는 domain의 nextQuoteAfter와 같다.
     @Transaction
@@ -74,6 +77,12 @@ interface QuoteDao {
 
     @Query("UPDATE Quote SET deletedAt = NULL WHERE id = :quoteId")
     suspend fun restore(quoteId: String)
+
+    @Query("SELECT deletedAt FROM Quote WHERE id IN (:quoteIds) AND deletedAt IS NOT NULL")
+    suspend fun findDeletionIds(quoteIds: List<String>): List<Long>
+
+    @Query("UPDATE Quote SET deletedAt = NULL WHERE id IN (:quoteIds) AND deletedAt IS NOT NULL")
+    suspend fun restore(quoteIds: List<String>): Int
 
     // 그사이 되돌렸거나 다시 지웠다면 번호가 달라 지우지 않는다.
     @Query("DELETE FROM Quote WHERE id = :quoteId AND deletedAt = :deletionId")

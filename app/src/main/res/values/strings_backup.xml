@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 화면에 보이는 숫자는 %s로 받는다. %d는 기기 언어에 따라 현지 숫자로 바뀐다. -->
+    <string name="backup_dialog_cancel">취소</string>
+    <string name="backup_create_dialog_title">백업 파일을 만들까요?</string>
+    <string name="backup_create_dialog_description">파일은 암호화되지 않아요. 파일을 가진 사람은 책과 문장, 생각, 감상을 읽을 수 있어요.</string>
+    <string name="backup_create_dialog_confirm">파일 만들기</string>
+    <string name="backup_import_dialog_title">백업 파일을 가져올까요?</string>
+    <string name="backup_import_dialog_description">책 %1$s권과 문장 %2$s개가 들어 있어요. 지금 기록은 그대로 두고 없는 기록만 더해요.</string>
+    <string name="backup_import_dialog_confirm">가져오기</string>
+    <string name="backup_created">백업 파일을 만들었어요</string>
+    <string name="backup_create_failed">백업 파일을 만들지 못했어요. 다시 시도해 주세요</string>
+    <string name="backup_no_records">아직 백업할 기록이 없어요</string>
+    <string name="backup_records_too_large">기록이 너무 많거나 긴 글이 있어 백업 파일을 만들 수 없어요</string>
+    <string name="backup_imported">책 %1$s권과 문장 %2$s개를 가져왔어요</string>
+    <string name="backup_nothing_to_import">이미 모두 있는 기록이에요</string>
+    <string name="backup_invalid_file">잉클링 백업 파일이 아니거나 파일이 손상됐어요</string>
+    <string name="backup_newer_version">새 버전에서 만든 파일이에요. 앱을 업데이트한 뒤 가져와 주세요</string>
+    <string name="backup_file_too_large">파일이 너무 커서 가져올 수 없어요</string>
+    <string name="backup_read_failed">파일을 읽지 못했어요. 다시 시도해 주세요</string>
+    <string name="backup_import_failed">가져오지 못했어요. 기록은 그대로예요</string>
+    <string name="settings_delete_failed">기록을 모두 지우지 못했어요. 다시 시도해 주세요</string>
+</resources>
