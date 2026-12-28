@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.project.inkling.ui.navigation.InklingApp
+import com.project.inkling.ui.start.keepLightBarsAfterFirstSplash
 import com.project.inkling.ui.theme.InklingTheme
 import com.project.inkling.widget.EXTRA_QUOTE_ID
 
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
         // 라이트 테마 고정이라 시스템이 다크 모드여도 시스템 바 아이콘은 어둡게 둔다.
         val systemBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = systemBarStyle, navigationBarStyle = systemBarStyle)
+        keepLightBarsAfterFirstSplash()
         // 회전, 복원, 최근 앱에서 다시 열 때는 같은 문장으로 또 가지 않는다.
         val isFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val quoteId = takeWidgetQuoteId(intent)

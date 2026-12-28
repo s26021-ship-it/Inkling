@@ -2,9 +2,11 @@
 <resources>
 
     <style name="Theme.Inkling" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- 스플래시가 사라질 때도 쓰인다. false로 바꾸면 흰 홈이 나타날 때 아이콘이 잠깐 안 보인다. -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:windowSplashScreenBackground">@android:color/white</item>
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 </resources>
