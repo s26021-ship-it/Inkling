@@ -24,13 +24,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
-import com.project.inkling.ui.bookshelf.detail.JustSavedQuoteCard
 import com.project.inkling.ui.home.HomeContentFixture
 import com.project.inkling.ui.home.HomeScreen
 import com.project.inkling.ui.theme.InklingColors
 import com.project.inkling.ui.theme.InklingTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -159,41 +157,6 @@ class MotionScaleTest {
         rule.mainClock.advanceTimeBy(1_000)
 
         assertTrue(changed.sameAs(rule.onRoot().captureToImage().asAndroidBitmap()))
-    }
-
-    @Test
-    fun savedUnderline_isWholeAsSoonAsNothingCoversIt() {
-        var isCovered by mutableStateOf(true)
-        var starts = 0
-        rule.setContent {
-            SizedContent(350.dp) {
-                Box(Modifier.testTag("card")) {
-                    JustSavedQuoteCard(
-                        text = "그는 오래도록 창밖을 바라보았다.",
-                        detail = "오늘",
-                        onClick = {},
-                        onMoreClick = {},
-                        isUnderlinePending = true,
-                        isCovered = isCovered,
-                        onUnderlineStarted = { starts++ },
-                    )
-                }
-            }
-        }
-        fun card() = rule.onNodeWithTag("card").captureToImage().asAndroidBitmap()
-        rule.waitForIdle()
-        val waiting = card()
-        assertEquals(0, starts)
-        rule.mainClock.autoAdvance = false
-
-        rule.runOnUiThread { isCovered = false }
-        advanceTwoFrames()
-        val drawn = card()
-        rule.mainClock.advanceTimeBy(1_000)
-
-        assertFalse(waiting.sameAs(drawn))
-        assertTrue(drawn.sameAs(card()))
-        assertEquals(1, starts)
     }
 
     private fun PixelMap.colors(): Set<Color> =

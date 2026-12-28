@@ -1,7 +1,12 @@
 package com.project.inkling.ui.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -64,8 +69,8 @@ class QuoteComponentTest {
                 RecentQuoteRow(twoLines, "데미안", "", null, "12월 18일", {}, it)
             },
             Triple("담은 문장 행", 44) { PickedQuoteRow(1, oneLine, {}, {}, it) },
-            Triple("기록 칸", 76) { RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, it) },
-            Triple("문장과 책 카드", 194) {
+            Triple("기록 칸", 136) { RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, it) },
+            Triple("문장과 책 카드", 186) {
                 QuoteWithBookCard(TextFieldState(twoLines), false, {}, "", it) {
                     BookBand("데미안", "헤르만 헤세", null, TextFieldState("98"), {})
                 }
@@ -227,7 +232,7 @@ class QuoteComponentTest {
     }
 
     @Test
-    fun underlinedQuote_keepsUnderlineSpaceAtLargeFont() {
+    fun underlinedQuote_keepsLineSpaceAtLargeFont() {
         rule.setContent {
             SizedContent(280.dp, fontScale = 2f) {
                 UnderlinedQuote("첫 줄\n\n셋째 줄", UnderlinedQuoteStyle.Card, Modifier.testTag("quote"))
@@ -242,29 +247,66 @@ class QuoteComponentTest {
         assertEquals(layout.size.height * (1 - 4f / 36f / 3), trimmed, 3f)
     }
 
+    /** 글자는 폭의 절반 넘게 이어지지 않으므로, 그렇게 긴 가로선이 있으면 밑줄이다. */
     @Test
-    fun underlines_skipBlankLinesAndFollowEllipsis() {
+    fun quotes_haveNoUnderline() {
+        val quote = "네 장미를 그토록 소중하게\n네가 장미에게 들인 시간이야."
+        val height = 100
+        var isEditing by mutableStateOf(false)
         rule.setContent {
             SizedContent(280.dp) {
                 Column {
-                    UnderlinedQuote(
-                        text = "네 장미를 그토록 소중하게\n\n네 장미를 그토록 소중하게",
-                        style = UnderlinedQuoteStyle.Card,
-                        modifier = Modifier.testTag("blank"),
-                    )
-                    UnderlinedQuote(
-                        text = "네 장미를 그토록 소중하게 만든 건 네가 장미에게 들인 시간이야. ".repeat(3),
-                        style = UnderlinedQuoteStyle.Card,
-                        modifier = Modifier.testTag("ellipsis"),
-                        maxLines = 2,
-                    )
+                    UnderlinedQuoteStyle.entries.forEach { style ->
+                        Box(
+                            Modifier
+                                .testTag(style.name)
+                                .background(InklingColors().bg.brand)
+                                .padding(16.dp),
+                        ) { UnderlinedQuote(quote, style) }
+                    }
+                    QuoteWithBookCard(
+                        quoteState = remember { TextFieldState(quote) },
+                        isEditing = isEditing,
+                        onEditRequest = {},
+                        placeholder = "",
+                        modifier = Modifier.height(height.dp).testTag("card"),
+                    ) {}
                 }
             }
         }
 
-        assertTrue(rule.onNodeWithTag("ellipsis").textLayout().isLineEllipsized(1))
-        assertEquals(listOf(true, false, true), underlinedLines("blank", lineCount = 3))
-        assertEquals(listOf(true, true), underlinedLines("ellipsis", lineCount = 2))
+        UnderlinedQuoteStyle.entries.forEach { style ->
+            val quoteHeight =
+                rule.onNodeWithTag(style.name).getUnclippedBoundsInRoot().height.value.toInt()
+            assertLinesNear(emptyList(), horizontalLines(style.name, from = 0, until = quoteHeight))
+        }
+        listOf(false, true).forEach { newIsEditing ->
+            rule.runOnIdle { isEditing = newIsEditing }
+            assertLinesNear(emptyList(), horizontalLines("card", from = 6, until = height - 6))
+        }
+    }
+
+    /** 홈이 두 칸의 높이를 맞추는 방식이다. 안에 BoxWithConstraints가 있으면 여기서 죽는다. */
+    @Test
+    fun recordTile_worksInIntrinsicHeightAndTurnsSidewaysAtLargeFont() {
+        var fontScale by mutableStateOf(1f)
+        rule.setContent {
+            SizedContent(280.dp, fontScale) {
+                Row(Modifier.height(IntrinsicSize.Max)) {
+                    RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, Modifier.testTag("tile"))
+                }
+            }
+        }
+        val tile = rule.onNodeWithTag("tile")
+        fun left(text: String) = unmerged(text).getUnclippedBoundsInRoot().left
+        assertNear(136.dp, tile.getUnclippedBoundsInRoot().height)
+        assertNear(16.dp, left("12권"))
+
+        rule.runOnIdle { fontScale = 2f }
+
+        assertNear(68.dp, left("12권"))
+        assertTrue(tile.getUnclippedBoundsInRoot().height >= 76.dp)
+        listOf("12권", "올해 읽은 책").forEach { assertTrue(unmerged(it).showsWholeText()) }
     }
 
     @Test
@@ -496,27 +538,6 @@ class QuoteComponentTest {
     }
 
     @Test
-    fun quoteCard_inLimitedHeight_underlinesFollowScrolledText() {
-        rule.setContent {
-            SizedContent(350.dp) {
-                QuoteWithBookCard(
-                    quoteState = remember { TextFieldState() },
-                    isEditing = true,
-                    onEditRequest = {},
-                    placeholder = "",
-                    modifier = Modifier.height(100.dp).testTag("card"),
-                ) {}
-            }
-        }
-        val line = "네 장미를 그토록 소중하게 만든 건"
-
-        rule.onNode(hasSetTextAction()).performTextInput(List(3) { line }.joinToString("\n"))
-
-        // 글 자리는 13~75dp이고 끝까지 밀려 있다. 마지막 줄의 밑줄은 바닥에서 4dp 위다.
-        assertLinesNear(listOf(35f, 71f), horizontalLines("card", from = 6, until = 94))
-    }
-
-    @Test
     fun thoughtMemo_inLimitedHeight_noteLinesFollowScrolledText() {
         rule.setContent {
             SizedContent(350.dp) {
@@ -604,22 +625,6 @@ class QuoteComponentTest {
         expected.size == actual.size &&
             expected.zip(actual).all { (first, second) -> abs(first - second) <= 2f },
     )
-
-    /** 줄마다 폭의 절반 넘게 이어진 가로선이 있는지 본다. 글자는 그렇게 길게 이어지지 않는다. */
-    private fun underlinedLines(tag: String, lineCount: Int): List<Boolean> {
-        val bitmap = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
-        val background = bitmap.getPixel(bitmap.width - 1, 0)
-        val lineHeight = bitmap.height / lineCount
-        return List(lineCount) { line ->
-            (line * lineHeight until (line + 1) * lineHeight).any { y ->
-                var run = 0
-                (0 until bitmap.width).any { x ->
-                    run = if (bitmap.getPixel(x, y) == background) 0 else run + 1
-                    run > bitmap.width / 2
-                }
-            }
-        }
-    }
 
     private fun assertNear(expected: Dp, actual: Dp) =
         assertEquals(expected.value, actual.value, 1f)

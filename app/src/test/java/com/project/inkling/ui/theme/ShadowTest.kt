@@ -9,6 +9,16 @@ class ShadowTest {
     private val shadows = InklingShadows()
 
     @Test
+    fun cardShadowIsFaintAndClose() {
+        with(shadows.card) {
+            assertEquals(DpOffset(x = 0.dp, y = 2.dp), offset)
+            assertEquals(8.dp, radius)
+            assertEquals(0.dp, spread)
+            assertEquals(Navy900.copy(alpha = 0.06f), color)
+        }
+    }
+
+    @Test
     fun floatingShadowFollowsFigmaSpec() {
         with(shadows.floating) {
             assertEquals(DpOffset(x = 0.dp, y = 4.dp), offset)
