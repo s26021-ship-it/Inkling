@@ -30,6 +30,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
@@ -50,6 +51,7 @@ fun BookCard(
     quoteCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    coverImage: BookCoverImage? = null,
 ) {
     val spacing = InklingTheme.spacing
     Column(
@@ -58,7 +60,7 @@ fun BookCard(
             .clickable(role = Role.Button, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(spacing.space12),
     ) {
-        CardCover(title = title, author = author, coverColor = coverColor)
+        CardCover(title = title, author = author, coverColor = coverColor, coverImage = coverImage)
         Column(verticalArrangement = Arrangement.spacedBy(spacing.space4)) {
             Text(
                 text = title,
@@ -86,12 +88,18 @@ fun BookCard(
 }
 
 @Composable
-private fun CardCover(title: String, author: String, coverColor: InklingCoverColor?) {
+private fun CardCover(
+    title: String,
+    author: String,
+    coverColor: InklingCoverColor?,
+    coverImage: BookCoverImage?,
+) {
     val spineColor = InklingTheme.colors.text.disabled
     BookCover(
         title = title,
         author = author,
         color = coverColor,
+        image = coverImage,
         size = BookCoverSize.Large,
         modifier = Modifier
             .fillMaxWidth()

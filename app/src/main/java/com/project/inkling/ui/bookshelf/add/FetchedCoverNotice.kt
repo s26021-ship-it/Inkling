@@ -18,9 +18,13 @@ import com.project.inkling.ui.component.snapToLineHeight
 import com.project.inkling.ui.component.textLineHeightPx
 import com.project.inkling.ui.theme.InklingTheme
 
-/** 검색으로 채운 표지의 출처와, 색 표지로 바꾸는 버튼. */
+/** 검색으로 채운 표지의 출처(없으면 없다는 안내)와, 색 표지로 바꾸는 버튼. */
 @Composable
-internal fun FetchedCoverNotice(onUseColorClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun FetchedCoverNotice(
+    hasImage: Boolean,
+    onUseColorClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = InklingTheme.spacing
     val captionStyle = InklingTheme.typography.captionMd.breakingAtSpaces()
     val buttonStyle = InklingTheme.typography.labelSm
@@ -32,7 +36,13 @@ internal fun FetchedCoverNotice(onUseColorClick: () -> Unit, modifier: Modifier 
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.book_add_fetched_cover),
+            text = stringResource(
+                if (hasImage) {
+                    R.string.book_add_fetched_cover
+                } else {
+                    R.string.book_add_no_library_cover
+                },
+            ),
             modifier = Modifier.snapToLineHeight(captionStyle),
             color = InklingTheme.colors.text.secondary,
             style = captionStyle,

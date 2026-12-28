@@ -3,12 +3,18 @@ package com.project.inkling.di
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.cover.CoverKeeper
+import com.project.inkling.data.search.SearchCache
+import com.project.inkling.data.search.SearchPageDao
 import com.project.inkling.ui.bookshelf.detail.SavedQuoteIds
 import com.project.inkling.ui.quote.save.QuoteSaveArgs
 import com.project.inkling.ui.share.ShareImageExporter
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
+import org.koin.test.verify.definition
+import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 
 class AppModulesTest {
@@ -26,6 +32,11 @@ class AppModulesTest {
                 ShareImageExporter::class,
                 QuoteSaveArgs::class,
                 SavedQuoteIds::class,
+            ),
+            // Koin에 따로 등록하지 않고 만드는 곳에서 바로 넣는 것이다.
+            injections = injectedParameters(
+                definition<SearchCache>(SearchPageDao::class, Function1::class),
+                definition<CoverKeeper>(CoroutineDispatcher::class, Function1::class),
             ),
         )
     }

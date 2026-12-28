@@ -42,6 +42,10 @@ class BookAddViewModel(
 
     fun submitSearch() = searcher.submit()
 
+    fun retrySearch() = searcher.retry()
+
+    fun loadMoreResults() = searcher.loadNextPage()
+
     // 결과의 "추가"나 "선택"을 누르면 책을 담는다. 고르는 중이고 책장에 있으면 그 책을 돌려준다.
     fun onBookAction(foundBookId: String) {
         val results = uiState.value.search as? BookSearchState.Results ?: return

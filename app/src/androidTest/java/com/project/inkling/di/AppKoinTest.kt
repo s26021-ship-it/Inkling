@@ -3,11 +3,11 @@ package com.project.inkling.di
 import com.project.inkling.data.db.InklingDatabase
 import com.project.inkling.data.repository.BookPresence
 import com.project.inkling.data.repository.BookRepository
+import com.project.inkling.data.repository.CacheClearingRecordsRepository
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.data.repository.RecordsRepository
 import com.project.inkling.data.repository.RoomBookRepository
 import com.project.inkling.data.repository.RoomQuoteRepository
-import com.project.inkling.data.repository.RoomRecordsRepository
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.data.settings.DataStoreSettingsRepository
 import org.junit.Assert.assertSame
@@ -31,7 +31,7 @@ class AppKoinTest {
 
         assertTrue(koin.get<BookRepository>() is RoomBookRepository)
         assertTrue(koin.get<QuoteRepository>() is RoomQuoteRepository)
-        assertTrue(koin.get<RecordsRepository>() is RoomRecordsRepository)
+        assertTrue(koin.get<RecordsRepository>() is CacheClearingRecordsRepository)
         assertSame(koin.get<BookRepository>(), koin.get<BookPresence>())
     }
 

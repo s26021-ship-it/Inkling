@@ -113,6 +113,7 @@ private fun SelectedBookButton(
                 title = book?.title.orEmpty(),
                 author = book?.author.orEmpty(),
                 color = book?.coverColor.toInklingCoverColor(),
+                image = book?.coverImage,
                 size = BookCoverSize.XSmall,
             )
         },

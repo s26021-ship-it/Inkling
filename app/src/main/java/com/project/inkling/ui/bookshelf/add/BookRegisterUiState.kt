@@ -2,6 +2,7 @@ package com.project.inkling.ui.bookshelf.add
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.domain.CoverColor
 
 /** 직접 등록의 입력 칸. 값은 ViewModel이 가진다. */
@@ -22,6 +23,7 @@ data class SameBook(
     val publisher: String?,
     val coverColor: CoverColor?,
     val quoteCount: Int,
+    val coverImage: BookCoverImage? = null,
 )
 
 enum class BookRegisterSheet { Search, Color }
@@ -34,6 +36,8 @@ data class BookRegisterUiState(
     val coverColor: CoverColor? = CoverColor.DEFAULT_MANUAL,
     /** 검색으로 채운 표지를 그대로 쓰는 상태. 표지 색 묶음 대신 출처 줄을 보여 준다. */
     val isCoverFetched: Boolean = false,
+    /** 검색으로 채운 책의 도서관 표지. 없으면 null이다. */
+    val coverImage: BookCoverImage? = null,
     val sameBook: SameBook? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,

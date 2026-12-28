@@ -1,6 +1,7 @@
 package com.project.inkling.ui.bookshelf.detail
 
 import androidx.compose.runtime.Immutable
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.domain.BookQuoteSort
 import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.CoverColor
@@ -28,6 +29,7 @@ data class BookDetailBook(
     val endDate: LocalDate?,
     val review: String?,
     val reviewedOn: LocalDate?,
+    val coverImage: BookCoverImage? = null,
 )
 
 @Immutable

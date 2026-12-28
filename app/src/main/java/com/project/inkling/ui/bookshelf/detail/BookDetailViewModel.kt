@@ -3,11 +3,11 @@ package com.project.inkling.ui.bookshelf.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.project.inkling.data.cover.coverImage
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.domain.Book
 import com.project.inkling.domain.BookQuoteSort
-import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.CurrentTime
 import com.project.inkling.domain.Quote
 import com.project.inkling.domain.ReadingRecord
@@ -319,8 +319,8 @@ class BookDetailViewModel(
         isbn = isbn13,
         description = description,
         source = source,
-        // 직접 등록하며 색을 고른 책만 색 표지다.
-        coverColor = coverColor.takeIf { source == BookSource.MANUAL },
+        coverColor = coverColor,
+        coverImage = coverImage,
         status = status,
         rating = rating,
         startDate = startDate,

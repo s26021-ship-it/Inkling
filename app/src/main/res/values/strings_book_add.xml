@@ -4,6 +4,9 @@
     <string name="book_add_search_placeholder">제목이나 저자</string>
     <!-- 화면에 보이는 숫자는 %s로 받는다. %d는 기기 언어에 따라 현지 숫자로 바뀐다. -->
     <string name="book_add_result_count">검색 결과 %1$s건</string>
+    <!-- 아직 더 받을 결과가 있어 정확한 건수를 모를 때 쓴다. -->
+    <string name="book_add_result_count_at_least">검색 결과 %1$s건 이상</string>
+    <string name="book_add_searching">책을 찾고 있어요</string>
     <string name="book_add_action_add">추가</string>
     <string name="book_add_action_select">선택</string>
     <string name="book_add_publication_on_shelf">%1$s · 책장에\u00A0있음</string>
@@ -14,6 +17,9 @@
     <string name="book_add_no_result_description">띄어쓰기를 바꾸거나 저자로 찾아보세요.</string>
     <string name="book_add_unavailable_title">지금은 책을 검색할 수 없어요</string>
     <string name="book_add_unavailable_description">제목과 저자를 써서 직접 등록해 주세요.</string>
+    <string name="book_add_offline_title">인터넷에 연결되어 있지 않아요</string>
+    <string name="book_add_failed_title">책을 불러오지 못했어요</string>
+    <string name="book_add_retry">다시 시도</string>
     <string name="book_add_toast_added">책장에 추가했어요</string>
 
     <string name="book_add_register_title">책 직접 등록</string>
@@ -32,6 +38,7 @@
     <string name="book_add_cover_color">표지 색</string>
     <string name="book_add_color_guide">글자색은 표지에 맞춰 읽기 쉽게 바뀌어요.</string>
     <string name="book_add_fetched_cover">국립중앙도서관에서 가져온 표지예요</string>
+    <string name="book_add_no_library_cover">도서관에 표지가 없는 책이에요</string>
     <string name="book_add_use_color_cover">색 표지로 바꾸기</string>
     <string name="book_add_same_book">이미 책장에 있는 책이에요</string>
     <string name="book_add_same_book_quote_count">문장 %1$s개</string>
@@ -43,5 +50,5 @@
     <string name="book_add_leave">나가기</string>
     <string name="book_add_keep_writing">계속 쓰기</string>
     <string name="book_add_search_sheet_title">책 검색</string>
-    <string name="book_add_attribution">책 정보와 표지 제공: 국립중앙도서관</string>
+    <string name="book_add_attribution">책 정보와 표지 제공: 국립중앙도서관 OpenAPI</string>
 </resources>

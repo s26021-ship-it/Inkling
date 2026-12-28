@@ -59,6 +59,8 @@ fun BookRegisterRoute(
                 BookRegisterEvent.OpenColorSheet -> viewModel.openColorSheet()
                 BookRegisterEvent.DismissSheet -> viewModel.dismissSheet()
                 BookRegisterEvent.Search -> viewModel.submitSearch()
+                BookRegisterEvent.RetrySearch -> viewModel.retrySearch()
+                BookRegisterEvent.ResultsEndReach -> viewModel.loadMoreResults()
                 is BookRegisterEvent.ResultSelect ->
                     viewModel.onSearchResultSelected(event.foundBookId)
 

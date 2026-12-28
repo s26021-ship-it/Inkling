@@ -95,10 +95,14 @@ private fun BookRegisterForm(
             title = uiState.fields.title.text.toString(),
             author = uiState.fields.author.text.toString(),
             coverColor = uiState.coverColor,
+            coverImage = uiState.coverImage,
         )
 
         if (uiState.isCoverFetched) {
-            FetchedCoverNotice(onUseColorClick = { onEvent(BookRegisterEvent.UseColorCover) })
+            FetchedCoverNotice(
+                hasImage = uiState.coverImage != null,
+                onUseColorClick = { onEvent(BookRegisterEvent.UseColorCover) },
+            )
         }
 
         RequiredFields(uiState)
@@ -167,6 +171,8 @@ private fun BookRegisterOverlays(
             search = uiState.search,
             onSearch = { onEvent(BookRegisterEvent.Search) },
             onSelect = { foundBookId -> onEvent(BookRegisterEvent.ResultSelect(foundBookId)) },
+            onRetry = { onEvent(BookRegisterEvent.RetrySearch) },
+            onResultsEndReach = { onEvent(BookRegisterEvent.ResultsEndReach) },
             onDismissRequest = { onEvent(BookRegisterEvent.DismissSheet) },
         )
 

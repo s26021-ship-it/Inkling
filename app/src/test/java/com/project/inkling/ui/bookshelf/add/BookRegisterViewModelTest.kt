@@ -1,6 +1,7 @@
 package com.project.inkling.ui.bookshelf.add
 
 import androidx.lifecycle.SavedStateHandle
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.data.draft.DraftStore
 import com.project.inkling.data.draft.memoryDraftStore
 import com.project.inkling.data.repository.BookRepository
@@ -123,6 +124,28 @@ class BookRegisterViewModelTest {
         assertEquals(plague.coverUrl, saved.coverUrl)
         assertEquals(2011, saved.publishYear)
         assertNull(saved.coverColor)
+    }
+
+    @Test
+    fun fetchedCover_isShownOnlyWhenTheLibraryHasOne() = runViewModelTest { fixture ->
+        val withCover = createViewModel(fixture.books)
+        fillWith(withCover)
+        assertEquals(
+            BookCoverImage.Library(plague.coverUrl!!),
+            withCover.uiState.value.coverImage,
+        )
+        withCover.useColorCover()
+        assertNull(withCover.uiState.value.coverImage)
+
+        val withoutCover = createViewModel(
+            fixture.books,
+            search = FakeSearchRepository(
+                outcome = { BookSearchOutcome.Found(listOf(plague.copy(coverUrl = null))) },
+            ),
+        )
+        fillWith(withoutCover)
+        assertTrue(withoutCover.uiState.value.isCoverFetched)
+        assertNull(withoutCover.uiState.value.coverImage)
     }
 
     @Test

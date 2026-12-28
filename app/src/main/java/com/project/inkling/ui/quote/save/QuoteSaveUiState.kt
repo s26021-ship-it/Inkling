@@ -2,6 +2,7 @@ package com.project.inkling.ui.quote.save
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
+import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.ui.theme.InklingCoverColor
 
 /** 문장 저장 화면에 들어올 때 받는 값. [recognizedQuotes]가 비어 있으면 직접 입력이다. */
@@ -50,6 +51,7 @@ data class SelectedBookUiState(
     val title: String,
     val author: String,
     val coverColor: InklingCoverColor? = null,
+    val coverImage: BookCoverImage? = null,
 )
 
 data class QuoteSaveResult(val bookId: String, val quoteIds: List<String>)

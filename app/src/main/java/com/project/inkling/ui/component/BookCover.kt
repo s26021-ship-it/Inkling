@@ -1,5 +1,6 @@
 package com.project.inkling.ui.component
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,14 +14,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,6 +42,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.ImageLoader
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.compose.rememberConstraintsSizeResolver
+import coil3.request.ImageRequest
+import com.project.inkling.data.cover.BookCoverImage
+import com.project.inkling.data.cover.CoverImageLoader
+import com.project.inkling.data.cover.coverDirectory
+import com.project.inkling.data.cover.sourcesIn
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
@@ -45,7 +66,7 @@ enum class BookCoverSize(
 }
 
 /**
- * 책 표지. [color]가 있으면 직접 등록한 책의 색 표지, 없으면 이미지가 없다는 회색 표지다.
+ * 책 표지. [color]가 있으면 사용자가 고른 색 표지, 없으면 [image]다. 둘 다 없거나 이미지를 읽지 못하면 회색 표지다.
  *
  * 옆에 제목이 있으므로 화면 읽기에서는 뺀다. [modifier]로 크기를 정하면 [size]의 크기 대신 쓴다.
  *
@@ -61,10 +82,19 @@ fun BookCover(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
     placeholderBackground: Color = InklingTheme.colors.surface.coverPlaceholder,
+    image: BookCoverImage? = null,
 ) {
     val coverShape = shape ?: defaultCoverShape(color, size)
     val sizedModifier = modifier.size(width = size.width, height = size.height)
-    if (color == null) {
+    if (color == null && image != null) {
+        ImageCover(
+            image = image,
+            size = size,
+            shape = coverShape,
+            placeholderBackground = placeholderBackground,
+            modifier = sizedModifier,
+        )
+    } else if (color == null) {
         ImagePlaceholder(
             size = size,
             shape = coverShape,
@@ -83,13 +113,14 @@ fun BookCover(
     }
 }
 
-/** 직접 등록 화면의 큰 표지 미리보기. 큰 표지를 글자와 선까지 1.25배로 키운다. [color]가 없으면 회색 표지다. */
+/** 직접 등록 화면의 큰 표지 미리보기. 큰 표지를 글자와 선까지 1.25배로 키운다. [color]가 없으면 [image]나 회색 표지다. */
 @Composable
 fun BookCoverPreview(
     title: String,
     author: String,
     color: InklingCoverColor?,
     modifier: Modifier = Modifier,
+    image: BookCoverImage? = null,
 ) {
     val density = LocalDensity.current
     Box(
@@ -110,6 +141,7 @@ fun BookCoverPreview(
                 color = color,
                 size = BookCoverSize.Large,
                 shape = ScaledPreviewCoverShape,
+                image = image,
             )
         }
     }
@@ -123,12 +155,73 @@ internal fun defaultCoverShape(color: InklingCoverColor?, size: BookCoverSize): 
         InklingTheme.shapes.cover
     }
 
+/** 이미지 표지. 저장한 파일을 읽지 못하면 도서관에서 받고, 둘 다 안 되면 아이콘이 있는 회색 표지다. */
+@Composable
+internal fun ImageCover(
+    image: BookCoverImage,
+    size: BookCoverSize,
+    shape: Shape,
+    placeholderBackground: Color,
+    modifier: Modifier = Modifier,
+    imageLoader: ImageLoader = CoverImageLoader.get(LocalContext.current),
+) {
+    val context = LocalContext.current
+    val sources = remember(context, image) { image.sourcesIn(coverDirectory(context)) }
+    var failedCount by remember(sources) { mutableIntStateOf(0) }
+    val source = sources.getOrNull(failedCount)
+    // 원본이 커도 그릴 크기로 줄여 읽는다.
+    val sizeResolver = rememberConstraintsSizeResolver()
+    val request = remember(context, source, sizeResolver) {
+        ImageRequest.Builder(context).data(source).size(sizeResolver).build()
+    }
+    val painter = rememberAsyncImagePainter(
+        model = request,
+        imageLoader = imageLoader,
+        contentScale = ContentScale.Crop,
+    )
+    val painterState by painter.state.collectAsState()
+    // 이미지를 바꾼 직후에는 앞 이미지의 결과가 남아 있다.
+    val success = (painterState as? AsyncImagePainter.State.Success)
+        ?.takeIf { it.result.request.data == source }
+    val error = (painterState as? AsyncImagePainter.State.Error)
+        ?.takeIf { it.result.request.data == source }
+    // 저장이 끝나 주소에서 파일로 바뀔 때, 파일을 읽는 동안 같은 표지를 그대로 둔다.
+    var shownCover by remember(image.libraryUrl ?: image) { mutableStateOf<Painter?>(null) }
+    LaunchedEffect(success, error) {
+        if (success != null) shownCover = success.painter
+        if (error != null) failedCount++
+    }
+
+    val cover = success?.painter ?: shownCover
+    Box(modifier = modifier.then(sizeResolver), propagateMinConstraints = true) {
+        if (cover != null && source != null) {
+            Image(
+                painter = cover,
+                contentDescription = null,
+                modifier = Modifier
+                    .clip(shape)
+                    .border(CoverBorderWidth, InklingTheme.colors.border.coverPlaceholder, shape),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            ImagePlaceholder(
+                size = size,
+                shape = shape,
+                background = placeholderBackground,
+                // 받는 동안에는 이미지가 없다고 알리지 않는다.
+                hasIcon = source == null,
+            )
+        }
+    }
+}
+
 @Composable
 private fun ImagePlaceholder(
     size: BookCoverSize,
     shape: Shape,
     background: Color,
     modifier: Modifier = Modifier,
+    hasIcon: Boolean = true,
 ) {
     val colors = InklingTheme.colors
     Box(
@@ -137,6 +230,7 @@ private fun ImagePlaceholder(
             .border(CoverBorderWidth, colors.border.coverPlaceholder, shape),
         contentAlignment = Alignment.Center,
     ) {
+        if (!hasIcon) return@Box
         Icon(
             painter = painterResource(InklingIcons.Image),
             contentDescription = null,
