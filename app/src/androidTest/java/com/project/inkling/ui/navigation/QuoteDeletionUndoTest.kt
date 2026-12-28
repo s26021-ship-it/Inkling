@@ -1,6 +1,7 @@
 package com.project.inkling.ui.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
@@ -25,11 +26,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
+import com.project.inkling.data.backup.BackupReadResult
+import com.project.inkling.data.backup.BackupRepository
+import com.project.inkling.data.backup.DeviceBackupRepository
+import com.project.inkling.data.backup.backupOf
+import com.project.inkling.data.backup.sampleBook
+import com.project.inkling.data.backup.sampleQuote
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.di.MemoryRecordsRule
 import com.project.inkling.domain.ReadingStatus
 import com.project.inkling.ui.component.motionTestConfig
+import com.project.inkling.ui.settings.FakeDocumentPicker
 import com.project.inkling.ui.theme.InklingTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -39,6 +47,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 
 /** 책 상세와 문장 목록에서 지운 문장의 되돌리기가 다른 화면까지 따라오고, 다른 토스트와 겹치지 않는지 본다. */
@@ -46,9 +56,10 @@ class QuoteDeletionUndoTest {
     private val rule = createAndroidComposeRule<ComponentActivity>(motionTestConfig(scale = 1f))
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(MemoryRecordsRule()).around(rule)
+    val rules: RuleChain = RuleChain.outerRule(MemoryRecordsRule(pickedBackupModule)).around(rule)
 
     private lateinit var stacks: AppStacks
+    private val documentPicker = FakeDocumentPicker()
 
     private val toast = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
 
@@ -214,10 +225,31 @@ class QuoteDeletionUndoTest {
         rule.onAllNodes(toast).assertCountEquals(0)
     }
 
+    @Test
+    fun backupImportedWhilePending_closesTheToastAndKeepsTheQuote() {
+        openBookDetail()
+        deleteQuoteInBookDetail()
+        push(AppKey.Settings())
+        waitForText("백업 파일 가져오기")
+
+        clickEvenIfCovered("백업 파일 가져오기")
+        waitForText("백업 파일을 가져올까요?")
+        rule.onNodeWithText("가져오기").performClick()
+        waitForText("책 0권과 문장 1개를 가져왔어요")
+
+        rule.runOnUiThread { stacks.navigator.back() }
+        rule.waitForIdle()
+        assertFalse(isShown("되돌리기"))
+        assertTrue(isVisible(BOOK_QUOTE_ID))
+    }
+
     private fun showApp(toastMillis: Long = Long.MAX_VALUE) {
         val timeout = FixedTimeout(toastMillis)
         rule.setContent {
-            CompositionLocalProvider(LocalAccessibilityManager provides timeout) {
+            CompositionLocalProvider(
+                LocalAccessibilityManager provides timeout,
+                LocalActivityResultRegistryOwner provides documentPicker,
+            ) {
                 InklingTheme { InklingNavDisplay(rememberAppStacks().also { stacks = it }) }
             }
         }
@@ -358,5 +390,20 @@ class QuoteDeletionUndoTest {
         const val EDITED_QUOTE_ID = "sample-quote-demian-3"
         const val LISTED_QUOTE_ID = "sample-quote-little-prince-1"
         const val LISTED_QUOTE = "가장 중요한 것은 눈에 보이지 않아."
+    }
+}
+
+// 고른 파일의 내용만 정해 두고, 더하는 일은 앱의 저장소가 한다.
+private val pickedBackupModule = module {
+    single<BackupRepository> {
+        val repository = DeviceBackupRepository(androidContext(), get(), get())
+        object : BackupRepository by repository {
+            override suspend fun readBackup(documentUri: String) = BackupReadResult.Ready(
+                backupOf(
+                    books = listOf(sampleBook("sample-book-demian")),
+                    quotes = listOf(sampleQuote("sample-quote-demian-1", "sample-book-demian")),
+                ),
+            )
+        }
     }
 }

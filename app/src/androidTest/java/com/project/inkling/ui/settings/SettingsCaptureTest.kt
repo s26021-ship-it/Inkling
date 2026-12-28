@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.project.inkling.R
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.LocalTime
 import org.junit.AfterClass
@@ -62,7 +63,12 @@ class SettingsCaptureTest {
     )
 
     @Test
-    fun captureToast() = capture("toast", SampleSettingsContent.copy(toastId = 1))
+    fun captureToast() = capture(
+        "toast",
+        SampleSettingsContent.copy(
+            toast = SettingsToast(id = 1, SettingsMessage(R.string.settings_preparing)),
+        ),
+    )
 
     private fun capture(name: String, uiState: SettingsUiState, scrollsToEnd: Boolean = false) {
         if (arguments.getString("landscape") == "true") requestLandscape()

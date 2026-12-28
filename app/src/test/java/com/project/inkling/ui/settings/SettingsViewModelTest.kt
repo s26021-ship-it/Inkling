@@ -1,5 +1,6 @@
 package com.project.inkling.ui.settings
 
+import com.project.inkling.R
 import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.data.repository.RecordsRepository
 import com.project.inkling.data.repository.SettingsRepository
@@ -125,6 +126,19 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun backupDialog_waitsForOtherWindowsToClose() {
+        val content = SettingsUiState.Content()
+        val timePicker = content.copy(timePickerTime = LocalTime.of(8, 0))
+        val deleteDialog = content.copy(deleteDialog = DeleteRecordsDialog(quoteCount = 1))
+
+        val shown = content.withBackupDialog(BackupDialog.Create)
+
+        assertEquals(content.copy(backupDialog = BackupDialog.Create), shown)
+        assertEquals(timePicker, timePicker.withBackupDialog(BackupDialog.Create))
+        assertEquals(deleteDialog, deleteDialog.withBackupDialog(BackupDialog.Create))
+    }
+
+    @Test
     fun timePicker_opensWithSavedTimeAndSavesOnlyOnConfirm() = runTest {
         val fixture = RecordTestFixture(backgroundScope)
         fixture.settings.setNotificationTime(LocalTime.of(21, 7))
@@ -237,21 +251,41 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun confirmDelete_failureClosesDialogWithToastAndCanBeRetried() = runTest {
+        val records = SlowRecordsRepository()
+        val viewModel = viewModel(RecordTestFixture(backgroundScope), records)
+        collect(viewModel)
+        viewModel.openDeleteDialog(1)
+
+        viewModel.confirmDelete()
+        records.finish.completeExceptionally(IllegalStateException())
+
+        assertNull(viewModel.content().deleteDialog)
+        assertEquals(R.string.settings_delete_failed, viewModel.content().toast?.message?.textId)
+        assertFalse(viewModel.isRecordsCleared.value)
+
+        records.finish = CompletableDeferred(Unit)
+        viewModel.openDeleteDialog(1)
+        viewModel.confirmDelete()
+        assertTrue(viewModel.isRecordsCleared.value)
+    }
+
+    @Test
     fun toast_getsNewIdEachTimeAndDismissesOnlyThatId() = runTest {
         val viewModel = viewModel(RecordTestFixture(backgroundScope))
         collect(viewModel)
 
         viewModel.showPreparingToast()
-        val firstId = viewModel.content().toastId!!
+        val firstId = viewModel.content().toast!!.id
         viewModel.showPreparingToast()
-        val secondId = viewModel.content().toastId!!
+        val secondId = viewModel.content().toast!!.id
         viewModel.dismissToast(firstId)
 
         assertNotEquals(firstId, secondId)
-        assertEquals(secondId, viewModel.content().toastId)
+        assertEquals(secondId, viewModel.content().toast?.id)
 
         viewModel.dismissToast(secondId)
-        assertNull(viewModel.content().toastId)
+        assertNull(viewModel.content().toast)
     }
 
     private fun viewModel(
@@ -272,7 +306,7 @@ class SettingsViewModelTest {
     }
 
     private class SlowRecordsRepository : RecordsRepository {
-        val finish = CompletableDeferred<Unit>()
+        var finish = CompletableDeferred<Unit>()
         var callCount = 0
 
         override suspend fun clearAllRecords() {
