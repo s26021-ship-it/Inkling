@@ -6,19 +6,19 @@
 
 개발 초기 단계입니다. 실행하면 처음 한 번은 시작하기 화면이 나오고 이어서 홈이 열립니다. 그다음부터는 바로 홈이 열립니다. 화면은 Navigation 3로 연결돼 있으며, 홈과 책장 목록에는 하단 탭 3개(오늘, 밑줄 긋기, 책장)가 있습니다. 촬영 화면에서는 CameraX 카메라와 ML Kit 한국어 글자 인식이 동작하고, 사진 고르기와 직접 입력도 할 수 있습니다.
 
-기록(책, 문장 등)은 메모리에 임시로 저장하므로 앱이 종료되면 사라집니다. DataStore에는 시작 화면과 알림 안내를 봤는지만 남깁니다. debug 빌드는 견본 데이터로, 출시 빌드는 빈 상태로 시작합니다.
+기록(책, 문장 등)은 기기 안의 Room DB에 저장해 앱을 껐다 켜도 남습니다. 저장하지 않고 작성 중이던 문장, 직접 등록한 책 정보, 감상은 따로 보관해 다시 열었을 때 이어 쓸 수 있습니다. DataStore에는 시작 화면과 알림 안내를 봤는지, 알림 켬과 시간, 문장 글꼴을 남깁니다. debug 빌드는 DB를 처음 만들 때 견본 데이터를 넣고, 출시 빌드는 빈 상태로 시작합니다.
 
-아직 구현되지 않은 것은 다음과 같습니다.
+다음 기능도 동작합니다.
 
-- 데이터베이스 저장
-- 도서관 API를 이용한 책 검색(debug 빌드는 견본 검색, 출시 빌드는 "쓸 수 없음")
-- 알림 예약(알림 권한 요청까지만 합니다)
-- 백업 파일 만들기와 가져오기(버튼만 있습니다)
-- 로그인
+- 도서관 API를 이용한 책 검색과 표지 저장(인증키를 넣어 빌드해야 합니다. [인증키](#도서관-검색-인증키) 참고)
+- 설정한 시간에 보내는 매일 알림(정확한 알람이 아니라 조금 늦을 수 있습니다)
+- 백업 파일 만들기와 가져오기(책, 문장, 오늘의 문장 기록을 담습니다. 가져올 때 이미 있는 기록은 고치지 않습니다)
 
-카메라 권한은 촬영 화면에 들어갈 때 묻고, 촬영한 사진은 파일로 남기지 않습니다. 알림 권한은 알림을 받겠다고 누를 때 묻습니다. 다만 라이브러리가 요구하는 권한(인터넷, 네트워크 상태, 절전 해제, 부팅 완료, 포그라운드 서비스)과 앱 시작 시 초기화(WorkManager, ML Kit, OkHttp)는 이미 적용됩니다.
+가입 없이 쓰고 기록을 내 기기에 두도록 서버와 로그인은 두지 않습니다([`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md)).
 
-공통 컴포넌트는 `ui/component/`의 `ComponentCatalog.kt`, `BookCatalog.kt`, `QuoteCatalog.kt` Preview에서 볼 수 있습니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 작업 현황과 다음 할 일은 [`docs/HANDOFF.md`](docs/HANDOFF.md)에 정리합니다.
+카메라 권한은 촬영 화면에 들어갈 때 묻고, 촬영한 사진은 파일로 남기지 않습니다. 알림 권한은 알림을 받겠다고 누를 때 묻습니다. 기기를 다시 켠 뒤 알림을 다시 예약하려고 부팅 완료 권한을 선언합니다. 라이브러리가 요구하는 권한(인터넷, 네트워크 상태, 절전 해제, 포그라운드 서비스)과 앱 시작 시 초기화(WorkManager, ML Kit, OkHttp)는 이미 적용됩니다.
+
+공통 컴포넌트는 `ui/component/`의 `ComponentCatalog.kt`, `BookCatalog.kt`, `QuoteCatalog.kt` Preview에서 볼 수 있습니다. 책 문장 글꼴은 본명조(Noto Serif KR, 기본값), 본고딕(Noto Sans KR), 나눔명조, 고운바탕, 고운돋움, 나눔손글씨 펜 6종 중 하나를 설정("내 정보")에서 고릅니다. 글꼴의 OFL 라이선스 문서는 `app/src/main/assets/licenses/`에 있습니다. 작업 현황과 다음 할 일은 [`docs/HANDOFF.md`](docs/HANDOFF.md)에 정리합니다.
 
 ## 디자인
 
@@ -85,6 +85,16 @@ Windows의 cmd나 PowerShell에서는 `./gradlew` 대신 `.\gradlew.bat`을 사�
 
 Android SDK 경로는 `local.properties`의 `sdk.dir`로 지정합니다. Android Studio에서 프로젝트를 열면 자동으로 만들어지며, 이 파일은 저장소에 커밋하지 않습니다. 앱 실행은 Android Studio에서 `app` 구성을 선택해 기기나 에뮬레이터에 설치합니다.
 
+### 도서관 검색 인증키
+
+책 검색은 국립중앙도서관 ISBN 서지정보 API를 쓰며 인증키가 필요합니다. 환경 변수 `NL_API_KEY`나 Git에서 뺀 `local.properties`에 넣습니다. 환경 변수가 있으면 그 값을 씁니다.
+
+```properties
+NL_API_KEY=YOUR_API_KEY
+```
+
+키가 없거나 비어 있어도 빌드되며, 책 검색만 "쓸 수 없음"이 됩니다. 확인한 API 동작은 [`docs/API_NOTES.md`](docs/API_NOTES.md)에 있습니다.
+
 ## 프로젝트 구조
 
 단일 모듈(`:app`)이며 패키지와 `applicationId`는 `com.project.inkling`입니다.
@@ -93,15 +103,22 @@ Android SDK 경로는 `local.properties`의 `sdk.dir`로 지정합니다. Androi
 Inkling/
 ├── app/
 │   ├── build.gradle.kts
+│   ├── schemas/                      # Room DB 스키마
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/project/inkling/
 │       │   │   ├── MainActivity.kt   # 앱 진입점
 │       │   │   ├── InklingApplication.kt # Koin 시작
-│       │   │   ├── data/repository/  # Repository 인터페이스와 메모리 임시 구현
+│       │   │   ├── data/backup/      # 백업 파일 만들기와 가져오기
+│       │   │   ├── data/cover/       # 책 표지 받기와 저장
+│       │   │   ├── data/db/          # Room DB, DAO, Entity
+│       │   │   ├── data/draft/       # 작성 중인 내용 저장
+│       │   │   ├── data/repository/  # Repository 인터페이스와 Room·메모리 구현
+│       │   │   ├── data/search/      # 도서관 API 검색과 검색 캐시
 │       │   │   ├── data/settings/    # DataStore를 쓰는 설정 저장
 │       │   │   ├── di/               # Koin 모듈
 │       │   │   ├── domain/           # 모델과 규칙
+│       │   │   ├── notification/     # 매일 알림 예약과 보내기
 │       │   │   ├── ui/component/     # 공통 컴포넌트와 Preview 카탈로그
 │       │   │   ├── ui/format/        # 모델을 화면 값으로 바꾸는 함수
 │       │   │   ├── ui/navigation/    # 화면 이동
@@ -111,11 +128,12 @@ Inkling/
 │       │   │   └── widget/           # Glance 위젯
 │       │   ├── res/                  # 리소스
 │       │   └── AndroidManifest.xml
-│       ├── debug/                    # 견본 데이터와 견본 책 검색
+│       ├── debug/                    # 견본 데이터와 Preview
 │       ├── release/                  # 빈 시작 데이터
 │       ├── test/, testDebug/, testRelease/ # 단위 테스트
 │       └── androidTest/              # 계측 테스트
 ├── docs/
+│   ├── API_NOTES.md                  # 도서관 API 확인 기록
 │   ├── ARCHITECTURE.md               # 라이브러리 비교, 패키지·DB 구조, 데이터 규칙
 │   ├── HANDOFF.md                    # 현재 상태, 다음 할 일, 공통 조건 원문
 │   ├── PRODUCT_BRIEF.md              # 제품 의도
@@ -134,7 +152,7 @@ Inkling/
 | Lint | `./gradlew lintDebug` |
 | 계측 테스트 (기기 또는 에뮬레이터 필요) | `./gradlew connectedDebugAndroidTest` |
 
-현재 테스트는 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`, `ShadowTest`), 아이콘 단위 테스트(`IconTest`), 컴포넌트 단위 테스트, 모델·Repository·Koin 구성 단위 테스트와 계측 테스트(배치, 줄바꿈, 접근성 의미, 토스트, 시트·다이얼로그, 책·문장 컴포넌트, 색 고르기)가 있고, 기능별 화면·ViewModel·화면 이동 테스트도 있습니다.
+현재 테스트는 글꼴·텍스트 스타일 단위 테스트(`TypeTest`), 디자인 토큰 단위 테스트(`TokenTest`, `ShadowTest`), 아이콘 단위 테스트(`IconTest`), 컴포넌트 단위 테스트, 모델·Repository·Koin 구성 단위 테스트와 계측 테스트(배치, 줄바꿈, 접근성 의미, 토스트, 시트·다이얼로그, 책·문장 컴포넌트, 색 고르기)가 있고, 기능별 화면·ViewModel·화면 이동 테스트도 있습니다. DB, 작성 중인 내용, 백업, 도서관 검색, 표지, 알림, 위젯 테스트도 있습니다.
 
 ## 라이선스
 
