@@ -21,8 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,7 +35,7 @@ import com.project.inkling.R
 import com.project.inkling.ui.theme.InklingTheme
 
 /**
- * 문장 아래에 책 띠를 붙인 카드. [bookBand]에는 [BookBand]를 넣는다.
+ * 문장 아래에 책 띠를 붙인 카드. [bookBand]에는 [BookBand]를 넣는다. 둘 사이에 구분선을 긋는다.
  *
  * 읽기에서는 문장을 누르면 [onEditRequest]를 부르고, [isEditing]이 true가 되면 같은 자리에서 고친다.
  * 문장이 길면 카드가 그만큼 길어진다. 스크롤은 화면이 맡는다.
@@ -92,7 +94,7 @@ fun QuoteWithBookCard(
                 breaksAtSpaces = false,
             )
         }
-        bookBand()
+        Box(Modifier.topDivider(InklingTheme.colors.border.default)) { bookBand() }
     }
 }
 
@@ -115,6 +117,7 @@ private fun EditableQuote(
         lineLimits = TextFieldLineLimits.MultiLine(),
         interactionSource = interactionSource,
         cursorBrush = SolidColor(InklingTheme.colors.text.accent),
+        outputTransformation = quoteOutputTransformation(appearance.textStyle),
         decorator = { innerTextField ->
             Box(
                 Modifier
@@ -128,6 +131,12 @@ private fun EditableQuote(
             }
         },
     )
+}
+
+// 카드와 띠의 높이가 바뀌지 않게 자리를 차지하지 않고 띠 위에 겹쳐 긋는다.
+private fun Modifier.topDivider(color: Color): Modifier = drawWithContent {
+    drawContent()
+    if (size.height > 0f) drawRect(color, size = size.copy(height = FieldBorderWidth.toPx()))
 }
 
 @Composable

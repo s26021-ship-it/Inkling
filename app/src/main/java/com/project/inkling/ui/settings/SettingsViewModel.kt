@@ -8,6 +8,7 @@ import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.data.repository.RecordsRepository
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.domain.CurrentTime
+import com.project.inkling.domain.QuoteFont
 import java.time.LocalTime
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,7 @@ class SettingsViewModel(
 ) : ViewModel() {
     private val deleteDialog = MutableStateFlow<DeleteRecordsDialog?>(null)
     private val timePickerTime = MutableStateFlow<LocalTime?>(null)
+    private val isQuoteFontSheetOpen = MutableStateFlow(false)
     private val toast = MutableStateFlow<SettingsToast?>(null)
     private var confirmedPickerTime: LocalTime? = null
     private var lastToastId = 0L
@@ -45,18 +47,19 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = combine(
         recordCounts(),
         settingsRepository.observeSettings(),
-        deleteDialog,
-        timePickerTime,
+        combine(deleteDialog, timePickerTime, isQuoteFontSheetOpen, ::OpenWindows),
         toast,
-    ) { counts, settings, dialog, pickerTime, currentToast ->
+    ) { counts, settings, windows, currentToast ->
         SettingsUiState.Content(
             finishedBookCount = counts.finishedBooks,
             quoteCount = counts.quotes,
             monthlyQuoteCount = counts.monthlyQuotes,
             isNotificationEnabled = settings.isNotificationEnabled,
             notificationTime = settings.notificationTime,
-            deleteDialog = dialog,
-            timePickerTime = pickerTime,
+            deleteDialog = windows.deleteDialog,
+            timePickerTime = windows.timePickerTime,
+            quoteFont = settings.quoteFont,
+            isQuoteFontSheetOpen = windows.isQuoteFontSheetOpen,
             toast = currentToast,
         )
     }.stateIn(
@@ -72,9 +75,13 @@ class SettingsViewModel(
 
     // 저장된 시간에서 고르기를 시작한다.
     fun openTimePicker() {
+        if (hasOpenWindow()) return
         viewModelScope.launch {
+            val savedTime = settingsRepository.observeSettings().first().notificationTime
+            // 읽는 동안 다른 창이 열렸을 수 있다.
+            if (hasOpenWindow()) return@launch
             confirmedPickerTime = null
-            timePickerTime.value = settingsRepository.observeSettings().first().notificationTime
+            timePickerTime.value = savedTime
         }
     }
 
@@ -94,9 +101,23 @@ class SettingsViewModel(
         timePickerTime.value = null
     }
 
+    fun openQuoteFontSheet() {
+        if (hasOpenWindow()) return
+        isQuoteFontSheetOpen.value = true
+    }
+
+    fun selectQuoteFont(quoteFont: QuoteFont) {
+        viewModelScope.launch { settingsRepository.setQuoteFont(quoteFont) }
+    }
+
+    fun dismissQuoteFontSheet() {
+        isQuoteFontSheetOpen.value = false
+    }
+
     // 설명의 문장 수는 열 때의 값으로 고정해, 지우는 동안 0으로 바뀌어 보이지 않게 한다.
     fun openDeleteDialog(quoteCount: Int) {
-        deleteDialog.update { current -> current ?: DeleteRecordsDialog(quoteCount) }
+        if (hasOpenWindow()) return
+        deleteDialog.value = DeleteRecordsDialog(quoteCount)
     }
 
     fun dismissDeleteDialog() {
@@ -139,6 +160,10 @@ class SettingsViewModel(
         toast.update { current -> current?.takeUnless { it.id == dismissedId } }
     }
 
+    // 창은 한 번에 하나만 연다. 두 행을 함께 눌러도 하나만 열리게 여는 함수마다 살핀다.
+    private fun hasOpenWindow(): Boolean =
+        deleteDialog.value != null || timePickerTime.value != null || isQuoteFontSheetOpen.value
+
     // 날짜는 구독할 때마다 다시 읽어, 화면에 돌아오면 해와 달이 바뀐 것을 반영한다.
     private fun recordCounts(): Flow<RecordCounts> = flow {
         val today = currentTime.today()
@@ -156,6 +181,12 @@ class SettingsViewModel(
         val finishedBooks: Int,
         val quotes: Int,
         val monthlyQuotes: Int,
+    )
+
+    private data class OpenWindows(
+        val deleteDialog: DeleteRecordsDialog?,
+        val timePickerTime: LocalTime?,
+        val isQuoteFontSheetOpen: Boolean,
     )
 
     private companion object {

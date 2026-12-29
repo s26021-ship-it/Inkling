@@ -79,6 +79,7 @@ class BookComponentTest {
             Triple("접힌 책 정보", 48) { BookInfoSection(false, {}, it) },
             Triple("상태 행", 52) { StatusRow("완독", selected = true, onClick = {}, modifier = it) },
             Triple("책 띠", 88) { BookBand("데미안", "저자", null, TextFieldState("9"), {}, it) },
+            Triple("빈 책 띠", 88) { BookBand(null, "", null, TextFieldState(), {}, it) },
             Triple("어두운 책 띠", 88) { DarkBookBand("데미안", "저자", null, "98쪽", {}, it) },
             Triple("날짜 묶음", 66) {
                 InklingDateRangeField("2026.11.02", "2026.11.20", {}, {}, it)
@@ -561,6 +562,21 @@ class BookComponentTest {
         rule.runOnIdle { assertEquals("92", pageState.text.toString()) }
         assertNear(72.dp, page.getUnclippedBoundsInRoot().width)
         assertNear(48.dp, page.getUnclippedBoundsInRoot().height)
+    }
+
+    @Test
+    fun emptyBookBand_showsWholeGuideAtNarrowWidth() {
+        var fontScale by mutableStateOf(1f)
+        rule.setContent {
+            SizedContent(280.dp, fontScale) { BookBand(null, "", null, TextFieldState(), {}) }
+        }
+
+        listOf(1f, 1.29f, 2f).forEach { scale ->
+            rule.runOnIdle { fontScale = scale }
+            listOf("책을 골라주세요", "고르면 저장할 수 있어요").forEach { text ->
+                assertTrue("$text, 글꼴 $scale", unmerged(text).showsWholeText())
+            }
+        }
     }
 
     @Test

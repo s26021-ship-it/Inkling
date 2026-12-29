@@ -239,7 +239,6 @@ class BookCoverTest {
                 image = image,
                 size = BookCoverSize.Medium,
                 shape = RectangleShape,
-                placeholderBackground = colors.surface.coverPlaceholder,
                 modifier = Modifier
                     .testTag(COVER)
                     .size(BookCoverSize.Medium.width, BookCoverSize.Medium.height),

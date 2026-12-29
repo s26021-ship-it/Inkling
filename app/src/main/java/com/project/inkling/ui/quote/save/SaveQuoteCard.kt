@@ -33,6 +33,8 @@ import com.project.inkling.ui.component.FieldPlaceholder
 import com.project.inkling.ui.component.NumberBadge
 import com.project.inkling.ui.component.ThoughtMemo
 import com.project.inkling.ui.component.fieldContainer
+import com.project.inkling.ui.component.quoteOutputTransformation
+import com.project.inkling.ui.component.quoteText
 import com.project.inkling.ui.theme.InklingTheme
 
 /** 여러 문장을 저장할 때의 문장 한 장. 문장을 누르면 그 자리에서 고친다. */
@@ -125,6 +127,7 @@ private fun CardQuote(
             textStyle = textStyle,
             lineLimits = TextFieldLineLimits.MultiLine(),
             cursorBrush = SolidColor(colors.text.accent),
+            outputTransformation = quoteOutputTransformation(textStyle),
             decorator = { innerTextField ->
                 Box {
                     if (quote.textState.text.isEmpty()) {
@@ -138,7 +141,7 @@ private fun CardQuote(
         // 고치다가 다 지운 문장도 다시 누를 수 있게 안내 글을 보인다.
         val text = quote.textState.text.toString()
         Text(
-            text = text.ifBlank { placeholder },
+            text = quoteText(text.ifBlank { placeholder }, textStyle),
             modifier = modifier.clickable(
                 onClickLabel = stringResource(R.string.quote_edit_action),
                 role = Role.Button,

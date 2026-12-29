@@ -164,7 +164,9 @@ private fun ShareCardQuote(
             typography.quoteSmall.copy(lineHeight = typography.bodyMd.lineHeight),
         ).map { it.breakingAtSpaces().copy(textAlign = TextAlign.Center) }
     }
-    val fit = remember(quote, thought, availableSize, density, textMeasurer, quoteStyles) {
+    // 부호 크기는 글자 크기에 대한 비율이라 모든 크기에 같은 글을 쓴다.
+    val styledQuote = remember(quote, quoteStyles) { quoteText(quote, quoteStyles.first()) }
+    val fit = remember(styledQuote, thought, availableSize, density, textMeasurer, quoteStyles) {
         val textWidth = Constraints(maxWidth = availableSize.maxWidth)
         val gap = with(density) { spacing.space8.roundToPx() }
         val quoteMarks = with(density) { (QuoteMarkSize * 2).roundToPx() } + gap * 2
@@ -186,7 +188,7 @@ private fun ShareCardQuote(
         candidates.firstNotNullOfOrNull { (thoughtMaxLines, quoteHeight) ->
             quoteStyles
                 .firstOrNull { style ->
-                    textMeasurer.measure(quote, style, constraints = textWidth)
+                    textMeasurer.measure(styledQuote, style, constraints = textWidth)
                         .size.height <= quoteHeight
                 }
                 ?.let { style -> QuoteFit(style, quoteMaxLines = Int.MAX_VALUE, thoughtMaxLines) }
@@ -209,7 +211,7 @@ private fun ShareCardQuote(
     ) {
         QuoteMark(contentColors.accent, Modifier.align(Alignment.Start))
         Text(
-            text = quote,
+            text = styledQuote,
             color = contentColors.content,
             style = fit.style,
             maxLines = fit.quoteMaxLines,

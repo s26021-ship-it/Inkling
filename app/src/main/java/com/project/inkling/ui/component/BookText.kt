@@ -18,6 +18,7 @@ internal fun BookText(
     modifier: Modifier = Modifier,
     detail: String? = null,
     titleMaxLines: Int = BOOK_TEXT_MAX_LINES,
+    authorMaxLines: Int = BOOK_TEXT_MAX_LINES,
     titleColor: Color = InklingTheme.colors.text.primary,
     secondaryColor: Color = InklingTheme.colors.text.secondary,
 ) {
@@ -34,7 +35,7 @@ internal fun BookText(
             text = author.ifBlank { stringResource(R.string.unknown_author) },
             color = secondaryColor,
             style = typography.captionMd.breakingAtSpaces(),
-            maxLines = BOOK_TEXT_MAX_LINES,
+            maxLines = authorMaxLines,
             overflow = TextOverflow.Ellipsis,
         )
         if (!detail.isNullOrBlank()) {

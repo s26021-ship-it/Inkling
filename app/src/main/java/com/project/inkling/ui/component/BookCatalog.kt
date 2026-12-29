@@ -1,5 +1,6 @@
 package com.project.inkling.ui.component
 
+import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -190,6 +191,10 @@ private fun BookBandPreview() {
             BookBand("어린 왕자", "앙투안 드 생텍쥐페리", color, pageState, {}, shape = shape)
         }
         BookBand(null, "", null, remember { TextFieldState() }, {}, shape = shape)
+        PreviewInteraction(FocusInteraction.Focus()) {
+            BookBand("데미안", "헤르만 헤세", null, pageState, {}, shape = shape)
+        }
+        BookBand(LONG_TITLE, LONG_AUTHOR, null, pageState, {}, shape = shape)
         previewCoverColors().forEach { color ->
             DarkBookBand(
                 title = "데미안",

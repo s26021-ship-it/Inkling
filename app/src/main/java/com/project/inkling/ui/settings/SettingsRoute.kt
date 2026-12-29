@@ -83,6 +83,12 @@ fun SettingsRoute(
             onPickerTimeChange = viewModel::selectPickerTime,
             onPickerTimeConfirm = viewModel::confirmPickerTime,
             onTimePickerDismiss = viewModel::dismissTimePicker,
+            onQuoteFontClick = {
+                // 백업 확인 창은 다른 ViewModel에 있어 여기서 살핀다.
+                if (backupDialog == null) viewModel.openQuoteFontSheet()
+            },
+            onQuoteFontSelected = viewModel::selectQuoteFont,
+            onQuoteFontSheetDismiss = viewModel::dismissQuoteFontSheet,
             // 약관과 처리방침 주소(SettingsLinks)가 정해지기 전에는 준비 중이라고만 알린다.
             onTermsClick = viewModel::showPreparingToast,
             onPrivacyPolicyClick = viewModel::showPreparingToast,

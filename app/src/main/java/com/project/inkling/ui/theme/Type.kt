@@ -32,6 +32,9 @@ internal val GowunBatangFontFamily = regularFontFamily(R.font.gowun_batang)
 internal val GowunDodumFontFamily = regularFontFamily(R.font.gowun_dodum)
 internal val NanumPenFontFamily = regularFontFamily(R.font.nanum_pen_script)
 
+// 손글씨는 같은 크기에서 다른 글꼴보다 작아 보인다.
+internal const val NANUM_PEN_SIZE_SCALE = 1.4f
+
 // 굵기가 하나뿐인 정적 글꼴이라 축을 지정하지 않는다.
 private fun regularFontFamily(resId: Int) = FontFamily(Font(resId, FontWeight.Normal))
 

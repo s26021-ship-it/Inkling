@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_display">화면</string>
+    <string name="quote_font">문장 글꼴</string>
+    <string name="quote_font_noto_serif">본명조</string>
+    <string name="quote_font_noto_sans">본고딕</string>
+    <string name="quote_font_nanum_myeongjo">나눔명조</string>
+    <string name="quote_font_gowun_batang">고운바탕</string>
+    <string name="quote_font_gowun_dodum">고운돋움</string>
+    <string name="quote_font_nanum_pen">나눔손글씨 펜</string>
+    <string name="quote_font_sample">책을 덮어도 문장은 남는다.</string>
+</resources>

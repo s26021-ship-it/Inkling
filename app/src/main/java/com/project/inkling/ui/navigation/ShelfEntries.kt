@@ -150,8 +150,6 @@ private fun BookDetailEntry(
         savedQuoteIds = key.savedQuoteIds,
         onBeforeStatusChange = deletedQuotes::confirmPending,
         isToastHidden = isDeletionPending,
-        // 설정을 읽기 전에는 안내가 뜰지 모르므로 덮인 것으로 본다.
-        isCovered = isGuideSeen != true,
     )
 
     moreQuote?.let { quote ->

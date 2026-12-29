@@ -2,21 +2,39 @@ package com.project.inkling.ui.settings
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import com.project.inkling.domain.QuoteFont
+import com.project.inkling.ui.component.InklingSheet
 import com.project.inkling.ui.component.SizedContent
 import com.project.inkling.ui.component.showsWholeText
 import com.project.inkling.ui.component.textLayout
@@ -39,6 +57,9 @@ class SettingsScreenTest {
         onNotificationTimeClick = { events += "time" },
         onPickerTimeChange = { events += "pick $it" },
         onPickerTimeConfirm = { events += "confirmTime" },
+        onQuoteFontClick = { events += "quoteFont" },
+        onQuoteFontSelected = { events += "select ${it.id}" },
+        onQuoteFontSheetDismiss = { events += "dismissQuoteFont" },
         onTermsClick = { events += "terms" },
         onPrivacyPolicyClick = { events += "privacy" },
         onCreateBackup = { events += "createBackup" },
@@ -66,7 +87,7 @@ class SettingsScreenTest {
 
         listOf(
             "12권", "48개", "14개", "올해 읽은 책", "모은 문장", "이번 달 문장",
-            "알림", "오전 8:00", "앱 정보", "1.0.0 (견본)", "기록 관리",
+            "알림", "오전 8:00", "화면", "본명조", "앱 정보", "1.0.0 (견본)", "기록 관리",
         ).forEach { rule.onNodeWithText(it).assertExists() }
         rule.onNodeWithText("오늘의 문장 알림").assertIsOn()
         rule.onNodeWithText("로그아웃").assertDoesNotExist()
@@ -80,12 +101,14 @@ class SettingsScreenTest {
 
         rule.onNodeWithContentDescription("뒤로").performClick()
         rule.onNodeWithText("오늘의 문장 알림").performClick()
-        listOf("알림 시간", "이용약관", "개인정보 처리방침", "백업 파일 만들기", "백업 파일 가져오기", "모든 기록 지우기")
-            .forEach { rule.onNodeWithText(it).performScrollTo().performClick() }
+        listOf(
+            "알림 시간", "문장 글꼴", "이용약관", "개인정보 처리방침",
+            "백업 파일 만들기", "백업 파일 가져오기", "모든 기록 지우기",
+        ).forEach { rule.onNodeWithText(it).performScrollTo().performClick() }
 
         assertEquals(
             listOf(
-                "back", "toggle false", "time", "terms", "privacy",
+                "back", "toggle false", "time", "quoteFont", "terms", "privacy",
                 "createBackup", "importBackup", "delete 48",
             ),
             events,
@@ -108,7 +131,7 @@ class SettingsScreenTest {
         setScreen(SampleSettingsContent)
 
         rule.onNodeWithContentDescription("뒤로").assertTouchHeight()
-        listOf("오늘의 문장 알림", "알림 시간", "이용약관", "모든 기록 지우기")
+        listOf("오늘의 문장 알림", "알림 시간", "문장 글꼴", "이용약관", "모든 기록 지우기")
             .forEach { rule.onNodeWithText(it).performScrollTo().assertTouchHeight() }
     }
 
@@ -159,6 +182,102 @@ class SettingsScreenTest {
 
         assertEquals(listOf("pick 09:00", "pick 08:55", "pick 20:00", "confirmTime"), events)
     }
+
+    /** 설정 행을 두 번 누르면 두 번째 탭이 막 올라온 시트에 닿는다. */
+    @Test
+    fun quoteFontSheet_ignoresTapsRightAfterOpening() {
+        setScreen(SampleSettingsContent.copy(isQuoteFontSheetOpen = true))
+
+        fontRow("고운바탕").performClick()
+        rule.onNodeWithContentDescription("닫기").performClick()
+        rule.onNode(isDialog()).performTouchInput { click(topCenter) }
+
+        fontRow("고운바탕").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(emptyList<String>(), events) }
+
+        rule.passDoubleTapTime()
+        fontRow("고운바탕").performClick()
+        rule.runOnIdle { assertEquals(listOf("select gowun_batang", "dismissQuoteFont"), events) }
+    }
+
+    /** TalkBack의 선택은 손가락이 아니라 접근성 동작으로 온다. */
+    @Test
+    fun quoteFontSheet_acceptsAccessibilityClickRightAfterOpening() {
+        setScreen(SampleSettingsContent.copy(isQuoteFontSheetOpen = true))
+
+        fontRow("고운바탕").performSemanticsAction(SemanticsActions.OnClick)
+
+        rule.runOnIdle { assertEquals(listOf("select gowun_batang", "dismissQuoteFont"), events) }
+    }
+
+    @Test
+    fun quoteFontSheet_savesOnlyFirstChoiceAndCloses() {
+        setScreen(SampleSettingsContent.copy(isQuoteFontSheetOpen = true))
+        rule.passDoubleTapTime()
+
+        fontRow("본명조").assertIsSelected()
+        val anotherRow = fontRow("고운바탕").assertIsNotSelected()
+        rule.mainClock.autoAdvance = false
+        anotherRow.performClick()
+        fontRow("고운돋움").performClick()
+        rule.mainClock.autoAdvance = true
+
+        rule.runOnIdle { assertEquals(listOf("select gowun_batang", "dismissQuoteFont"), events) }
+    }
+
+    @Test
+    fun quoteFontSheet_closesWithoutSavingTheSameFont() {
+        setScreen(SampleSettingsContent.copy(isQuoteFontSheetOpen = true))
+        rule.passDoubleTapTime()
+
+        fontRow("본명조").performClick()
+
+        rule.runOnIdle { assertEquals(listOf("dismissQuoteFont"), events) }
+    }
+
+    @Test
+    fun quoteFontRows_areReadByNameOnlyAndTallEnough() {
+        rule.setContent {
+            SizedContent(width = 350.dp) { QuoteFontContent(QuoteFont.DEFAULT, onFontClick = {}) }
+        }
+
+        rule.onAllNodes(isSelectable()).assertCountEquals(QuoteFont.entries.size)
+        rule.onNodeWithText("책을 덮어도 문장은 남는다.", useUnmergedTree = true).assertDoesNotExist()
+        FONT_NAMES.forEach { name ->
+            assertTrue(name, fontRow(name).getUnclippedBoundsInRoot().height >= 64.dp)
+        }
+    }
+
+    @Test
+    fun quoteFontSheet_scrollsToLastRowAtNarrowWidthWithLargestFont() {
+        var chosen: QuoteFont? = null
+        rule.setContent {
+            InklingTheme {
+                InklingSheet(title = "문장 글꼴", onDismissRequest = {}) {
+                    // 시트는 별도 창이라 바깥에서 바꾼 폭과 글꼴 배율을 따르지 않는다.
+                    val density = LocalDensity.current.density
+                    CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                        QuoteFontContent(
+                            selectedFont = QuoteFont.DEFAULT,
+                            onFontClick = { chosen = it },
+                            modifier = Modifier.width(280.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        FONT_NAMES.forEach { name ->
+            fontRow(name).performScrollTo().assertIsDisplayed()
+            assertTrue(name, rule.onNodeWithText(name, useUnmergedTree = true).showsWholeText())
+        }
+        fontRow(FONT_NAMES.last()).performClick()
+
+        rule.runOnIdle { assertEquals(QuoteFont.NANUM_PEN, chosen) }
+    }
+
+    // 설정 행에도 지금 글꼴의 이름이 있어 고를 수 있는 줄만 찾는다.
+    private fun fontRow(name: String) = rule.onNode(hasText(name) and isSelectable())
 
     @Test
     fun narrowWidthWithLargestFont_keepsLongValuesWhole() {
@@ -212,5 +331,9 @@ class SettingsScreenTest {
         val touchHeight = fetchSemanticsNode().touchBoundsInRoot.height / rule.density.density
         assertTrue("누르는 높이 ${touchHeight}dp", touchHeight >= 47.9f)
         return this
+    }
+
+    private companion object {
+        val FONT_NAMES = listOf("본명조", "본고딕", "나눔명조", "고운바탕", "고운돋움", "나눔손글씨 펜")
     }
 }

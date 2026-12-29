@@ -36,12 +36,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
-import com.project.inkling.ui.bookshelf.detail.rememberSheetChoice
 import com.project.inkling.ui.component.InklingButtonSize
 import com.project.inkling.ui.component.InklingIconButton
 import com.project.inkling.ui.component.InklingSecondaryButton
 import com.project.inkling.ui.component.InklingSheet
 import com.project.inkling.ui.component.LargeFontSheetPreview
+import com.project.inkling.ui.component.rememberSheetChoice
 import com.project.inkling.ui.format.dateText
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme

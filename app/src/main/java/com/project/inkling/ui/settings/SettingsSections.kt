@@ -25,11 +25,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
+import com.project.inkling.domain.QuoteFont
 import com.project.inkling.ui.component.InklingDivider
 import com.project.inkling.ui.component.InklingMenuRow
 import com.project.inkling.ui.component.InklingToggleMenuRow
 import com.project.inkling.ui.component.breakingAtSpaces
 import com.project.inkling.ui.component.snapToLineHeight
+import com.project.inkling.ui.format.labelRes
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
 
@@ -73,6 +75,19 @@ private fun notificationTimeText(content: SettingsUiState.Content): String {
         if (time.isAfternoon) R.string.settings_time_pm else R.string.settings_time_am,
     )
     return stringResource(R.string.settings_time_value, meridiem, time.clockText())
+}
+
+@Composable
+internal fun DisplaySection(quoteFont: QuoteFont, actions: SettingsActions) {
+    SettingsSection(stringResource(R.string.settings_section_display)) {
+        InklingMenuRow(
+            icon = InklingIcons.Quote,
+            label = stringResource(R.string.quote_font),
+            onClick = actions.onQuoteFontClick,
+            value = stringResource(quoteFont.labelRes),
+            showsForwardIcon = true,
+        )
+    }
 }
 
 @Composable

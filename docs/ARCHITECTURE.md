@@ -1,6 +1,6 @@
 # 구조와 라이브러리
 
-기능 구현 전에 정한 라이브러리, 패키지 구조, DB 구조입니다. 라이브러리는 빌드 설정에 들어가 있고, DB 구조는 초안입니다. 화면과 화면 이동은 있고 DB와 도서관 API는 아직 없습니다. 도서관 API의 실제 응답은 아직 확인하지 않았습니다. API와 관련된 내용은 공식 문서를 기준으로 썼고, [#9](https://github.com/s26021-ship-it/Inkling/issues/9)의 확인 결과에 따라 고칩니다.
+기능 구현 전에 정한 라이브러리, 패키지 구조, DB 구조입니다. 아래 DB 구조와 패키지 그림은 그때의 초안이라 실제 코드와 다를 수 있습니다. 기록 DB, 도서관 검색, 표지 저장, 알림, 백업 파일은 구현돼 있으며, DB의 현재 구조는 `app/schemas`에 있습니다. 도서관 API의 실제 응답은 [`API_NOTES.md`](API_NOTES.md)에 정리했습니다.
 
 ## 전제
 
@@ -73,21 +73,22 @@ com.project.inkling
 
 - `domain`에는 Android에 의존하지 않는 규칙만 둡니다. Repository가 DB 엔티티를 `domain` 모델로 바꿉니다. 한 줄 전달용 클래스는 만들지 않습니다.
 - 현재 시각, 날짜, 네트워크, 글자 인식은 인터페이스로 받아 테스트에서 바꿉니다.
-- 폴더는 해당 기능을 구현할 때 만듭니다. 지금은 `data/repository/`, `data/settings/`, `domain/`, `di/`, `widget/`과 `ui/` 아래의 화면 폴더, `ui/navigation/`, `ui/permission/`이 있습니다.
+- 폴더는 해당 기능을 구현할 때 만듭니다. 지금 `data/`에는 `backup/`, `cover/`, `db/`, `draft/`, `repository/`, `search/`, `settings/`가 있고, 그 밖에 `domain/`, `di/`, `notification/`, `widget/`과 `ui/` 아래의 화면 폴더, `ui/navigation/`, `ui/permission/`이 있습니다.
 - 화면 이동은 Navigation 3이며 홈과 책장 두 뒤로 가기 목록을 `ui/navigation/AppNavigator`가 바꿉니다. 화면마다 `AppKey.id`로 ViewModel과 저장 상태가 따로 있습니다. 전환 움직임은 없습니다.
-- DB를 만들기 전까지 Repository는 메모리 구현(`InMemory…`)을 씁니다. 앱을 끄면 기록이 사라집니다. 견본 데이터와 견본 검색은 `src/debug`에만 있고, 출시 빌드는 빈 상태로 시작하며 책 검색은 "쓸 수 없음"을 돌려줍니다.
+- 책과 문장은 Room(`inkling.db`)에 저장합니다. 메모리 구현(`InMemory…`)은 설정 저장의 바탕과 테스트에 씁니다. 인증키 없이 빌드하면 책 검색은 "쓸 수 없음"을 돌려줍니다.
 - ViewModel은 화면 폴더의 `ui/<기능>/<기능>Module.kt`에 등록하고, `di/AppModules.kt`에서 모읍니다.
 
 ## DB 구조
 
-자동 백업 범위가 달라 파일을 둘로 나눕니다.
+자동 백업 범위와 쓰임이 달라 파일을 셋으로 나눕니다.
 
 | 파일 | 내용 | 자동 백업 |
 |---|---|---|
 | `inkling.db` | Book, Quote, DailyPick | 포함 |
-| `cache.db` | Draft, SearchCache | 제외 |
+| `draft.db` | 작성 중인 내용(Draft) | 제외 |
+| `cache.db` | 검색 결과(SearchCache) | 제외 |
 
-백업 규칙은 포함할 파일만 적는 방식으로 씁니다. `inkling.db`와 `inkling.db-wal`만 넣으면 설정, 사진, 표지 파일, `cache.db`, ML Kit이 만드는 파일은 저절로 빠집니다. 클라우드 백업과 기기 간 이동은 규칙이 따로라 둘 다 같은 범위로 적습니다. DB를 만들 때 방금 저장한 문장까지 복원되는지 확인합니다.
+백업 규칙은 포함할 파일만 적는 방식으로 씁니다. `inkling.db`와 `inkling.db-wal`만 넣으면 설정, 사진, 표지 파일, `draft.db`, `cache.db`, ML Kit이 만드는 파일은 저절로 빠집니다. 클라우드 백업과 기기 간 이동은 규칙이 따로라 둘 다 같은 범위로 적습니다. DB를 만들 때 방금 저장한 문장까지 복원되는지 확인합니다.
 
 ### Book
 
@@ -162,7 +163,7 @@ com.project.inkling
 - 읽은 기간: 시작일과 끝난 날을 모두 셉니다. 끝난 날이 시작일보다 빠르면 저장을 막습니다.
 - 올해 읽은 책: `status`가 FINISHED이고 `endDate`가 올해인 책의 수입니다.
 - 검색 캐시: 정상 결과는 24시간, 빈 결과는 10분 동안 씁니다. 검색어 200개까지 두고 오류는 저장하지 않습니다.
-- 설정(DataStore): 시작 화면 봄, 알림 켬, 알림 시간, 마지막에 고른 책, 알림 안내 봄. 지금은 시작 화면 봄과 알림 안내 봄만 DataStore(`settings`)에 저장하고 나머지는 메모리입니다. `res/xml`의 백업 규칙은 `inkling.db`와 `inkling.db-wal`만 적어 이 파일은 백업되지 않습니다. DB는 아직 없어 지금은 백업하는 파일이 없습니다.
+- 설정(DataStore): 시작 화면 봄, 알림 켬, 알림 시간, 알림 안내 봄, 문장 글꼴(`quote_font`)을 DataStore(`settings`)에 저장합니다. 마지막에 고른 책은 메모리에만 둡니다. `res/xml`의 백업 규칙은 `inkling.db`와 `inkling.db-wal`만 적어 이 파일은 백업되지 않습니다.
 
 ### 마이그레이션
 

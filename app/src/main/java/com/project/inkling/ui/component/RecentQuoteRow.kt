@@ -54,7 +54,7 @@ fun RecentQuoteRow(
                 verticalArrangement = Arrangement.spacedBy(spacing.space8),
             ) {
                 Text(
-                    text = quote,
+                    text = quoteText(quote, InklingTheme.typography.quoteList),
                     color = colors.text.primary,
                     style = InklingTheme.typography.quoteList.breakingAtSpaces(),
                     maxLines = if (isLargeFont) LARGE_FONT_QUOTE_MAX_LINES else QUOTE_MAX_LINES,

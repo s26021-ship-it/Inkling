@@ -3,6 +3,7 @@ package com.project.inkling.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.project.inkling.R
+import com.project.inkling.domain.QuoteFont
 import com.project.inkling.ui.component.LargeFontPreview
 import com.project.inkling.ui.component.LargeFontSheetPreview
 import com.project.inkling.ui.theme.InklingTheme
@@ -97,5 +98,14 @@ private fun SettingsLargeValuePreview() = SettingsPreview(
 private fun NotificationTimePreview() {
     InklingTheme {
         NotificationTimeContent(time = LocalTime.of(8, 0), onTimeChange = {}, onConfirm = {})
+    }
+}
+
+@Preview(name = "문장 글꼴 선택", widthDp = 350)
+@LargeFontSheetPreview
+@Composable
+private fun QuoteFontPreview() {
+    InklingTheme {
+        QuoteFontContent(selectedFont = QuoteFont.DEFAULT, onFontClick = {})
     }
 }

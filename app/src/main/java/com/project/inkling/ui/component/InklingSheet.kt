@@ -30,16 +30,21 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +55,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -63,6 +69,8 @@ import com.project.inkling.ui.theme.InklingTheme
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -73,6 +81,7 @@ import kotlinx.coroutines.launch
  *
  * @param contentSpacing 머리와 본문 사이. Figma의 시트마다 8, 12, 16, 24dp로 다르다.
  * @param isContentScrollable 본문에 `LazyColumn`을 넣을 때는 `false`로 둔다.
+ * @param ignoresTapsAfterOpening 시트를 연 두 번 누름의 두 번째 탭을 시트가 받지 않게 한다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +91,7 @@ fun InklingSheet(
     modifier: Modifier = Modifier,
     contentSpacing: Dp = InklingTheme.spacing.space12,
     isContentScrollable: Boolean = true,
+    ignoresTapsAfterOpening: Boolean = false,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     val colors = InklingTheme.colors
@@ -96,6 +106,8 @@ fun InklingSheet(
     }
     val close: () -> Unit = closer::close
     val closeFromContent: () -> Unit = closer::closeAfterSelection
+
+    val acceptsTaps = !ignoresTapsAfterOpening || rememberIsOpeningOver(sheetState)
 
     ModalBottomSheet(
         // 뒤로 가기, 바깥 누름, 끌어내림도 같은 길로 닫아 알림이 한 번만 가게 한다.
@@ -112,12 +124,14 @@ fun InklingSheet(
         contentWindowInsets = {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
         },
+        properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = acceptsTaps),
     ) {
         // 낮은 창에서 키보드가 올라오면 손잡이와 그림자 자리를 본문에 내준다. 제목과 닫기는 남긴다.
         val isCompact = isShortWindow() && isKeyboardVisible()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (acceptsTaps) Modifier else Modifier.ignoreTaps())
                 // 그림자 자리는 투명해서 뒤 화면처럼 보이므로 눌러도 닫히게 한다.
                 .pointerInput(Unit) { detectTapGestures { close() } }
                 .ignoreTapsWhileClosing(closer)
@@ -133,6 +147,34 @@ fun InklingSheet(
                 content = { content(closeFromContent) },
             )
         }
+    }
+}
+
+/**
+ * 시트가 다 올라와 멈추고 두 번 누름 시간까지 지났는지.
+ *
+ * 시트는 0.3초쯤이면 멈추지만 두 번째 탭은 그 직후에도 온다. 그래서 멈춘 뒤에도 시스템이 두 번 누름으로 보는
+ * 시간만큼 더 기다린다.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun rememberIsOpeningOver(sheetState: SheetState): Boolean {
+    val doubleTapTimeout = LocalViewConfiguration.current.doubleTapTimeoutMillis
+    var isOver by remember(sheetState) { mutableStateOf(false) }
+    LaunchedEffect(sheetState) {
+        snapshotFlow {
+            sheetState.currentValue == SheetValue.Expanded && !sheetState.isAnimationRunning
+        }.first { it }
+        delay(doubleTapTimeout)
+        isOver = true
+    }
+    return isOver
+}
+
+/** 손가락의 탭만 막는다. 끌기와 접근성 동작은 그대로 받는다. */
+private fun Modifier.ignoreTaps(): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()
     }
 }
 
