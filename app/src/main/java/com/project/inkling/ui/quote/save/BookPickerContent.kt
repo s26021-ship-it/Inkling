@@ -1,9 +1,10 @@
 package com.project.inkling.ui.quote.save
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,27 +52,40 @@ internal fun ColumnScope.BookPickerContent(
         }
 
         else -> {
+            // 낮은 창에서는 검색창이 목록 밖에 있으면 키보드가 올라올 때 눌린다.
+            val pinsSearchField = !isShortWindow()
+            // 고정할 때는 아래 간격의 일부를 목록의 첫 항목이 맡는다.
+            val searchFieldGap = if (pinsSearchField) spacing.space8 else spacing.space12
             val searchField = @Composable {
                 InklingSearchField(
                     state = uiState.queryState,
                     placeholder = stringResource(R.string.book_picker_search_hint),
-                    modifier = Modifier
-                        .background(InklingTheme.colors.surface.card)
-                        .padding(bottom = spacing.space12),
+                    modifier = Modifier.padding(bottom = searchFieldGap),
                 )
             }
-            // 검색창이 목록 밖에 있으면 낮은 창에서 키보드가 올라올 때 눌린다.
-            val pinsSearchField = !isShortWindow()
+            val addBookRow = @Composable {
+                InklingMenuRow(
+                    icon = InklingIcons.Plus,
+                    label = addBookLabel,
+                    onClick = onAddBookClick,
+                    modifier = Modifier.padding(top = spacing.space12),
+                )
+            }
+            // 검색창이 스크롤 목록 안에 있으면 커서를 둘 때 생기는 스크롤이 시트를 키보드 뒤로 끌어내린다.
+            if (pinsSearchField) searchField()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .selectableGroup(),
             ) {
-                // 낮은 창에서는 고정하면 결과가 보일 자리가 없어 함께 밀려 올라간다.
-                if (pinsSearchField) {
-                    stickyHeader(key = SEARCH_KEY) { searchField() }
-                } else {
-                    item(key = SEARCH_KEY) { searchField() }
+                // 첫 항목이 늘 있어야 검색어를 지웠을 때 목록이 남았던 책에 머물지 않고 처음부터 보인다.
+                // 낮은 창에서는 고정하면 결과가 보일 자리가 없어 검색창이 이 자리에서 함께 밀려 올라간다.
+                item(key = SEARCH_KEY) {
+                    if (pinsSearchField) {
+                        Spacer(Modifier.height(spacing.space4))
+                    } else {
+                        searchField()
+                    }
                 }
                 items(uiState.books, key = PickableBookUiState::id) { book ->
                     BookRow(
@@ -98,15 +112,12 @@ internal fun ColumnScope.BookPickerContent(
                         )
                     }
                 }
-                item {
-                    InklingMenuRow(
-                        icon = InklingIcons.Plus,
-                        label = addBookLabel,
-                        onClick = onAddBookClick,
-                        modifier = Modifier.padding(top = spacing.space12),
-                    )
+                if (!pinsSearchField) {
+                    item { addBookRow() }
                 }
             }
+            // 목록을 스크롤하지 않아도 보이게 목록 밖에 둔다. 낮은 창은 자리가 없어 목록과 함께 민다.
+            if (pinsSearchField) addBookRow()
         }
     }
 }

@@ -3,8 +3,8 @@ package com.project.inkling.ui.bookshelf.add
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.cover.BookCoverImage
-import com.project.inkling.data.draft.FakeDraftDao
 import com.project.inkling.data.draft.DraftStore
+import com.project.inkling.data.draft.FakeDraftDao
 import com.project.inkling.data.draft.memoryDraftStore
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.sampleNewBook
@@ -426,5 +426,41 @@ class BookRegisterViewModelTest {
         settle()
 
         assertEquals(1, fixture.books.observeBookCount().first())
+    }
+
+    @Test
+    fun addIsIgnored_whileSearchResultsAreShown_andThePreviousSelectionStays() =
+        runViewModelTest { fixture ->
+            val books = CountingBookRepository(fixture.books)
+            val viewModel = createViewModel(books)
+            fillWith(viewModel)
+            type(viewModel.uiState.value.searchQuery, "다른 책")
+            viewModel.submitSearch()
+            settle()
+
+            save(viewModel)
+            assertEquals(0, books.addedBooks.size)
+            assertFalse(viewModel.uiState.value.isSaving)
+
+            type(viewModel.uiState.value.searchQuery, "")
+            save(viewModel)
+            assertEquals("페스트", books.addedBooks.single().title)
+        }
+
+    @Test
+    fun addIsIgnored_whileTheSearchHasNoResults() = runViewModelTest { fixture ->
+        val books = CountingBookRepository(fixture.books)
+        val search = FakeSearchRepository()
+        val viewModel = createViewModel(books, search = search)
+        fillWith(viewModel)
+        search.outcome = { BookSearchOutcome.Found(emptyList()) }
+        type(viewModel.uiState.value.searchQuery, "없는 책")
+        viewModel.submitSearch()
+        settle()
+        assertEquals(BookSearchState.NoResults("없는 책"), viewModel.uiState.value.search)
+
+        save(viewModel)
+
+        assertEquals(0, books.addedBooks.size)
     }
 }
