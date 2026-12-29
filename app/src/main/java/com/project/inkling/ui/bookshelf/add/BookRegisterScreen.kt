@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import com.project.inkling.R
 import com.project.inkling.domain.CoverColor
@@ -59,7 +60,10 @@ fun BookRegisterScreen(
                 },
             )
         },
-        bottomBar = { BookRegisterBottomBar(uiState, onEvent) },
+        // 검색 결과를 보는 동안에는 가려진 이전 선택이 담기지 않게 버튼을 숨긴다.
+        bottomBar = {
+            if (uiState.search == BookSearchState.Idle) BookRegisterBottomBar(uiState, onEvent)
+        },
     ) { innerPadding ->
         BookRegisterForm(
             uiState = uiState,
@@ -80,6 +84,7 @@ private fun BookRegisterForm(
     modifier: Modifier = Modifier,
 ) {
     val spacing = InklingTheme.spacing
+    val focusManager = LocalFocusManager.current
     // 검색창은 목록이 바뀌어도 같은 자리에 있어야 입력 포커스와 키보드가 유지된다.
     Column(
         modifier = modifier
@@ -100,7 +105,11 @@ private fun BookRegisterForm(
         } else {
             BookSearchResults(
                 search = uiState.search,
-                onSelect = { foundBookId -> onEvent(BookRegisterEvent.ResultSelect(foundBookId)) },
+                onSelect = { foundBookId ->
+                    // 고른 책의 폼이 키보드에 가리지 않게 검색창 입력을 끝낸다.
+                    focusManager.clearFocus()
+                    onEvent(BookRegisterEvent.ResultSelect(foundBookId))
+                },
                 onResultShow = { foundBookId ->
                     onEvent(BookRegisterEvent.ResultShow(foundBookId))
                 },

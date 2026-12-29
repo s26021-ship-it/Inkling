@@ -13,18 +13,21 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.project.inkling.domain.BookSearchFailure
 import com.project.inkling.domain.BookSearchResult
@@ -345,5 +348,50 @@ class BookAddScreenTest {
         rule.waitForIdle()
 
         assertEquals(listOf(BookRegisterEvent.ResultSelect("2")), registerEvents)
+    }
+
+    @Test
+    fun whileResultsAreShown_bottomButtonsAreHidden() {
+        setRegister(
+            registerState("데미안", "헤르만 헤세").copy(
+                search = BookSearchState.Results("페스트", books),
+            ),
+        )
+
+        rule.onNodeWithText("책장에 추가하기").assertDoesNotExist()
+    }
+
+    @Test
+    fun whileResultsAreShown_sameBookButtonsAreHidden() {
+        setRegister(
+            registerState("데미안", "헤르만 헤세").copy(
+                sameBook = SameBook("shelf", "데미안", "헤르만 헤세", "민음사", null, 3),
+                search = BookSearchState.Results("페스트", books),
+            ),
+        )
+
+        rule.onNodeWithText("새로 추가").assertDoesNotExist()
+        rule.onNodeWithText("있는 책 보기").assertDoesNotExist()
+    }
+
+    @Test
+    fun selectingAResult_clearsTheSearchFieldFocus() {
+        setRegister(registerState().copy(search = BookSearchState.Results("페스트", books)))
+        val searchField = rule.onNode(hasSetTextAction())
+        searchField.performClick()
+        searchField.assertIsFocused()
+
+        rule.onNodeWithContentDescription("페스트 선택").performClick()
+
+        searchField.assertIsNotFocused()
+    }
+
+    @Test
+    fun whileTheSearchHasNoResults_bottomButtonsAreHidden() {
+        setRegister(
+            registerState("데미안", "헤르만 헤세").copy(search = BookSearchState.NoResults("없는 책")),
+        )
+
+        rule.onNodeWithText("책장에 추가하기").assertDoesNotExist()
     }
 }

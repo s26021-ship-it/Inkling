@@ -189,7 +189,10 @@ class BookRegisterViewModel(
 
     // 책장에 담는다. 저장하는 동안 다시 눌러도 한 번만 담는다.
     fun onAddClick() {
-        if (!draftKeeper.isStarted || uiState.value.isSaving || !hasRequiredText()) return
+        // 검색 결과가 폼을 가린 동안에는 보이지 않는 이전 선택을 담지 않는다.
+        val isFormHidden = uiState.value.search != BookSearchState.Idle
+        if (!draftKeeper.isStarted || isFormHidden || uiState.value.isSaving) return
+        if (!hasRequiredText()) return
         val formBook = toNewBook()
         // 표지가 아직 없으면 오는 중인 답을 기다리거나, 못 받은 것은 한 번 더 찾는다.
         val unfilled = filledBook
