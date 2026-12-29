@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import com.project.inkling.ui.theme.InklingTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -206,6 +207,10 @@ class UnderlineInteractionTest {
 
         Espresso.pressBack()
         rule.onNodeWithText("밑줄 긋기를 그만둘까요?").assertIsDisplayed()
+        // 강조 버튼은 오른쪽에 그려지며 남는 동작이 그 자리에 있어야 한다.
+        val keep = rule.onNodeWithText("계속 긋기").fetchSemanticsNode().boundsInRoot
+        val leave = rule.onNodeWithText("나가기").fetchSemanticsNode().boundsInRoot
+        assertTrue(keep.left > leave.left)
         rule.onNodeWithText("계속 긋기").performClick()
         assertEquals(0, backCount)
 

@@ -13,12 +13,12 @@ internal fun ExitConfirmDialog(onExit: () -> Unit, onKeepWriting: () -> Unit) {
         title = stringResource(R.string.bookshelf_exit_title),
         description = stringResource(R.string.bookshelf_exit_description),
         confirmAction = InklingButtonAction(
-            text = stringResource(R.string.bookshelf_exit_confirm),
-            onClick = onExit,
-        ),
-        dismissAction = InklingButtonAction(
             text = stringResource(R.string.bookshelf_exit_dismiss),
             onClick = onKeepWriting,
+        ),
+        dismissAction = InklingButtonAction(
+            text = stringResource(R.string.bookshelf_exit_confirm),
+            onClick = onExit,
         ),
         onDismissRequest = onKeepWriting,
     )
