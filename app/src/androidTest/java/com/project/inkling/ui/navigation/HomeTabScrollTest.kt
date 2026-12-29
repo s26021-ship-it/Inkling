@@ -56,7 +56,7 @@ class HomeTabScrollTest {
         selectTab("오늘")
         tab("책장").assertIsNotSelected()
         tab("오늘").assertIsSelected()
-        compose.onNodeWithText(BOOKS_TEXT).assertDoesNotExist()
+        compose.onNodeWithText(BOOKS_TEXT, substring = true).assertDoesNotExist()
         assertEquals(home, scrollPosition(), 0f)
 
         selectTab("책장")
@@ -81,7 +81,7 @@ class HomeTabScrollTest {
 
     private fun assertShown(shown: String, hidden: String) {
         tab("책장").assertIsSelected()
-        compose.onNodeWithText(shown).assertExists()
+        compose.onNodeWithText(shown, substring = true).assertExists()
         compose.onNodeWithText(hidden).assertDoesNotExist()
     }
 

@@ -1,5 +1,6 @@
 package com.project.inkling.ui.bookshelf.add
 
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +109,7 @@ class BookRegisterViewModel(
     fun loadMoreResults() = searcher.loadNextPage()
 
     // 검색 결과를 입력 칸에 채운다. 표지는 가져온 것을 쓰므로 고른 색을 지운다.
+    // 결과 목록은 검색어가 있는 동안 보이므로, 고르면 검색어를 지워 입력 폼으로 돌아간다.
     fun onSearchResultSelected(foundBookId: String) {
         val results = uiState.value.search as? BookSearchState.Results ?: return
         val result = results.books.firstOrNull { it.id == foundBookId }?.result ?: return
@@ -118,6 +120,7 @@ class BookRegisterViewModel(
         fields.author.setTextAndPlaceCursorAtEnd(result.author)
         fields.publisher.setTextAndPlaceCursorAtEnd(result.publisher.orEmpty())
         fields.pageCount.setTextAndPlaceCursorAtEnd(result.pageCount?.toString().orEmpty())
+        searchQuery.clearText()
         refreshForm()
     }
 

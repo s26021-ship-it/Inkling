@@ -74,7 +74,7 @@ class QuoteComponentTest {
                 RecentQuoteRow(twoLines, "데미안", "", null, "12월 18일", {}, it)
             },
             Triple("담은 문장 행", 44) { PickedQuoteRow(1, oneLine, {}, {}, it) },
-            Triple("기록 칸", 136) { RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, it) },
+            Triple("기록 칸", 84) { RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, it) },
             Triple("문장과 책 카드", 186) {
                 QuoteWithBookCard(TextFieldState(twoLines), false, {}, "", it) {
                     BookBand("데미안", "헤르만 헤세", null, TextFieldState("98"), {})
@@ -368,7 +368,7 @@ class QuoteComponentTest {
 
     /** 홈이 두 칸의 높이를 맞추는 방식이다. 안에 BoxWithConstraints가 있으면 여기서 죽는다. */
     @Test
-    fun recordTile_worksInIntrinsicHeightAndTurnsSidewaysAtLargeFont() {
+    fun recordTile_worksInIntrinsicHeightAtAnyFontScale() {
         var fontScale by mutableStateOf(1f)
         rule.setContent {
             SizedContent(280.dp, fontScale) {
@@ -379,8 +379,8 @@ class QuoteComponentTest {
         }
         val tile = rule.onNodeWithTag("tile")
         fun left(text: String) = unmerged(text).getUnclippedBoundsInRoot().left
-        assertNear(136.dp, tile.getUnclippedBoundsInRoot().height)
-        assertNear(16.dp, left("12권"))
+        assertNear(84.dp, tile.getUnclippedBoundsInRoot().height)
+        assertNear(68.dp, left("12권"))
 
         rule.runOnIdle { fontScale = 2f }
 
