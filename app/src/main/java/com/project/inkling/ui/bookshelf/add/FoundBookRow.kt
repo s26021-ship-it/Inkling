@@ -14,7 +14,7 @@ import com.project.inkling.ui.component.InklingDivider
 import com.project.inkling.ui.format.publicationText
 import com.project.inkling.ui.theme.InklingTheme
 
-/** 책 추가 화면의 검색 결과 한 줄. 색을 고른 책이 아니므로 표지는 도서관 이미지나 회색이다. */
+/** 책 추가 화면의 검색 결과 한 줄. 색을 고른 책이 아니므로 표지는 검색에서 받은 이미지나 회색이다. */
 @Composable
 internal fun FoundBookRow(
     found: FoundBook,

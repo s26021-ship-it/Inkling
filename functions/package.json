@@ -1,0 +1,16 @@
+{
+  "name": "inkling-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "serve": "firebase emulators:start --only functions --project demo-inkling --config ../firebase.json"
+  },
+  "dependencies": {
+    "firebase-functions": "^7.4.1"
+  },
+  "devDependencies": {
+    "firebase-tools": "^16.0.1"
+  }
+}

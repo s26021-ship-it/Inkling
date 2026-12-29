@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import com.project.inkling.data.cover.CoverKeeper
+import com.project.inkling.data.cover.LibraryCoverCheck
 import com.project.inkling.data.search.SearchCache
 import com.project.inkling.data.search.SearchPageDao
 import com.project.inkling.ui.bookshelf.detail.SavedQuoteIds
 import com.project.inkling.ui.quote.save.QuoteSaveArgs
 import com.project.inkling.ui.share.ShareImageExporter
 import kotlinx.coroutines.CoroutineDispatcher
+import okhttp3.Call
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
@@ -37,6 +39,7 @@ class AppModulesTest {
             injections = injectedParameters(
                 definition<SearchCache>(SearchPageDao::class, Function1::class),
                 definition<CoverKeeper>(CoroutineDispatcher::class, Function1::class),
+                definition<LibraryCoverCheck>(Call.Factory::class, Function1::class),
             ),
         )
     }

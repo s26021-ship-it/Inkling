@@ -16,12 +16,14 @@ sealed interface BookSearchState {
     /**
      * @param isComplete 끝까지 받아 [books]의 수가 정확한 건수인지.
      * @param failure 일부나 다음 쪽을 받지 못한 이유.
+     * @param supplementRound 새 답마다 달라진다. 보이는 줄이 표지 보완을 다시 요청하는 기준이다.
      */
     data class Results(
         val query: String,
         val books: List<FoundBook>,
         val isComplete: Boolean = true,
         val failure: BookSearchFailure? = null,
+        val supplementRound: Int = 0,
     ) : BookSearchState
 
     data class NoResults(val query: String) : BookSearchState

@@ -1,7 +1,9 @@
 package com.project.inkling.ui.bookshelf.add
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.cover.BookCoverImage
+import com.project.inkling.data.draft.FakeDraftDao
 import com.project.inkling.data.draft.DraftStore
 import com.project.inkling.data.draft.memoryDraftStore
 import com.project.inkling.data.repository.BookRepository
@@ -11,6 +13,8 @@ import com.project.inkling.domain.BookSearchOutcome
 import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.CoverColor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Assert.assertEquals
@@ -231,5 +235,196 @@ class BookRegisterViewModelTest {
         val saved = books.addedBooks.single()
         assertEquals(bookId, saved.id)
         assertEquals(plague.isbn13, saved.isbn13)
+    }
+
+    @Test
+    fun failedSupplement_isTriedOnceMoreWhenSaving() = runViewModelTest { fixture ->
+        val books = CountingBookRepository(fixture.books)
+        val search = supplementingSearch().also { it.supplementOf = { result -> result } }
+        val viewModel = createViewModel(books, search = search)
+        fillWith(viewModel)
+
+        search.supplementOf = { it.withCover() }
+        save(viewModel)
+
+        assertEquals(2, search.supplementRequests.size)
+        assertEquals(demian.withCover().coverUrl, books.addedBooks.single().coverUrl)
+        assertEquals("카카오 소개", books.addedBooks.single().description)
+    }
+
+    @Test
+    fun restoredScreen_asksForTheMissingCoverAgain() = runViewModelTest { fixture ->
+        val handle = SavedStateHandle()
+        val failing = supplementingSearch().also { it.supplementOf = { result -> result } }
+        fillWith(createViewModel(fixture.books, handle = handle, search = failing))
+
+        val search = supplementingSearch()
+
+        val restored = createViewModel(fixture.books, handle = handle, search = search)
+
+        assertEquals(
+            BookCoverImage.Library(demian.withCover().coverUrl!!),
+            restored.uiState.value.coverImage,
+        )
+        assertEquals("민음사", search.supplementedBooks.single().publisher)
+    }
+
+    @Test
+    fun continuedDraft_asksForTheMissingCover_withoutOverridingAPickedColor() =
+        runViewModelTest { fixture ->
+            val dao = FakeDraftDao()
+            val failing = supplementingSearch().also { it.supplementOf = { result -> result } }
+            val first = createViewModel(
+                fixture.books,
+                search = failing,
+                drafts = memoryDraftStore(fixture.time, dao),
+            )
+            fillWith(first)
+            first.pickCoverColor(CoverColor(0x123456))
+            settle()
+            // 저장 간격이 지난 뒤 앱이 꺼진 것처럼 멈춘다.
+            advanceTimeBy(501)
+            settle()
+            first.viewModelScope.cancel()
+            val search = supplementingSearch()
+
+            val second = createViewModel(
+                fixture.books,
+                search = search,
+                drafts = memoryDraftStore(fixture.time, dao),
+            )
+            assertTrue(second.uiState.value.isDraftDialogShown)
+            second.continueDraft()
+            settle()
+
+            assertEquals(listOf("데미안"), search.supplementRequests)
+            assertEquals("민음사", search.supplementedBooks.single().publisher)
+            assertEquals(CoverColor(0x123456), second.uiState.value.coverColor)
+            assertNull(second.uiState.value.coverImage)
+        }
+
+    @Test
+    fun whileTheCoverIsBeingFound_theFormSaysSo() = runViewModelTest { fixture ->
+        val viewModel = createViewModel(fixture.books, search = supplementingSearch(500))
+
+        fillWith(viewModel)
+        assertTrue(viewModel.uiState.value.isCoverSearching)
+        advanceTimeBy(500)
+        settle()
+
+        assertFalse(viewModel.uiState.value.isCoverSearching)
+    }
+
+    @Test
+    fun libraryPlaceholderCover_isReplaced_beforeAndAtSaving() = runViewModelTest { fixture ->
+        val books = CountingBookRepository(fixture.books)
+        val search = supplementingSearch(500)
+        search.outcome = {
+            BookSearchOutcome.Found(
+                listOf(demian.copy(coverUrl = "https://www.nl.go.kr/logo.jpg")),
+            )
+        }
+        val viewModel = createViewModel(books, search = search)
+        fillWith(viewModel)
+
+        viewModel.onAddClick()
+        advanceTimeBy(700)
+        settle()
+
+        assertEquals(demian.withCover().coverUrl, books.addedBooks.single().coverUrl)
+    }
+
+    private fun supplementingSearch(delayMillis: Long = 0) = FakeSearchRepository(
+        outcome = { BookSearchOutcome.Found(listOf(demian)) },
+    ).also {
+        it.supplementDelayMillis = delayMillis
+        it.supplementOf = { result -> result.withCover() }
+    }
+
+    @Test
+    fun selectedBookWithoutCover_isFilledLater_andSaved() = runViewModelTest { fixture ->
+        val books = CountingBookRepository(fixture.books)
+        val viewModel = createViewModel(books, search = supplementingSearch(500))
+
+        fillWith(viewModel)
+        assertNull(viewModel.uiState.value.coverImage)
+        advanceTimeBy(500)
+        settle()
+
+        assertEquals(
+            BookCoverImage.Library(demian.withCover().coverUrl!!),
+            viewModel.uiState.value.coverImage,
+        )
+        save(viewModel)
+        assertEquals(demian.withCover().coverUrl, books.addedBooks.single().coverUrl)
+        assertEquals("카카오 소개", books.addedBooks.single().description)
+    }
+
+    @Test
+    fun lateCover_doesNotOverrideAPickedColorOrAnEditedTitle() = runViewModelTest { fixture ->
+        val books = CountingBookRepository(fixture.books)
+        val viewModel = createViewModel(books, search = supplementingSearch(500))
+        fillWith(viewModel)
+        viewModel.pickCoverColor(CoverColor(0x123456))
+        type(viewModel.uiState.value.fields.title, "데미안 2")
+
+        advanceTimeBy(500)
+        settle()
+
+        assertNull(viewModel.uiState.value.coverImage)
+        assertEquals(CoverColor(0x123456), viewModel.uiState.value.coverColor)
+        assertEquals("데미안 2", viewModel.uiState.value.fields.title.text.toString())
+        save(viewModel)
+        assertNull(books.addedBooks.single().coverUrl)
+        assertNull(books.addedBooks.single().description)
+    }
+
+    @Test
+    fun anotherSelection_cancelsThePreviousSupplement() = runViewModelTest { fixture ->
+        val search = supplementingSearch(500)
+        val viewModel = createViewModel(fixture.books, search = search)
+        fillWith(viewModel)
+        search.outcome = { BookSearchOutcome.Found(listOf(plague)) }
+        type(viewModel.uiState.value.searchQuery, "페스트")
+        viewModel.submitSearch()
+        settle()
+
+        viewModel.onSearchResultSelected(
+            (viewModel.uiState.value.search as BookSearchState.Results).books.single().id,
+        )
+        advanceTimeBy(1_000)
+        settle()
+
+        assertEquals(listOf("데미안"), search.cancelledSupplements)
+        assertEquals(BookCoverImage.Library(plague.coverUrl!!), viewModel.uiState.value.coverImage)
+    }
+
+    @Test
+    fun savingWhileTheCoverIsComing_waitsForIt_once() = runViewModelTest { fixture ->
+        val books = CountingBookRepository(fixture.books)
+        val viewModel = createViewModel(books, search = supplementingSearch(1_000))
+        fillWith(viewModel)
+
+        viewModel.onAddClick()
+        viewModel.onAddClick()
+        advanceTimeBy(1_200)
+        settle()
+
+        assertEquals(demian.withCover().coverUrl, books.addedBooks.single().coverUrl)
+    }
+
+    @Test
+    fun leavingWhileTheCoverIsComing_stillSaves() = runViewModelTest { fixture ->
+        val books = CountingBookRepository(fixture.books)
+        val viewModel = createViewModel(books, search = supplementingSearch(10_000))
+        fillWith(viewModel)
+        viewModel.onAddClick()
+        settle()
+
+        viewModel.viewModelScope.cancel()
+        advanceTimeBy(2_200)
+        settle()
+
+        assertEquals(1, fixture.books.observeBookCount().first())
     }
 }

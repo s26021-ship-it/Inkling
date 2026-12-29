@@ -46,7 +46,7 @@ sealed interface EditBookUiState {
         val isSaving: Boolean,
         val dialog: EditBookDialog?,
         val coverImage: BookCoverImage? = null,
-        /** 도서관에 표지가 있는 책인지. */
+        /** 검색에서 받은 표지가 있는 책인지. */
         val hasLibraryCover: Boolean = false,
     ) : EditBookUiState
 

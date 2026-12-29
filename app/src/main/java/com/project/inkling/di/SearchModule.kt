@@ -6,16 +6,21 @@ import com.project.inkling.BuildConfig
 import com.project.inkling.data.cover.CoverFiles
 import com.project.inkling.data.cover.CoverImageLoader
 import com.project.inkling.data.cover.CoverKeeper
+import com.project.inkling.data.cover.CoverProxy
+import com.project.inkling.data.cover.CoverProxyApi
 import com.project.inkling.data.cover.CoverRecords
 import com.project.inkling.data.cover.CoverShrinker
 import com.project.inkling.data.cover.CoverSource
+import com.project.inkling.data.cover.CoverSupplements
 import com.project.inkling.data.cover.DirectoryCoverFiles
 import com.project.inkling.data.cover.FirstScreen
 import com.project.inkling.data.cover.JpegCoverShrinker
+import com.project.inkling.data.cover.LibraryCoverCheck
 import com.project.inkling.data.cover.LibraryCoverSource
 import com.project.inkling.data.cover.RoomCoverRecords
 import com.project.inkling.data.cover.coverDirectory
 import com.project.inkling.data.cover.coverHttpClient
+import com.project.inkling.data.cover.coverProxyHttpClient
 import com.project.inkling.data.repository.BookSearchRepository
 import com.project.inkling.data.repository.CacheClearingRecordsRepository
 import com.project.inkling.data.repository.RecordsRepository
@@ -31,6 +36,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Call
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import org.koin.dsl.onClose
@@ -55,20 +61,37 @@ val searchModule = module {
             logProblem = { problem -> if (BuildConfig.DEBUG) Log.w("BookSearch", problem) },
         )
     }
+    single<CoverProxy> {
+        CoverProxyApi(
+            endpoint = BuildConfig.COVER_PROXY_URL.toHttpUrlOrNull(),
+            callFactory = Call.Factory { request -> coverProxyHttpClient.newCall(request) },
+        )
+    }
+    single { CoverSupplements(coverProxy = get(), applicationScope = get(), currentTime = get()) }
+    single {
+        LibraryCoverCheck(
+            callFactory = Call.Factory { request -> coverHttpClient.newCall(request) },
+            applicationScope = get(),
+        )
+    }
     single<BookSearchRepository> {
         if (BuildConfig.NL_API_KEY.isEmpty()) {
             UnavailableBookSearchRepository()
         } else {
-            LibraryBookSearchRepository(get(), get(), get())
+            LibraryBookSearchRepository(get(), get(), get(), get(), get())
         }
     }
     single<RecordsRepository> {
         val searchCache = get<SearchCache>()
+        val coverSupplements = get<CoverSupplements>()
+        val coverCheck = get<LibraryCoverCheck>()
         val context = androidContext()
         CacheClearingRecordsRepository(
             records = get<RoomRecordsRepository>(),
             applicationScope = get(),
             clearCaches = {
+                coverSupplements.clear()
+                coverCheck.clear()
                 searchCache.clear()
                 withContext(Dispatchers.IO) {
                     try {

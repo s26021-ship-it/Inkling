@@ -243,4 +243,14 @@ class BackupChecksTest {
 
     private fun checkedWith(quote: BackupQuote) =
         backupOf(listOf(book), listOf(quote)).checkedOrNull()
+
+    @Test
+    fun kakaoCoverUrl_survivesTheBackupRoundTrip() {
+        val thumbnail = "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1%2Fa"
+
+        val checked = backupOf(listOf(sampleBook("kakao").copy(coverUrl = thumbnail)))
+            .checkedOrNull()
+
+        assertEquals(thumbnail, checked!!.books.single().coverUrl)
+    }
 }

@@ -19,3 +19,10 @@ keystore.properties
 *.apk
 *.aab
 app/release/
+
+# Firebase 함수
+functions/node_modules/
+functions/.secret.local
+functions/.env*
+*-debug.log
+.firebaserc

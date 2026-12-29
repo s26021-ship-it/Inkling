@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -191,6 +192,18 @@ class CoverKeeperTest {
 
         assertEquals(emptyList<String>(), requests)
     }
+
+    @Test
+    fun kakaoThumbnail_isSavedOnTheDevice_andNotFetchedAgain() = runTest {
+        val thumbnail = "https://search1.kakaocdn.net/thumb/?fname=a"
+        shelf.value = listOf(book("kakao", url = thumbnail))
+
+        startKeeper()
+        runCurrent()
+
+        assertEquals(listOf(thumbnail), requests)
+        assertNotNull(shelf.value.single().coverFile)
+    }
 }
 
 private val HUGE_IMAGE = byteArrayOf(9, 9)
@@ -208,4 +221,5 @@ private class FakeCoverFiles : CoverFiles {
     override fun delete(fileName: String) {
         names -= fileName
     }
+
 }

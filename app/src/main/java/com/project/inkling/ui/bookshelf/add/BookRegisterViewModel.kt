@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.data.cover.coverImage
+import com.project.inkling.data.cover.mayNeedSupplement
 import com.project.inkling.data.draft.BookRegisterDraft
 import com.project.inkling.data.draft.DraftKeeper
 import com.project.inkling.data.draft.DraftKey
@@ -22,6 +23,7 @@ import com.project.inkling.domain.BookSource
 import com.project.inkling.domain.CoverColor
 import com.project.inkling.domain.NewBook
 import java.util.UUID
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +39,7 @@ class BookRegisterViewModel(
     private val initialTitle: String,
     private val savedStateHandle: SavedStateHandle,
     private val bookRepository: BookRepository,
-    bookSearchRepository: BookSearchRepository,
+    private val bookSearchRepository: BookSearchRepository,
     draftStore: DraftStore,
 ) : ViewModel() {
     // 저장을 연달아 눌러도 한 권만 담기도록 화면에 들어올 때 정한다.
@@ -72,6 +74,7 @@ class BookRegisterViewModel(
         currentDraft = ::currentDraft,
     )
     private var askedDraft: BookRegisterDraft? = null
+    private var supplementJob: Job? = null
 
     private val mutableUiState = MutableStateFlow(
         BookRegisterUiState(
@@ -85,6 +88,8 @@ class BookRegisterViewModel(
 
     init {
         refreshForm()
+        // 복원한 화면에 표지가 없으면 다시 찾는다.
+        supplementFilledBook()
         searcher.start()
         viewModelScope.launch {
             searcher.state.collect { search -> mutableUiState.update { it.copy(search = search) } }
@@ -108,6 +113,8 @@ class BookRegisterViewModel(
 
     fun loadMoreResults() = searcher.loadNextPage()
 
+    fun onResultShown(foundBookId: String) = searcher.supplement(foundBookId)
+
     // 검색 결과를 입력 칸에 채운다. 표지는 가져온 것을 쓰므로 고른 색을 지운다.
     // 결과 목록은 검색어가 있는 동안 보이므로, 고르면 검색어를 지워 입력 폼으로 돌아간다.
     fun onSearchResultSelected(foundBookId: String) {
@@ -122,6 +129,22 @@ class BookRegisterViewModel(
         fields.pageCount.setTextAndPlaceCursorAtEnd(result.pageCount?.toString().orEmpty())
         searchQuery.clearText()
         refreshForm()
+        supplementFilledBook()
+    }
+
+    // 고른 책에 표지가 없거나 도서관 기본 이미지일 수 있으면 따로 찾는다. 답이 왔을 때 고른 책이 같을 때만 채운다.
+    private fun supplementFilledBook() {
+        supplementJob?.cancel()
+        val selection = filledBook?.takeIf { mayNeedSupplement(it.coverUrl) }
+        mutableUiState.update { it.copy(isCoverSearching = selection != null) }
+        if (selection == null) return
+        supplementJob = viewModelScope.launch {
+            val answer = bookSearchRepository.supplement(selection.toSearchResult())
+            mutableUiState.update { it.copy(isCoverSearching = false) }
+            if (filledBook != selection) return@launch
+            filledBook = selection.supplementedWith(answer).also { it.saveTo(savedStateHandle) }
+            refreshForm()
+        }
     }
 
     fun pickCoverColor(color: CoverColor) {
@@ -167,18 +190,30 @@ class BookRegisterViewModel(
     // 책장에 담는다. 저장하는 동안 다시 눌러도 한 번만 담는다.
     fun onAddClick() {
         if (!draftKeeper.isStarted || uiState.value.isSaving || !hasRequiredText()) return
-        val newBook = toNewBook()
+        val formBook = toNewBook()
+        // 표지가 아직 없으면 오는 중인 답을 기다리거나, 못 받은 것은 한 번 더 찾는다.
+        val unfilled = filledBook
+            ?.takeIf { isFillIntact() && mayNeedSupplement(it.coverUrl) }
         dismissLeaveDialog()
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             // 저장하는 동안 화면이 사라져도 담은 책의 작성 중인 내용이 남지 않게 끝까지 처리한다.
             withContext(NonCancellable) {
+                val newBook = unfilled?.let { formBook.supplementedBy(it) } ?: formBook
                 // 이미 담긴 id(AlreadyAdded)도 책장에 있으니 성공이다.
                 bookRepository.addBook(newBook)
                 draftKeeper.discard()
             }
-            mutableUiState.update { it.copy(addedBookId = newBook.id) }
+            mutableUiState.update { it.copy(addedBookId = formBook.id) }
         }
+    }
+
+    private suspend fun NewBook.supplementedBy(selection: FilledBook): NewBook {
+        val answer = bookSearchRepository.supplementWithin(selection.toSearchResult())
+        return copy(
+            description = answer.description,
+            coverUrl = answer.coverUrl.takeIf { coverColor == null },
+        )
     }
 
     fun onAddedBookConsumed() {
@@ -235,6 +270,7 @@ class BookRegisterViewModel(
         fields.author.setTextAndPlaceCursorAtEnd(draft.author)
         fields.publisher.setTextAndPlaceCursorAtEnd(draft.publisher)
         fields.pageCount.setTextAndPlaceCursorAtEnd(draft.pageCount)
+        supplementFilledBook()
     }
 
     private fun currentDraft(): BookRegisterDraft? {

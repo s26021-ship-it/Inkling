@@ -46,11 +46,13 @@ class BookAddScreenTest {
         FoundBook("2", BookSearchResult("페스트", "", "문학동네", 2013)),
     )
 
+    private val shownIds = mutableListOf<String>()
+
     private fun setAdd(search: BookSearchState, isSelecting: Boolean = false) = rule.setContent {
         InklingTheme {
             BookAddScreen(
                 uiState = BookAddUiState(TextFieldState("데미안"), isSelecting, search),
-                onEvent = addEvents::add,
+                onEvent = ::recordAdd,
             )
         }
     }
@@ -68,7 +70,20 @@ class BookAddScreenTest {
 
     private fun setRegister(uiState: BookRegisterUiState) = rule.setContent {
         InklingTheme {
-            BookRegisterScreen(uiState = uiState, onEvent = registerEvents::add)
+            BookRegisterScreen(uiState = uiState, onEvent = ::recordRegister)
+        }
+    }
+
+    // 줄이 보일 때 나는 이벤트는 누른 일이 아니라서 따로 모은다.
+    private fun recordAdd(event: BookAddEvent) {
+        if (event is BookAddEvent.ResultShow) shownIds += event.foundBookId else addEvents += event
+    }
+
+    private fun recordRegister(event: BookRegisterEvent) {
+        if (event is BookRegisterEvent.ResultShow) {
+            shownIds += event.foundBookId
+        } else {
+            registerEvents += event
         }
     }
 
@@ -103,6 +118,7 @@ class BookAddScreenTest {
         rule.onNodeWithContentDescription("데미안 선택").performClick()
 
         assertEquals(listOf(BookAddEvent.BookAction("1")), addEvents)
+        assertEquals(listOf("1", "2"), shownIds)
     }
 
     @Test
@@ -156,7 +172,7 @@ class BookAddScreenTest {
 
         rule.onNodeWithText("검색 결과 2건 이상").assertIsDisplayed()
         rule.onNodeWithText("책을 불러오지 못했어요").assertExists()
-        rule.onNodeWithText("책 정보와 표지 제공: 국립중앙도서관 OpenAPI").assertExists()
+        rule.onNodeWithText("책 정보: 국립중앙도서관 OpenAPI · 일부 표지와 소개: 카카오").assertExists()
         rule.onNodeWithText("다시 시도").performClick()
 
         // 실패한 뒤에는 목록 끝에 있어도 저절로 받지 않는다.
@@ -179,7 +195,7 @@ class BookAddScreenTest {
             InklingTheme {
                 BookAddScreen(
                     uiState = BookAddUiState(TextFieldState("데미안"), search = search),
-                    onEvent = addEvents::add,
+                    onEvent = ::recordAdd,
                 )
             }
         }
@@ -201,7 +217,7 @@ class BookAddScreenTest {
             InklingTheme {
                 BookRegisterScreen(
                     uiState = registerState().copy(search = search),
-                    onEvent = registerEvents::add,
+                    onEvent = ::recordRegister,
                 )
             }
         }
@@ -320,11 +336,11 @@ class BookAddScreenTest {
         val uiState = registerState().copy(search = BookSearchState.Results("페스트", books))
         rule.setContent {
             InklingTheme {
-                BookRegisterScreen(uiState = uiState, onEvent = registerEvents::add)
+                BookRegisterScreen(uiState = uiState, onEvent = ::recordRegister)
             }
         }
 
-        rule.onNodeWithText("책 정보와 표지 제공: 국립중앙도서관 OpenAPI").assertExists()
+        rule.onNodeWithText("책 정보: 국립중앙도서관 OpenAPI · 일부 표지와 소개: 카카오").assertExists()
         rule.onNodeWithContentDescription("페스트 선택").performClick()
         rule.waitForIdle()
 

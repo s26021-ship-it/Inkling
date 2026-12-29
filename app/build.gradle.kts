@@ -69,13 +69,41 @@ val libraryApiKey: Provider<String> = providers.environmentVariable("NL_API_KEY"
         key
     }
 
+// 표지·책 소개 프록시 주소. 배포 주소도 공개 저장소에 남기지 않는다. 비어 있으면 보완 기능만 꺼진다.
+val coverProxyUrl: Provider<String> = providers.environmentVariable("COVER_PROXY_URL")
+    .orElse(
+        providers
+            .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+            .asText
+            .map { text ->
+                Properties().apply { load(text.reader()) }.getProperty("COVER_PROXY_URL").orEmpty()
+            },
+    )
+    .orElse("")
+    .map { rawUrl ->
+        val url = rawUrl.trim()
+        if (url.any(Char::isISOControl)) {
+            throw GradleException("COVER_PROXY_URL에 줄바꿈 같은 제어 문자가 있습니다. 값을 다시 넣어 주세요.")
+        }
+        url
+    }
+
 androidComponents {
     onVariants { variant ->
-        val keyField = libraryApiKey.map { key ->
-            val escapedKey = key.replace("\\", "\\\\").replace("\"", "\\\"")
-            BuildConfigField("String", "\"$escapedKey\"", null)
+        // 구성 캐시에 담기도록 스크립트의 함수를 쓰지 않는다.
+        val stringField = { value: String ->
+            val escapedValue = value.replace("\\", "\\\\").replace("\"", "\\\"")
+            BuildConfigField("String", "\"$escapedValue\"", null)
         }
+        val keyField = libraryApiKey.map(stringField)
         variant.buildConfigFields?.put("NL_API_KEY", keyField)
+
+        // debug가 아닌 빌드는 평문 주소를 쓰지 않는다.
+        val isHttpsOnly = variant.buildType != "debug"
+        val proxyField = coverProxyUrl.map { url ->
+            stringField(url.takeUnless { isHttpsOnly && !url.startsWith("https://") }.orEmpty())
+        }
+        variant.buildConfigFields?.put("COVER_PROXY_URL", proxyField)
     }
 }
 

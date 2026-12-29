@@ -46,14 +46,17 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.compose.rememberConstraintsSizeResolver
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.project.inkling.data.cover.BookCoverImage
 import com.project.inkling.data.cover.CoverImageLoader
 import com.project.inkling.data.cover.coverDirectory
+import com.project.inkling.data.cover.isKakaoThumbnailUrl
 import com.project.inkling.data.cover.sourcesIn
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 enum class BookCoverSize(
     internal val width: Dp,
@@ -151,7 +154,7 @@ internal fun defaultCoverShape(color: InklingCoverColor?, size: BookCoverSize): 
         InklingTheme.shapes.cover
     }
 
-/** 이미지 표지. 저장한 파일을 읽지 못하면 도서관에서 받고, 둘 다 안 되면 아이콘이 있는 회색 표지다. */
+/** 이미지 표지. 저장한 파일을 읽지 못하면 표지 주소에서 받고, 둘 다 안 되면 아이콘이 있는 회색 표지다. */
 @Composable
 internal fun ImageCover(
     image: BookCoverImage,
@@ -167,7 +170,11 @@ internal fun ImageCover(
     // 원본이 커도 그릴 크기로 줄여 읽는다.
     val sizeResolver = rememberConstraintsSizeResolver()
     val request = remember(context, source, sizeResolver) {
-        ImageRequest.Builder(context).data(source).size(sizeResolver).build()
+        ImageRequest.Builder(context)
+            .data(source)
+            .size(sizeResolver)
+            .diskCachePolicy(diskCachePolicyFor(source))
+            .build()
     }
     val painter = rememberAsyncImagePainter(
         model = request,
@@ -384,3 +391,9 @@ private val ScaledPreviewCoverShape = RoundedCornerShape(
     bottomEnd = 8.dp,
     bottomStart = 3.2.dp,
 )
+
+// 카카오 썸네일은 담은 책의 것만 기기에 저장한다. 둘러본 검색 결과는 디스크 캐시에 남기지 않는다.
+internal fun diskCachePolicyFor(source: Any?): CachePolicy {
+    val url = (source as? String)?.toHttpUrlOrNull()
+    return if (url != null && isKakaoThumbnailUrl(url)) CachePolicy.DISABLED else CachePolicy.ENABLED
+}

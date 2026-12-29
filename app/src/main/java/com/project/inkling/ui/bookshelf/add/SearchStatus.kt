@@ -33,7 +33,7 @@ internal fun SearchingText(modifier: Modifier = Modifier) {
     )
 }
 
-/** 책 정보와 표지의 출처. 도서관 약관이 요구한다. */
+/** 책 정보, 표지, 소개의 출처. 도서관 약관이 요구한다. */
 @Composable
 internal fun SearchAttribution(modifier: Modifier = Modifier) {
     SearchCaption(text = stringResource(R.string.book_add_attribution), modifier = modifier)

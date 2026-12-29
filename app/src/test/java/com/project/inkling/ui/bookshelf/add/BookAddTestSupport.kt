@@ -12,6 +12,7 @@ import com.project.inkling.data.repository.RecordTestFixture
 import com.project.inkling.domain.BookSearchOutcome
 import com.project.inkling.domain.BookSearchResult
 import com.project.inkling.domain.NewBook
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -42,6 +43,28 @@ internal class FakeSearchRepository(
     private val delays: Map<String, Long> = emptyMap(),
 ) : BookSearchRepository {
     val queries = mutableListOf<String>()
+    val supplementRequests = mutableListOf<String>()
+    val supplementedBooks = mutableListOf<BookSearchResult>()
+    val cancelledSupplements = mutableListOf<String>()
+
+    /** 보완에 걸리는 시간과 답. 정하지 않으면 채우지 못한 것처럼 그대로 돌려준다. */
+    var supplementDelayMillis = 0L
+    var supplementOf: (BookSearchResult) -> BookSearchResult = { it }
+
+    override suspend fun supplement(
+        result: BookSearchResult,
+        isSaving: Boolean,
+    ): BookSearchResult {
+        supplementRequests += result.title
+        supplementedBooks += result
+        try {
+            delay(supplementDelayMillis)
+        } catch (exception: CancellationException) {
+            cancelledSupplements += result.title
+            throw exception
+        }
+        return supplementOf(result)
+    }
 
     override suspend fun search(query: String): BookSearchOutcome {
         queries += query
@@ -92,6 +115,11 @@ internal fun TestScope.settle() {
     Snapshot.sendApplyNotifications()
     runCurrent()
 }
+
+internal fun BookSearchResult.withCover() = copy(
+    coverUrl = "https://search1.kakaocdn.net/thumb?fname=a",
+    description = "카카오 소개",
+)
 
 internal fun TestScope.type(state: TextFieldState, text: String) {
     state.setTextAndPlaceCursorAtEnd(text)

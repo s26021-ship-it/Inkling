@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,6 +35,7 @@ internal fun BookSearchSheet(
     search: BookSearchState,
     onSearch: () -> Unit,
     onSelect: (foundBookId: String) -> Unit,
+    onResultShow: (foundBookId: String) -> Unit,
     onRetry: () -> Unit,
     onResultsEndReach: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -52,6 +54,7 @@ internal fun BookSearchSheet(
                 onSelect(foundBookId)
                 close()
             },
+            onResultShow = onResultShow,
             onRetry = onRetry,
             onResultsEndReach = onResultsEndReach,
         )
@@ -64,6 +67,7 @@ internal fun ColumnScope.BookSearchSheetContent(
     search: BookSearchState,
     onSearch: () -> Unit,
     onSelect: (foundBookId: String) -> Unit,
+    onResultShow: (foundBookId: String) -> Unit,
     onRetry: () -> Unit,
     onResultsEndReach: () -> Unit,
 ) {
@@ -75,6 +79,7 @@ internal fun ColumnScope.BookSearchSheetContent(
     BookSearchResults(
         search = search,
         onSelect = onSelect,
+        onResultShow = onResultShow,
         onRetry = onRetry,
         onResultsEndReach = onResultsEndReach,
     )
@@ -88,6 +93,7 @@ internal fun ColumnScope.BookSearchSheetContent(
 internal fun ColumnScope.BookSearchResults(
     search: BookSearchState,
     onSelect: (foundBookId: String) -> Unit,
+    onResultShow: (foundBookId: String) -> Unit,
     onRetry: () -> Unit,
     onResultsEndReach: () -> Unit,
 ) {
@@ -120,6 +126,7 @@ internal fun ColumnScope.BookSearchResults(
 
                         Spacer(Modifier.height(spacing.space16))
                     }
+                    LaunchedEffect(found.id, search.supplementRound) { onResultShow(found.id) }
                     BookRow(
                         title = found.result.title,
                         author = found.result.author,

@@ -38,6 +38,8 @@ data class BookRegisterUiState(
     val isCoverFetched: Boolean = false,
     /** 검색으로 채운 책의 도서관 표지. 없으면 null이다. */
     val coverImage: BookCoverImage? = null,
+    /** 고른 책의 표지를 더 찾는 중이다. */
+    val isCoverSearching: Boolean = false,
     val sameBook: SameBook? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,

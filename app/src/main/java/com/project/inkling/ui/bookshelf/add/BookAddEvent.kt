@@ -11,6 +11,9 @@ sealed interface BookAddEvent {
     /** 검색 결과의 끝에 가까워졌다. */
     data object ResultsEndReach : BookAddEvent
 
+    /** 검색 결과 한 줄이 보였다. */
+    data class ResultShow(val foundBookId: String) : BookAddEvent
+
     /** 검색 결과의 "추가"나 "선택". */
     data class BookAction(val foundBookId: String) : BookAddEvent
 

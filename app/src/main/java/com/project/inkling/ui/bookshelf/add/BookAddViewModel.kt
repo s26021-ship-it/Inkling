@@ -5,17 +5,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.BookSearchRepository
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class BookAddViewModel(
     isSelecting: Boolean,
     savedStateHandle: SavedStateHandle,
     private val bookRepository: BookRepository,
-    bookSearchRepository: BookSearchRepository,
+    private val bookSearchRepository: BookSearchRepository,
 ) : ViewModel() {
     private val query = savedTextFieldState(savedStateHandle, KEY_QUERY, viewModelScope)
     private val searcher = BookSearcher(
@@ -30,7 +32,9 @@ class BookAddViewModel(
     )
     val uiState: StateFlow<BookAddUiState> = mutableUiState.asStateFlow()
 
-    private var isSaving = false
+    // 고르는 중에는 한 권만 고른다. 추가 중에는 책마다 따로 담는다.
+    private var isSelectionStarted = false
+    private val savingIds = mutableSetOf<String>()
     private var lastToastId = 0L
 
     init {
@@ -46,37 +50,44 @@ class BookAddViewModel(
 
     fun loadMoreResults() = searcher.loadNextPage()
 
+    fun onResultShown(foundBookId: String) = searcher.supplement(foundBookId)
+
     // 결과의 "추가"나 "선택"을 누르면 책을 담는다. 고르는 중이고 책장에 있으면 그 책을 돌려준다.
     fun onBookAction(foundBookId: String) {
         val results = uiState.value.search as? BookSearchState.Results ?: return
         val found = results.books.firstOrNull { it.id == foundBookId } ?: return
-        if (isSaving) return
-
         val isSelecting = uiState.value.isSelecting
+        val isBusy = if (isSelecting) isSelectionStarted else foundBookId in savingIds
+        if (isBusy) return
+
         val shelfBookId = found.shelfBookId
         if (shelfBookId != null) {
             if (isSelecting) {
-                isSaving = true
+                isSelectionStarted = true
                 mutableUiState.update { it.copy(selectedBookId = shelfBookId) }
             }
             return
         }
 
-        isSaving = true
+        if (isSelecting) isSelectionStarted = true else savingIds += found.id
         viewModelScope.launch {
-            // 이미 담긴 id(AlreadyAdded)도 책장에 있으니 성공이다.
-            bookRepository.addBook(found.result.toNewBook(found.id))
+            // 표지를 기다리는 동안 화면이 사라져도 누른 책은 담는다.
+            withContext(NonCancellable) {
+                val result = bookSearchRepository.supplementWithin(found.result)
+                // 이미 담긴 id(AlreadyAdded)도 책장에 있으니 성공이다.
+                bookRepository.addBook(result.toNewBook(found.id))
+            }
             if (isSelecting) {
                 mutableUiState.update { it.copy(selectedBookId = found.id) }
             } else {
-                isSaving = false
+                savingIds -= found.id
                 mutableUiState.update { it.copy(toastId = ++lastToastId) }
             }
         }
     }
 
     fun onSelectionConsumed() {
-        // 이동이 끝나기 전에 다시 눌리지 않도록 isSaving은 그대로 둔다.
+        // 이동이 끝나기 전에 다시 눌리지 않도록 isSelectionStarted는 그대로 둔다.
         mutableUiState.update { it.copy(selectedBookId = null) }
     }
 
