@@ -1,6 +1,7 @@
 package com.project.inkling.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,9 +30,10 @@ import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingTheme
 
 /**
- * 문장을 담을 책과 쪽수를 고르는 옅은 띠. [title]이 null이면 아직 책을 고르지 않은 빈 값이다.
+ * 문장을 담을 책과 쪽수를 고르는 띠. [title]이 null이면 아직 책을 고르지 않은 빈 값이다.
  *
- * 띠를 누르면 책을 고르고, 쪽수 칸은 따로 입력한다. 카드 안이 아니라 따로 쓸 때는 [shape]를 넘긴다.
+ * 띠를 누르면 책을 고르고, 쪽수 칸은 따로 입력한다. 카드 안이 아니라 따로 쓸 때는
+ * [shape]를 넘겨 테두리를 두른다.
  */
 @Composable
 fun BookBand(
@@ -42,16 +43,24 @@ fun BookBand(
     pageState: TextFieldState,
     onBookClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RectangleShape,
+    shape: Shape? = null,
     coverImage: BookCoverImage? = null,
 ) {
+    val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
     val bandModifier = modifier
         .fillMaxWidth()
-        .clip(shape)
-        .background(InklingTheme.colors.surface.tint)
+        .then(if (shape == null) Modifier else Modifier.clip(shape))
+        .background(colors.surface.card)
+        .then(
+            if (shape == null) {
+                Modifier
+            } else {
+                Modifier.border(FieldBorderWidth, colors.border.default, shape)
+            },
+        )
     if (isLargeFontScale()) {
-        Column(modifier = bandModifier.padding(end = spacing.space16, bottom = spacing.space8)) {
+        Column(modifier = bandModifier.padding(end = spacing.space16, bottom = spacing.space16)) {
             SelectedBook(
                 title = title,
                 author = author,
@@ -92,6 +101,8 @@ private fun SelectedBook(
 ) {
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
+    // 안내는 잘리면 뜻을 알 수 없어 다 보인다.
+    val textMaxLines = if (title == null) Int.MAX_VALUE else BOOK_TEXT_MAX_LINES
     Row(
         modifier = modifier
             .clickable(role = Role.Button, onClick = onClick)
@@ -108,8 +119,6 @@ private fun SelectedBook(
                 color = coverColor,
                 image = coverImage,
                 size = BookCoverSize.Small,
-                // 띠와 회색 표지의 바탕색이 같아 표지가 보이지 않는다.
-                placeholderBackground = colors.surface.card,
             )
         }
         BookText(
@@ -117,14 +126,16 @@ private fun SelectedBook(
             author = if (title == null) stringResource(R.string.choose_book_guide) else author,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = spacing.space12, end = spacing.space8),
+                .padding(start = spacing.space12, end = spacing.space4),
+            titleMaxLines = textMaxLines,
+            authorMaxLines = textMaxLines,
             titleColor = if (title == null) colors.text.accent else colors.text.primary,
         )
         Icon(
             painter = painterResource(InklingIcons.Down),
             contentDescription = null,
             modifier = Modifier.size(BandIconSize),
-            tint = colors.text.primary,
+            tint = if (title == null) colors.text.accent else colors.text.secondary,
         )
     }
 }
@@ -135,9 +146,9 @@ private fun EmptyCover() {
     Box(
         modifier = Modifier
             .size(width = BookCoverSize.Small.width, height = BookCoverSize.Small.height)
-            .background(colors.surface.card, InklingTheme.shapes.xs)
+            .background(colors.surface.selected, InklingTheme.shapes.xs)
             .dashedBorder(
-                color = colors.border.control,
+                color = colors.text.accent,
                 cornerRadius = EmptyCoverCornerRadius,
                 dashLength = EmptyCoverDashLength,
             ),
@@ -147,7 +158,7 @@ private fun EmptyCover() {
             painter = painterResource(InklingIcons.Books),
             contentDescription = null,
             modifier = Modifier.size(EmptyCoverIconSize),
-            tint = colors.text.accent,
+            tint = colors.text.brand,
         )
     }
 }

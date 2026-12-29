@@ -71,7 +71,6 @@ enum class BookCoverSize(
  * 옆에 제목이 있으므로 화면 읽기에서는 뺀다. [modifier]로 크기를 정하면 [size]의 크기 대신 쓴다.
  *
  * @param shape 넘기지 않으면 색 표지와 회색 표지가 각자의 기본 모서리를 쓴다.
- * @param placeholderBackground 회색 표지의 바탕. 옅은 바탕 위에서는 `surface.card`로 바꾼다.
  */
 @Composable
 fun BookCover(
@@ -81,7 +80,6 @@ fun BookCover(
     size: BookCoverSize,
     modifier: Modifier = Modifier,
     shape: Shape? = null,
-    placeholderBackground: Color = InklingTheme.colors.surface.coverPlaceholder,
     image: BookCoverImage? = null,
 ) {
     val coverShape = shape ?: defaultCoverShape(color, size)
@@ -91,14 +89,12 @@ fun BookCover(
             image = image,
             size = size,
             shape = coverShape,
-            placeholderBackground = placeholderBackground,
             modifier = sizedModifier,
         )
     } else if (color == null) {
         ImagePlaceholder(
             size = size,
             shape = coverShape,
-            background = placeholderBackground,
             modifier = sizedModifier,
         )
     } else {
@@ -161,7 +157,6 @@ internal fun ImageCover(
     image: BookCoverImage,
     size: BookCoverSize,
     shape: Shape,
-    placeholderBackground: Color,
     modifier: Modifier = Modifier,
     imageLoader: ImageLoader = CoverImageLoader.get(LocalContext.current),
 ) {
@@ -207,7 +202,6 @@ internal fun ImageCover(
             ImagePlaceholder(
                 size = size,
                 shape = shape,
-                background = placeholderBackground,
                 // 받는 동안에는 이미지가 없다고 알리지 않는다.
                 hasIcon = source == null,
             )
@@ -219,14 +213,13 @@ internal fun ImageCover(
 private fun ImagePlaceholder(
     size: BookCoverSize,
     shape: Shape,
-    background: Color,
     modifier: Modifier = Modifier,
     hasIcon: Boolean = true,
 ) {
     val colors = InklingTheme.colors
     Box(
         modifier = modifier
-            .background(background, shape)
+            .background(colors.surface.coverPlaceholder, shape)
             .border(CoverBorderWidth, colors.border.coverPlaceholder, shape),
         contentAlignment = Alignment.Center,
     ) {

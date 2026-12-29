@@ -1,4 +1,4 @@
-package com.project.inkling.ui.bookshelf.detail
+package com.project.inkling.ui.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

@@ -87,14 +87,12 @@ data class BookDetailActions(
     val onToastAction: (Long) -> Unit = {},
     val onToastDismissed: (Long) -> Unit = {},
     val onDeleteConfirmed: () -> Unit = {},
-    val onSavedUnderlineStarted: () -> Unit = {},
 )
 
 /**
  * @param savedQuoteIds 방금 저장한 문장. 비어 있지 않으면 문장 목록까지 내린 저장 완료 상태로 연다.
  * @param onBeforeStatusChange 지금과 다른 상태를 골라 토스트를 띄우기 직전에 부른다.
  * @param isToastHidden 문장 삭제의 되돌리기 토스트가 보여 이 화면의 토스트를 바로 치울지.
- * @param isCovered 시트가 이 화면을 덮었거나 덮을지 아직 모르는지. 그동안 저장한 문장의 밑줄을 긋지 않는다.
  */
 @Composable
 fun BookDetailRoute(
@@ -104,7 +102,6 @@ fun BookDetailRoute(
     savedQuoteIds: List<String> = emptyList(),
     onBeforeStatusChange: () -> Unit = {},
     isToastHidden: Boolean = false,
-    isCovered: Boolean = false,
     viewModel: BookDetailViewModel = koinViewModel {
         parametersOf(bookId, SavedQuoteIds(savedQuoteIds))
     },
@@ -142,11 +139,9 @@ fun BookDetailRoute(
                 onToastAction = viewModel::onToastAction,
                 onToastDismissed = viewModel::onToastDismissed,
                 onDeleteConfirmed = viewModel::onDeleteConfirmed,
-                onSavedUnderlineStarted = viewModel::onSavedUnderlineStarted,
             )
         },
         modifier = modifier,
-        isCovered = isCovered,
         isToastHidden = isToastHidden,
     )
 }
@@ -157,7 +152,6 @@ fun BookDetailScreen(
     navigation: BookDetailNavigation,
     actions: BookDetailActions,
     modifier: Modifier = Modifier,
-    isCovered: Boolean = false,
     isToastHidden: Boolean = false,
 ) {
     val content = uiState as? BookDetailUiState.Content
@@ -227,7 +221,6 @@ fun BookDetailScreen(
                         navigation = navigation,
                         actions = actions,
                         listState = listState,
-                        isCovered = isCovered,
                         contentPadding = PaddingValues(
                             start = spacing.space20,
                             top = spacing.space8,
@@ -272,7 +265,6 @@ private fun BookDetailList(
     navigation: BookDetailNavigation,
     actions: BookDetailActions,
     listState: LazyListState,
-    isCovered: Boolean,
     contentPadding: PaddingValues,
     quoteSectionMinHeight: Dp,
 ) {
@@ -316,7 +308,7 @@ private fun BookDetailList(
                 ) {
                     QuoteSectionHead(content, navigation, actions)
                     content.quotes.forEach { quote ->
-                        BookQuote(content, quote, navigation, actions, isCovered)
+                        BookQuote(content, quote, navigation)
                     }
                 }
             }
@@ -327,7 +319,7 @@ private fun BookDetailList(
                 }
             }
             items(content.quotes, key = { "quote-${it.id}" }) { quote ->
-                BookQuote(content, quote, navigation, actions, isCovered)
+                BookQuote(content, quote, navigation)
             }
         }
         if (content.isQuotesFirst) {
@@ -390,8 +382,6 @@ private fun BookQuote(
     content: BookDetailUiState.Content,
     quote: BookDetailQuote,
     navigation: BookDetailNavigation,
-    actions: BookDetailActions,
-    isCovered: Boolean,
 ) {
     val modifier = Modifier.padding(top = InklingTheme.spacing.space12)
     val page = quote.page?.let { pageText(it) }
@@ -423,9 +413,6 @@ private fun BookQuote(
             } else {
                 null
             },
-            isUnderlinePending = content.isSavedUnderlinePending,
-            isCovered = isCovered,
-            onUnderlineStarted = actions.onSavedUnderlineStarted,
         )
     } else {
         QuoteRow(

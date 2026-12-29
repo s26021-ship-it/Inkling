@@ -38,9 +38,6 @@ import com.project.inkling.ui.theme.InklingTheme
  * 방금 저장한 문장 카드.
  *
  * [onAddThoughtClick]과 [onShareClick]이 모두 있을 때만 아래 동작 줄을 보여 준다.
- *
- * 밑줄 긋는 움직임을 없앴으므로 [isUnderlinePending], [isCovered], [onUnderlineStarted]는 쓰지 않는다.
- * 책 상세가 아직 넘기고 있어 남겼고, 다음 단계에서 책 상세의 상태와 함께 지운다.
  */
 @Composable
 internal fun JustSavedQuoteCard(
@@ -51,9 +48,6 @@ internal fun JustSavedQuoteCard(
     modifier: Modifier = Modifier,
     onAddThoughtClick: (() -> Unit)? = null,
     onShareClick: (() -> Unit)? = null,
-    isUnderlinePending: Boolean = false,
-    isCovered: Boolean = false,
-    onUnderlineStarted: () -> Unit = {},
 ) {
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing

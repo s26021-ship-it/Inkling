@@ -44,6 +44,7 @@ import com.project.inkling.ui.format.toInklingQuoteTypeface
 import com.project.inkling.ui.theme.InklingColors
 import com.project.inkling.ui.theme.InklingIcons
 import com.project.inkling.ui.theme.InklingQuoteTheme
+import com.project.inkling.ui.theme.InklingTheme
 import com.project.inkling.ui.theme.InklingTypography
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -196,7 +197,7 @@ class QuoteComponentTest {
 
     @Test
     fun quoteCard_readingAndEditingDrawTheSamePixels_inEveryFont() {
-        val quote = "네 장미를 그토록 소중하게 만든 건 네가 장미에게 들인 시간이야.\n\n빈 줄 다음"
+        val quote = "『네 장미』를 그토록 「소중하게」 만든 건… 네가 장미에게 들인 시간이야—\n\n빈 줄 다음"
         val quoteState = TextFieldState(quote)
         var isEditing by mutableStateOf(false)
         var quoteFont by mutableStateOf(QuoteFont.DEFAULT)
@@ -329,6 +330,42 @@ class QuoteComponentTest {
         }
     }
 
+    @Test
+    fun bookBand_hasOneDividerInsideCardAndBorderOnItsOwn() {
+        rule.setContent {
+            SizedContent(350.dp) {
+                Column {
+                    QuoteWithBookCard(
+                        quoteState = remember { TextFieldState("새는 알에서\n나오려고 투쟁한다") },
+                        isEditing = false,
+                        onEditRequest = {},
+                        placeholder = "",
+                        modifier = Modifier.testTag("card"),
+                    ) {
+                        BookBand("데미안", "헤르만 헤세", null, TextFieldState("98"), {})
+                    }
+                    BookBand(
+                        title = "데미안",
+                        author = "헤르만 헤세",
+                        coverColor = null,
+                        pageState = TextFieldState("98"),
+                        onBookClick = {},
+                        modifier = Modifier.testTag("alone"),
+                        shape = InklingTheme.shapes.lg,
+                    )
+                }
+            }
+        }
+
+        // 카드 테두리 1dp와 띠 88dp 위에 선이 있다.
+        val cardHeight = rule.onNodeWithTag("card").getUnclippedBoundsInRoot().height.value
+        assertLinesNear(
+            listOf(cardHeight - 89),
+            horizontalLines("card", from = 6, until = cardHeight.toInt() - 6),
+        )
+        assertLinesNear(listOf(0f, 87f), horizontalLines("alone", from = 0, until = 88))
+    }
+
     /** 홈이 두 칸의 높이를 맞추는 방식이다. 안에 BoxWithConstraints가 있으면 여기서 죽는다. */
     @Test
     fun recordTile_worksInIntrinsicHeightAndTurnsSidewaysAtLargeFont() {
@@ -391,7 +428,8 @@ class QuoteComponentTest {
 
     @Test
     fun shareCard_fitsLongQuoteInEveryFont() {
-        val quote = "새는 알에서 나오려고 투쟁한다. 알은 세계이다. ".repeat(3).trim()
+        val quote = "『새는 알에서』 「나오려고」 투쟁한다… 알은 세계이다— " +
+            "새는 알에서 나오려고 투쟁한다. 알은 세계이다. ".repeat(2).trim()
         var quoteFont by mutableStateOf(QuoteFont.DEFAULT)
         rule.setContent {
             SizedContent(280.dp) {

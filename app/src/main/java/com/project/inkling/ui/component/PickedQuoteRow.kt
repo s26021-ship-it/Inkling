@@ -53,7 +53,7 @@ fun PickedQuoteRow(
         ) {
             NumberBadge(number)
             Text(
-                text = quote,
+                text = quoteText(quote, InklingTheme.typography.quoteSmall),
                 color = InklingTheme.colors.text.primary,
                 style = InklingTheme.typography.quoteSmall,
                 maxLines = if (isLargeFontScale()) LARGE_FONT_QUOTE_MAX_LINES else 1,

@@ -14,9 +14,6 @@ object InklingMotion {
     /** 나타남, 펼침, 내용 교체 */
     const val MEDIUM = 220
 
-    /** 밑줄 긋기 전용 */
-    const val LONG = 400
-
     /** 화면 안 이동 */
     val standard: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 

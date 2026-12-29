@@ -6,6 +6,8 @@ import com.project.inkling.data.repository.RecordsRepository
 import com.project.inkling.data.repository.SettingsRepository
 import com.project.inkling.data.repository.sampleNewBook
 import com.project.inkling.data.repository.sampleNewQuote
+import com.project.inkling.domain.AppSettings
+import com.project.inkling.domain.QuoteFont
 import com.project.inkling.domain.ReadingStatus
 import java.time.Instant
 import java.time.LocalDate
@@ -15,7 +17,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -130,12 +135,14 @@ class SettingsViewModelTest {
         val content = SettingsUiState.Content()
         val timePicker = content.copy(timePickerTime = LocalTime.of(8, 0))
         val deleteDialog = content.copy(deleteDialog = DeleteRecordsDialog(quoteCount = 1))
+        val quoteFontSheet = content.copy(isQuoteFontSheetOpen = true)
 
         val shown = content.withBackupDialog(BackupDialog.Create)
 
         assertEquals(content.copy(backupDialog = BackupDialog.Create), shown)
         assertEquals(timePicker, timePicker.withBackupDialog(BackupDialog.Create))
         assertEquals(deleteDialog, deleteDialog.withBackupDialog(BackupDialog.Create))
+        assertEquals(quoteFontSheet, quoteFontSheet.withBackupDialog(BackupDialog.Create))
     }
 
     @Test
@@ -186,6 +193,66 @@ class SettingsViewModelTest {
         viewModel.confirmPickerTime()
 
         assertEquals(1, settings.savedTimeCount)
+    }
+
+    @Test
+    fun quoteFontSheet_savesChoiceRightAwayAndClosesOnDismiss() = runTest {
+        val fixture = RecordTestFixture(backgroundScope)
+        val viewModel = viewModel(fixture)
+        collect(viewModel)
+        assertEquals(QuoteFont.DEFAULT, viewModel.content().quoteFont)
+
+        viewModel.openQuoteFontSheet()
+        viewModel.selectQuoteFont(QuoteFont.GOWUN_BATANG)
+
+        assertTrue(viewModel.content().isQuoteFontSheetOpen)
+        assertEquals(QuoteFont.GOWUN_BATANG, viewModel.content().quoteFont)
+        assertEquals(QuoteFont.GOWUN_BATANG, fixture.settings.observeSettings().first().quoteFont)
+
+        viewModel.dismissQuoteFontSheet()
+        assertFalse(viewModel.content().isQuoteFontSheetOpen)
+    }
+
+    @Test
+    fun quoteFontSheet_neverOpensOverAnotherWindow() = runTest {
+        val viewModel = viewModel(RecordTestFixture(backgroundScope))
+        collect(viewModel)
+
+        viewModel.openDeleteDialog(1)
+        viewModel.openQuoteFontSheet()
+        assertFalse(viewModel.content().isQuoteFontSheetOpen)
+
+        viewModel.dismissDeleteDialog()
+        viewModel.openTimePicker()
+        viewModel.openQuoteFontSheet()
+        assertFalse(viewModel.content().isQuoteFontSheetOpen)
+
+        viewModel.dismissTimePicker()
+        viewModel.openQuoteFontSheet()
+        assertTrue(viewModel.content().isQuoteFontSheetOpen)
+
+        viewModel.openTimePicker()
+        viewModel.openDeleteDialog(1)
+        assertNull(viewModel.content().timePickerTime)
+        assertNull(viewModel.content().deleteDialog)
+    }
+
+    @Test
+    fun timePicker_staysClosedIfQuoteFontSheetOpensWhileReadingTime() = runTest {
+        val fixture = RecordTestFixture(backgroundScope)
+        val settings = SlowSettingsRepository(fixture.settings)
+        val viewModel = SettingsViewModel(
+            fixture.books, fixture.quotes, settings, fixture.records, fixture.time,
+        )
+        collect(viewModel)
+
+        settings.canRead = CompletableDeferred()
+        viewModel.openTimePicker()
+        viewModel.openQuoteFontSheet()
+        settings.canRead.complete(Unit)
+
+        assertTrue(viewModel.content().isQuoteFontSheetOpen)
+        assertNull(viewModel.content().timePickerTime)
     }
 
     @Test
@@ -312,6 +379,17 @@ class SettingsViewModelTest {
         override suspend fun clearAllRecords() {
             callCount++
             finish.await()
+        }
+    }
+
+    private class SlowSettingsRepository(
+        private val delegate: SettingsRepository,
+    ) : SettingsRepository by delegate {
+        var canRead = CompletableDeferred(Unit)
+
+        override fun observeSettings(): Flow<AppSettings> = flow {
+            canRead.await()
+            emitAll(delegate.observeSettings())
         }
     }
 

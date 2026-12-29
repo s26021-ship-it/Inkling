@@ -92,6 +92,7 @@ private fun SettingsContent(
                 monthlyQuoteCount = content.monthlyQuoteCount,
             )
             NotificationSection(content, actions)
+            DisplaySection(content.quoteFont, actions)
             AppInfoSection(content.appVersion, actions)
             RecordsSection(content.quoteCount, actions)
         }
@@ -122,6 +123,14 @@ private fun SettingsContent(
             onTimeChange = actions.onPickerTimeChange,
             onConfirm = actions.onPickerTimeConfirm,
             onDismissRequest = actions.onTimePickerDismiss,
+        )
+    }
+
+    if (content.isQuoteFontSheetOpen) {
+        QuoteFontSheet(
+            selectedFont = content.quoteFont,
+            onFontSelected = actions.onQuoteFontSelected,
+            onDismissRequest = actions.onQuoteFontSheetDismiss,
         )
     }
 }

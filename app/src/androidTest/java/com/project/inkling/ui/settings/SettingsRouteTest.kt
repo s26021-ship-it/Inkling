@@ -8,6 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,6 +33,7 @@ import com.project.inkling.data.repository.InMemoryRecordsRepository
 import com.project.inkling.data.repository.InMemorySettingsRepository
 import com.project.inkling.data.repository.InitialRecords
 import com.project.inkling.data.repository.InitialRecordsProvider
+import com.project.inkling.domain.QuoteFont
 import com.project.inkling.ui.theme.InklingTheme
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
@@ -154,9 +158,9 @@ class SettingsRouteTest {
     fun documentRows_showPreparingToast() {
         rule.setContent(route)
 
-        rule.onNodeWithText("이용약관").performClick()
+        rule.onNodeWithText("이용약관").performScrollTo().performClick()
         rule.onNodeWithText("아직 준비 중이에요").assertIsDisplayed()
-        rule.onNodeWithText("개인정보 처리방침").performClick()
+        rule.onNodeWithText("개인정보 처리방침").performScrollTo().performClick()
         rule.onNodeWithText("아직 준비 중이에요").assertIsDisplayed()
     }
 
@@ -212,6 +216,25 @@ class SettingsRouteTest {
         rule.onNodeWithText("이 시간으로 바꾸기").assertDoesNotExist()
         assertEquals(LocalTime.of(8, 0), savedSettings().notificationTime)
     }
+
+    @Test
+    fun quoteFontSheet_staysOpenAfterRestoreAndSavesChoice() {
+        val restorationTester = StateRestorationTester(rule)
+        runBlocking { settings.setQuoteFont(QuoteFont.GOWUN_DODUM) }
+        restorationTester.setContent(route)
+        rule.onNodeWithText("문장 글꼴").performScrollTo().performClick()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        fontRow("고운돋움").assertIsSelected()
+        rule.passDoubleTapTime()
+        fontRow("나눔명조").performScrollTo().performClick()
+
+        rule.onNode(isSelectable()).assertDoesNotExist()
+        rule.onNodeWithText("나눔명조").assertExists()
+        assertEquals(QuoteFont.NANUM_MYEONGJO, savedSettings().quoteFont)
+    }
+
+    private fun fontRow(name: String) = rule.onNode(hasText(name) and isSelectable())
 
     @Test
     fun losingPermission_closesTimeSheetAndTurningOnAsksForIt() {

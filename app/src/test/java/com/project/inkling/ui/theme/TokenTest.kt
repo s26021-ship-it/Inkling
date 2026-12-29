@@ -157,7 +157,7 @@ class TokenTest {
     @Test
     fun motionFollowsDesignSpec() {
         with(InklingMotion) {
-            assertEquals(listOf(100, 150, 220, 400), listOf(PRESS, SHORT, MEDIUM, LONG))
+            assertEquals(listOf(100, 150, 220), listOf(PRESS, SHORT, MEDIUM))
             assertEquals(CubicBezierEasing(0.2f, 0f, 0f, 1f), standard)
             assertEquals(CubicBezierEasing(0f, 0f, 0f, 1f), enter)
             assertEquals(CubicBezierEasing(0.3f, 0f, 1f, 1f), exit)

@@ -3,6 +3,7 @@ package com.project.inkling.ui.settings
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.project.inkling.domain.AppSettings
+import com.project.inkling.domain.QuoteFont
 import java.time.LocalTime
 
 sealed interface SettingsUiState {
@@ -20,6 +21,8 @@ sealed interface SettingsUiState {
         val appVersion: String = "",
         val deleteDialog: DeleteRecordsDialog? = null,
         val timePickerTime: LocalTime? = null,
+        val quoteFont: QuoteFont = QuoteFont.DEFAULT,
+        val isQuoteFontSheetOpen: Boolean = false,
         // 백업은 BackupViewModel이 맡아 Route가 그릴 때 채운다.
         val backupDialog: BackupDialog? = null,
         val toast: SettingsToast? = null,
@@ -52,7 +55,7 @@ data class SettingsToast(
 /** 한 번에 하나만 뜨도록, 다른 창이 떠 있으면 닫힌 뒤에 보인다. */
 internal fun SettingsUiState.withBackupDialog(dialog: BackupDialog?): SettingsUiState {
     if (this !is SettingsUiState.Content) return this
-    val hasOtherWindow = deleteDialog != null || timePickerTime != null
+    val hasOtherWindow = deleteDialog != null || timePickerTime != null || isQuoteFontSheetOpen
     return copy(backupDialog = dialog.takeUnless { hasOtherWindow })
 }
 

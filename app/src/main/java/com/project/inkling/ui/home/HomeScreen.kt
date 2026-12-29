@@ -378,7 +378,7 @@ private fun AnimatedContentTransitionScope<HomeQuote>.quoteChange(): ContentTran
     ) togetherWith fadeOut(
         tween(InklingMotion.PRESS, easing = InklingMotion.exit),
     ) using SizeTransform(
-        // 밑줄이 글 밖으로 조금 나가므로 자르지 않는다.
+        // 글자가 자리 밖으로 조금 나가도 자르지 않는다.
         clip = false,
         sizeAnimationSpec = { _, _ ->
             tween(InklingMotion.MEDIUM, easing = InklingMotion.standard)

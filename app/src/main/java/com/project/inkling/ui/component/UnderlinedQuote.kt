@@ -37,7 +37,7 @@ fun UnderlinedQuote(
 ) {
     val appearance = underlinedQuoteAppearance(style)
     Text(
-        text = text,
+        text = quoteText(text, appearance.textStyle),
         modifier = modifier.trimFirstLineTop(appearance),
         color = appearance.textColor,
         style = if (breaksAtSpaces) {

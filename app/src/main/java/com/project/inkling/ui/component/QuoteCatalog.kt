@@ -13,8 +13,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.project.inkling.ui.theme.InklingCoverColor
 import com.project.inkling.ui.theme.InklingTheme
 
-@Preview(name = "밑줄 문장", widthDp = 390)
-@Preview(name = "밑줄 문장 320, 글꼴 200%", widthDp = 320, fontScale = 2f)
+@Preview(name = "책 문장", widthDp = 390)
+@Preview(name = "책 문장 320, 글꼴 200%", widthDp = 320, fontScale = 2f)
 @Composable
 private fun UnderlinedQuotePreview() {
     PreviewPage {

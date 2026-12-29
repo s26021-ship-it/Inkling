@@ -64,6 +64,7 @@ fun InklingTextArea(
         lineLimits = TextFieldLineLimits.MultiLine(),
         interactionSource = interactionSource,
         cursorBrush = SolidColor(colors.text.accent),
+        outputTransformation = quoteOutputTransformation(textStyle),
         decorator = { innerTextField ->
             Box(
                 modifier = Modifier

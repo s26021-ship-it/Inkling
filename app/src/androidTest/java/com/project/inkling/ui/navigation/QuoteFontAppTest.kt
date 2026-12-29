@@ -4,15 +4,20 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.font.FontFamily
 import com.project.inkling.data.repository.InMemorySettingsRepository
@@ -21,10 +26,13 @@ import com.project.inkling.di.MemoryRecordsRule
 import com.project.inkling.domain.QuoteFont
 import com.project.inkling.ui.component.textLayout
 import com.project.inkling.ui.format.toInklingQuoteTypeface
+import com.project.inkling.ui.settings.passDoubleTapTime
 import com.project.inkling.ui.theme.InklingTheme
 import com.project.inkling.ui.theme.NotoSerifKrFontFamily
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -74,6 +82,45 @@ class QuoteFontAppTest {
         }
     }
 
+    @Test
+    fun choosingFontInSettings_keepsSettingsOpenAndChangesHomeQuotes() {
+        val settings = KoinPlatform.getKoin().get<SettingsRepository>()
+        runBlocking { settings.markStartScreenSeen() }
+        rule.setContent {
+            InklingTheme { InklingApp(widgetQuoteId = null, onWidgetQuoteHandled = {}) }
+        }
+        waitForText(HOME_TEXT)
+        val newFont = QuoteFont.GOWUN_BATANG.toInklingQuoteTypeface().fontFamily
+        assertFalse(newFont in shownFontFamilies())
+
+        rule.onNodeWithContentDescription(SETTINGS_TITLE).performClick()
+        waitForText("문장 글꼴")
+        rule.onNodeWithText("문장 글꼴").performScrollTo().performClick()
+        rule.passDoubleTapTime()
+        rule.onNode(hasText("고운바탕") and isSelectable()).performScrollTo().performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            rule.onAllNodes(isSelectable()).fetchSemanticsNodes().isEmpty()
+        }
+
+        rule.onNodeWithText(SETTINGS_TITLE).assertIsDisplayed()
+        rule.onNodeWithText("고운바탕").assertIsDisplayed()
+        rule.onNodeWithContentDescription("뒤로").performClick()
+        waitForText(HOME_TEXT)
+        assertTrue(newFont in shownFontFamilies())
+
+        runBlocking { settings.setQuoteFont(QuoteFont.DEFAULT) }
+        rule.waitForIdle()
+        assertFalse(newFont in shownFontFamilies())
+    }
+
+    private fun shownFontFamilies(): Set<FontFamily?> {
+        val texts = rule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+            useUnmergedTree = true,
+        )
+        return List(texts.fetchSemanticsNodes().size) { texts[it].fontFamily() }.toSet()
+    }
+
     // 문장 상세 → 더보기 → 문장 고치기 → 문장을 눌러 고치기
     private fun startEditingQuote() {
         waitForText("문장 공유하기")
@@ -104,5 +151,7 @@ class QuoteFontAppTest {
         const val QUOTE_PART = "나오려고 투쟁한다"
         const val TYPED_TEXT = "쓰던 글"
         const val EDIT_TITLE = "문장 고치기"
+        const val HOME_TEXT = "최근에 모은 문장"
+        const val SETTINGS_TITLE = "내 정보"
     }
 }

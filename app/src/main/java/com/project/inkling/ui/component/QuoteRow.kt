@@ -52,7 +52,7 @@ fun QuoteRow(
         verticalArrangement = Arrangement.spacedBy(spacing.space12),
     ) {
         Text(
-            text = quote,
+            text = quoteText(quote, InklingTheme.typography.quoteList),
             color = InklingTheme.colors.text.primary,
             style = InklingTheme.typography.quoteList.breakingAtSpaces(),
         )

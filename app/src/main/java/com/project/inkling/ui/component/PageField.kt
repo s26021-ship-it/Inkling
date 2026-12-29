@@ -1,6 +1,7 @@
 package com.project.inkling.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ fun PageField(state: TextFieldState, modifier: Modifier = Modifier) {
     val hint = stringResource(R.string.page_field_hint)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val isHighlighted = isFocused || LocalPreviewInteraction.current is FocusInteraction.Focus
     val textMeasurer = rememberTextMeasurer()
     val numberWidth = with(LocalDensity.current) {
         textMeasurer.measure(state.text.toString(), typography.labelMd).size.width.toDp()
@@ -64,7 +66,13 @@ fun PageField(state: TextFieldState, modifier: Modifier = Modifier) {
         decorator = { innerTextField ->
             Row(
                 modifier = Modifier
-                    .background(colors.surface.card, InklingTheme.shapes.md)
+                    .then(
+                        if (isHighlighted) {
+                            Modifier.fieldContainer(isHighlighted = true)
+                        } else {
+                            Modifier.background(colors.surface.tint, InklingTheme.shapes.md)
+                        },
+                    )
                     .heightIn(min = FieldMinHeight)
                     .padding(horizontal = InklingTheme.spacing.space8),
                 horizontalArrangement = Arrangement.Center,
@@ -74,7 +82,7 @@ fun PageField(state: TextFieldState, modifier: Modifier = Modifier) {
                 Box(Modifier.width(numberWidth + CursorWidth)) { innerTextField() }
                 // 비어 있으면 무엇을 적는 칸인지 단위 대신 이름으로 알린다.
                 Text(
-                    text = if (state.text.isEmpty() && !isFocused) {
+                    text = if (state.text.isEmpty() && !isHighlighted) {
                         hint
                     } else {
                         stringResource(R.string.page_unit)

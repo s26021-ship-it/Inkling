@@ -96,7 +96,7 @@ class HomeScreenTest {
 
     @Test
     fun otherQuote_appearsAfterTheOldOneIsGone() {
-        // 빈 줄에는 밑줄도 없다. 이전 문장은 첫 줄에만, 새 문장은 둘째 줄에만 그려져 따로 잴 수 있다.
+        // 빈 줄에는 그려지는 것이 없다. 이전 문장은 첫 줄에만, 새 문장은 둘째 줄에만 그려져 따로 잴 수 있다.
         var content by mutableStateOf(contentWith("old", "가나다라마바사\n"))
         showChanging { content }
         val quoteArea = compose.onNodeWithText("가나다라마바사", true, useUnmergedTree = true)
@@ -229,7 +229,7 @@ class HomeScreenTest {
     }
 
     private companion object {
-        // 밑줄이 글 밖으로 조금 나가므로 그보다 왼쪽에서 바탕색을 읽는다.
+        // 글자가 자리 밖으로 조금 나갈 수 있어 그보다 왼쪽에서 바탕색을 읽는다.
         const val BACKGROUND_OFFSET_PX = 20
     }
 }
