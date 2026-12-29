@@ -301,13 +301,11 @@ private fun DailyQuoteCard(
             .padding(spacing.space20),
         verticalArrangement = Arrangement.spacedBy(spacing.space16),
     ) {
-        // 글꼴이 크거나 폭이 좁으면 "다른 문장"이 다음 줄로 내려간다.
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(spacing.space8),
-        ) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.space8)) {
+        val dateLabelGroup: @Composable () -> Unit = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = stringResource(R.string.home_daily_quote),
                     modifier = Modifier.snapToLineHeight(typography.labelSm),
@@ -320,7 +318,9 @@ private fun DailyQuoteCard(
                     style = typography.captionMd,
                 )
             }
-            // 누르는 영역은 Compose가 48dp로 넓힌다. 머리 줄 높이는 그대로 둔다.
+        }
+        // 누르는 영역은 Compose가 48dp로 넓힌다. 머리 줄 높이는 그대로 둔다.
+        val refreshButton: @Composable () -> Unit = {
             Row(
                 modifier = Modifier
                     .clip(InklingTheme.shapes.xs)
@@ -340,6 +340,27 @@ private fun DailyQuoteCard(
                     color = colors.action.disabled,
                     style = typography.labelSm,
                 )
+            }
+        }
+        // 글꼴이 크거나 폭이 좁으면 "다른 문장"이 다음 줄로 내려간다.
+        // 일반 글꼴에서는 세 요소를 한 줄에서 세로 가운데로 맞춘다.
+        if (isLargeFontScale()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(spacing.space8),
+            ) {
+                dateLabelGroup()
+                refreshButton()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                dateLabelGroup()
+                refreshButton()
             }
         }
         AnimatedContent(

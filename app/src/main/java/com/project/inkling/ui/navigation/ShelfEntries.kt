@@ -46,7 +46,10 @@ internal fun EntryProviderScope<AppKey>.shelfEntries(
 ) {
     screen<AppKey.BookList> { key ->
         BookListRoute(
-            onAddBookClick = { navigator.push(key, AppKey.BookAdd(isSelecting = false)) },
+            // 책장의 + 는 검색 시트를 거치지 않고 검색창이 있는 직접 등록 화면을 바로 연다.
+            onAddBookClick = {
+                navigator.push(key, AppKey.BookRegister(initialTitle = "", isSelecting = false))
+            },
             onBookClick = { navigator.push(key, AppKey.BookDetail(it, emptyList())) },
             onTabSelected = { tab ->
                 when (tab) {

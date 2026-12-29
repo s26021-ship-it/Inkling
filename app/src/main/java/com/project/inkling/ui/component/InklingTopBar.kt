@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,6 +72,23 @@ fun InklingTopBar(
 @Composable
 fun InklingLargeTopBar(
     title: String,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
+) {
+    InklingLargeTopBar(
+        title = AnnotatedString(title),
+        modifier = modifier,
+        trailing = trailing,
+    )
+}
+
+/**
+ * [InklingLargeTopBar]의 제목을 여러 스타일의 글로 줄 때 쓴다. 한 문단이므로 제목 뒤에 붙인 글은 제목과
+ * 기준선을 같이 쓴다.
+ */
+@Composable
+fun InklingLargeTopBar(
+    title: AnnotatedString,
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {

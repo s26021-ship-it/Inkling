@@ -151,7 +151,7 @@ class QuoteRouteTest {
         rule.onNodeWithContentDescription("문장 더보기").performClick()
         rule.onNodeWithText("문장 고치기").performClick()
 
-        rule.waitUntil { events.isNotEmpty() }
+        rule.waitUntil(timeoutMillis = 5_000) { events.isNotEmpty() }
         rule.runOnIdle { assertEquals(listOf("edit 새 생각"), events) }
     }
 

@@ -22,6 +22,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import com.project.inkling.domain.BookSearchFailure
@@ -191,17 +193,14 @@ class BookAddScreenTest {
     }
 
     @Test
-    fun searchSheet_offersRetry_forFailureAndPartialResults() {
+    fun searchResults_offerRetry_forFailureAndPartialResults() {
         var search by mutableStateOf<BookSearchState>(
             BookSearchState.Failed("페스트", BookSearchFailure.OFFLINE),
         )
         rule.setContent {
             InklingTheme {
                 BookRegisterScreen(
-                    uiState = registerState().copy(
-                        sheet = BookRegisterSheet.Search,
-                        search = search,
-                    ),
+                    uiState = registerState().copy(search = search),
                     onEvent = registerEvents::add,
                 )
             }
@@ -249,17 +248,17 @@ class BookAddScreenTest {
     }
 
     @Test
-    fun searchSheetField_isOneButton_withoutHiddenTextField() {
+    fun searchField_isInline_andSearchesOnImeAction() {
         setRegister(registerState())
 
-        // 제목, 저자, 출판사, 총 쪽수만 입력 칸이다.
-        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetText))
-            .assertCountEquals(4)
-        rule.onNodeWithContentDescription("책을 검색하면 표지까지 채워져요")
-            .assertHasClickAction()
-            .performClick()
+        // 검색창과 제목, 저자, 출판사, 총 쪽수가 모두 입력 칸이다. 검색창은 바텀시트를 열지 않는다.
+        val inputs = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetText))
+        inputs.assertCountEquals(5)
+        inputs[0].performClick()
+        inputs[0].performTextInput("데미안")
+        inputs[0].performImeAction()
 
-        assertEquals(listOf(BookRegisterEvent.OpenSearchSheet), registerEvents)
+        assertEquals(listOf(BookRegisterEvent.Search), registerEvents)
     }
 
     @Test
@@ -317,24 +316,11 @@ class BookAddScreenTest {
     }
 
     @Test
-    fun searchSheet_selectingResultClosesSheet() {
-        var uiState by mutableStateOf(
-            registerState().copy(
-                sheet = BookRegisterSheet.Search,
-                search = BookSearchState.Results("페스트", books),
-            ),
-        )
+    fun searchResults_selectingResultSendsResultSelect() {
+        val uiState = registerState().copy(search = BookSearchState.Results("페스트", books))
         rule.setContent {
             InklingTheme {
-                BookRegisterScreen(
-                    uiState = uiState,
-                    onEvent = { event ->
-                        registerEvents += event
-                        if (event == BookRegisterEvent.DismissSheet) {
-                            uiState = uiState.copy(sheet = null)
-                        }
-                    },
-                )
+                BookRegisterScreen(uiState = uiState, onEvent = registerEvents::add)
             }
         }
 
@@ -342,10 +328,6 @@ class BookAddScreenTest {
         rule.onNodeWithContentDescription("페스트 선택").performClick()
         rule.waitForIdle()
 
-        assertEquals(
-            listOf(BookRegisterEvent.ResultSelect("2"), BookRegisterEvent.DismissSheet),
-            registerEvents,
-        )
-        rule.onNodeWithText("책 검색").assertDoesNotExist()
+        assertEquals(listOf(BookRegisterEvent.ResultSelect("2")), registerEvents)
     }
 }

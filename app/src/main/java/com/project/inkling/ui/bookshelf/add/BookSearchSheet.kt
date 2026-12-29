@@ -67,12 +67,31 @@ internal fun ColumnScope.BookSearchSheetContent(
     onRetry: () -> Unit,
     onResultsEndReach: () -> Unit,
 ) {
-    val spacing = InklingTheme.spacing
     InklingSearchField(
         state = query,
         placeholder = stringResource(R.string.book_add_search_placeholder),
         onKeyboardAction = { onSearch() },
     )
+    BookSearchResults(
+        search = search,
+        onSelect = onSelect,
+        onRetry = onRetry,
+        onResultsEndReach = onResultsEndReach,
+    )
+}
+
+/**
+ * 검색 결과 목록(검색 중·결과·안내·실패). 직접 등록 화면과 검색 시트가 같은 목록을 함께 쓴다.
+ * 부모 Column은 남은 높이를 주어야 하며, 세로 스크롤 안에 두면 안 된다(목록이 높이를 무한으로 받는다).
+ */
+@Composable
+internal fun ColumnScope.BookSearchResults(
+    search: BookSearchState,
+    onSelect: (foundBookId: String) -> Unit,
+    onRetry: () -> Unit,
+    onResultsEndReach: () -> Unit,
+) {
+    val spacing = InklingTheme.spacing
     if (search == BookSearchState.Idle) return
 
     Spacer(Modifier.height(spacing.space16))

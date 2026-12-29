@@ -51,7 +51,7 @@ class DeletedQuoteToastTest {
         assertStaysStill()
 
         rule.onNodeWithContentDescription("책 추가").performClick()
-        advanceUntilShown("책 추가")
+        advanceUntilShown("책 직접 등록")
         assertStaysStill()
 
         // 되돌리면 토스트가 남지 않는다.

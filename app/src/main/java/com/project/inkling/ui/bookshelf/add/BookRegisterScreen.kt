@@ -2,10 +2,13 @@ package com.project.inkling.ui.bookshelf.add
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -25,6 +28,7 @@ import com.project.inkling.ui.component.InklingButtonAction
 import com.project.inkling.ui.component.InklingDialog
 import com.project.inkling.ui.component.InklingFieldLabel
 import com.project.inkling.ui.component.InklingIconButton
+import com.project.inkling.ui.component.InklingSearchField
 import com.project.inkling.ui.component.InklingTopBar
 import com.project.inkling.ui.component.inklingContentWidth
 import com.project.inkling.ui.format.toCoverColor
@@ -76,21 +80,48 @@ private fun BookRegisterForm(
     modifier: Modifier = Modifier,
 ) {
     val spacing = InklingTheme.spacing
+    // 검색창은 목록이 바뀌어도 같은 자리에 있어야 입력 포커스와 키보드가 유지된다.
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .inklingContentWidth()
-            .padding(
-                start = spacing.space20,
-                top = spacing.space8,
-                end = spacing.space20,
-                bottom = spacing.space24,
-            ),
+            .padding(start = spacing.space20, top = spacing.space8, end = spacing.space20),
+    ) {
+        InklingSearchField(
+            state = uiState.searchQuery,
+            placeholder = stringResource(R.string.book_add_register_search_placeholder),
+            onKeyboardAction = { onEvent(BookRegisterEvent.Search) },
+        )
+
+        // 검색어가 있으면 같은 자리에 결과 목록을 보이고, 결과를 고르면 입력 폼으로 돌아간다.
+        if (uiState.search == BookSearchState.Idle) {
+            Spacer(Modifier.height(spacing.space24))
+            BookRegisterFields(uiState, onEvent, Modifier.weight(1f))
+        } else {
+            BookSearchResults(
+                search = uiState.search,
+                onSelect = { foundBookId -> onEvent(BookRegisterEvent.ResultSelect(foundBookId)) },
+                onRetry = { onEvent(BookRegisterEvent.RetrySearch) },
+                onResultsEndReach = { onEvent(BookRegisterEvent.ResultsEndReach) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun BookRegisterFields(
+    uiState: BookRegisterUiState,
+    onEvent: (BookRegisterEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = InklingTheme.spacing
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = spacing.space24),
         verticalArrangement = Arrangement.spacedBy(spacing.space24),
     ) {
-        SearchSheetField(onClick = { onEvent(BookRegisterEvent.OpenSearchSheet) })
-
         BookAddCoverPreview(
             title = uiState.fields.title.text.toString(),
             author = uiState.fields.author.text.toString(),

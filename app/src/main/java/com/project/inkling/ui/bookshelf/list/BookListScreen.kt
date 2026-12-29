@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -37,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -45,9 +42,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -165,43 +164,46 @@ fun BookListScreen(
 }
 
 /**
- * 큰 제목 옆에 권수를 붙인다. 공통 상단바는 제목 옆 글을 받지 않아, 오른쪽 영역이 제목 뒤의 폭을 모두
- * 쓰게 하고 권수는 제목과 기준선을 맞춘다.
+ * 제목 "책장" 뒤에 권수를 같은 문단으로 이어 붙이고, 오른쪽에는 + 버튼만 둔다.
+ *
+ * 권수를 상단바의 오른쪽 영역으로 빼면 그 폭만큼 제목이 좁아져 글자마다 줄이 바뀐다. 제목 글에 넣으면
+ * 제목 폭은 자연 폭을 유지하고 권수는 같은 기준선에 놓인다.
  */
 @Composable
 private fun BookListTopBar(bookCount: Int?, onAddClick: (() -> Unit)?) {
     val spacing = InklingTheme.spacing
     val title = stringResource(R.string.bookshelf_title)
     val titleStyle = InklingTheme.typography.titleScreen
+    val countStyle = InklingTheme.typography.labelSm
+    val countColor = InklingTheme.colors.text.secondary
+    val countText = bookCount?.let { stringResource(R.string.bookshelf_book_count, it.toString()) }
+    val titleWithCount = buildAnnotatedString {
+        append(title)
+        if (countText != null) {
+            append(" ")
+            // 권수는 제목보다 작은 라벨 글자로 그린다. 줄 높이는 제목 문단의 값을 따른다.
+            withStyle(
+                SpanStyle(
+                    color = countColor,
+                    fontSize = countStyle.fontSize,
+                    fontWeight = countStyle.fontWeight,
+                    fontFamily = countStyle.fontFamily,
+                ),
+            ) {
+                append(countText)
+            }
+        }
+    }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val titleLayout = textMeasurer.measure(title, titleStyle.breakingAtSpaces())
-    BoxWithConstraints(Modifier.background(InklingTheme.colors.bg.page)) {
-        val barWidth = minOf(maxWidth, TopBarMaxWidth)
-        val titleWidth = with(density) { titleLayout.size.width.toDp() }
-        val trailingWidth = (barWidth - spacing.space20 - TopBarEndPadding - titleWidth)
-            .coerceAtLeast(0.dp)
-        // 공통 상단바는 제목 위에 space8을 두고 오른쪽 영역의 첫 기준선을 제목에 맞춘다.
-        val titleBaseline = with(density) { spacing.space8.roundToPx() } +
-            titleLayout.firstBaseline.toInt()
-        val buttonBaseline = titleBaseline - with(density) { AddButtonTop.roundToPx() }
-        InklingLargeTopBar(title = title) {
-            Row(Modifier.width(trailingWidth)) {
-                if (bookCount != null) {
-                    Text(
-                        text = stringResource(R.string.bookshelf_book_count, bookCount.toString()),
-                        modifier = Modifier
-                            .padding(start = spacing.space8)
-                            .alignBy(FirstBaseline),
-                        color = InklingTheme.colors.text.secondary,
-                        style = InklingTheme.typography.labelSm,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                if (onAddClick != null) {
-                    AddBookButton(onAddClick, Modifier.alignBy { buttonBaseline })
-                }
+    // + 버튼은 제목 첫 줄의 기준선에 맞춘다. 기준선만 필요해 제목 폭은 재지 않는다.
+    val titleBaseline = with(density) { spacing.space8.roundToPx() } +
+        textMeasurer.measure(titleWithCount, titleStyle.breakingAtSpaces()).firstBaseline.toInt()
+    val buttonBaseline = titleBaseline - with(density) { AddButtonTop.roundToPx() }
+    InklingLargeTopBar(title = titleWithCount) {
+        if (onAddClick != null) {
+            Row {
+                AddBookButton(onAddClick, Modifier.alignBy { buttonBaseline })
             }
         }
     }
@@ -497,8 +499,6 @@ private const val HEADER_KEY = "header"
 private const val NO_RESULT_KEY = "noResult"
 
 // InklingContentWidth의 최대 폭과 같다.
-private val TopBarMaxWidth = 480.dp
-private val TopBarEndPadding = 6.dp
 private val AddButtonTouchSize = 48.dp
 private val AddButtonSize = 36.dp
 private val AddButtonTop = 4.dp
