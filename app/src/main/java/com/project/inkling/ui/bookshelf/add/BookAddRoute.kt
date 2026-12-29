@@ -45,6 +45,7 @@ fun BookAddRoute(
                 BookAddEvent.Search -> viewModel.submitSearch()
                 BookAddEvent.RetrySearch -> viewModel.retrySearch()
                 BookAddEvent.ResultsEndReach -> viewModel.loadMoreResults()
+                is BookAddEvent.ResultShow -> viewModel.onResultShown(event.foundBookId)
                 is BookAddEvent.BookAction -> viewModel.onBookAction(event.foundBookId)
                 is BookAddEvent.ShelfBookClick -> onOpenBook(event.bookId)
                 is BookAddEvent.Register -> onRegisterClick(event.initialTitle)

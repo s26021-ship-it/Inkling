@@ -31,6 +31,13 @@ class BookCoverImageTest {
         )
     }
 
+    @Test
+    fun kakaoThumbnail_isShown_withItsQuery() {
+        val thumbnail = "https://search1.kakaocdn.net/thumb/?fname=a"
+
+        assertEquals(listOf(thumbnail), BookCoverImage.Library(thumbnail).sourcesIn(directory))
+    }
+
     private companion object {
         const val FILE_NAME = "00000000-0000-0000-0000-000000000000.jpg"
     }

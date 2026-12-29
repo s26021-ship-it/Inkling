@@ -101,6 +101,9 @@ private fun BookRegisterForm(
             BookSearchResults(
                 search = uiState.search,
                 onSelect = { foundBookId -> onEvent(BookRegisterEvent.ResultSelect(foundBookId)) },
+                onResultShow = { foundBookId ->
+                    onEvent(BookRegisterEvent.ResultShow(foundBookId))
+                },
                 onRetry = { onEvent(BookRegisterEvent.RetrySearch) },
                 onResultsEndReach = { onEvent(BookRegisterEvent.ResultsEndReach) },
             )
@@ -132,6 +135,7 @@ private fun BookRegisterFields(
         if (uiState.isCoverFetched) {
             FetchedCoverNotice(
                 hasImage = uiState.coverImage != null,
+                isSearching = uiState.isCoverSearching,
                 onUseColorClick = { onEvent(BookRegisterEvent.UseColorCover) },
             )
         }
@@ -202,6 +206,7 @@ private fun BookRegisterOverlays(
             search = uiState.search,
             onSearch = { onEvent(BookRegisterEvent.Search) },
             onSelect = { foundBookId -> onEvent(BookRegisterEvent.ResultSelect(foundBookId)) },
+            onResultShow = { foundBookId -> onEvent(BookRegisterEvent.ResultShow(foundBookId)) },
             onRetry = { onEvent(BookRegisterEvent.RetrySearch) },
             onResultsEndReach = { onEvent(BookRegisterEvent.ResultsEndReach) },
             onDismissRequest = { onEvent(BookRegisterEvent.DismissSheet) },

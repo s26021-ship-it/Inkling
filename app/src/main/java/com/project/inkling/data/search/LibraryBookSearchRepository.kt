@@ -1,11 +1,14 @@
 package com.project.inkling.data.search
 
+import com.project.inkling.data.cover.CoverSupplements
+import com.project.inkling.data.cover.LibraryCoverCheck
 import com.project.inkling.data.repository.BookSearchRepository
 import com.project.inkling.domain.BookSearchCursor
 import com.project.inkling.domain.BookSearchFailure
 import com.project.inkling.domain.BookSearchField
 import com.project.inkling.domain.BookSearchOutcome
 import com.project.inkling.domain.BookSearchPage
+import com.project.inkling.domain.BookSearchResult
 import com.project.inkling.domain.arrangeSearchResults
 import com.project.inkling.domain.toIsbn13OrNull
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +21,8 @@ internal class LibraryBookSearchRepository(
     private val librarySource: LibrarySource,
     private val searchCache: SearchCache,
     applicationScope: CoroutineScope,
+    private val coverSupplements: CoverSupplements? = null,
+    private val coverCheck: LibraryCoverCheck? = null,
 ) : BookSearchRepository {
     private val sharedRequests = SharedRequests<SearchKey, LibraryAnswer>(applicationScope)
 
@@ -58,6 +63,29 @@ internal class LibraryBookSearchRepository(
             next = nextPages.takeIf { it.isNotEmpty() }?.let(::BookSearchCursor),
             failure = answers.filterIsInstance<LibraryAnswer.Failed>().minOfOrNull { it.failure },
         )
+    }
+
+    override suspend fun supplement(
+        result: BookSearchResult,
+        isSaving: Boolean,
+    ): BookSearchResult {
+        val libraryCover = result.coverUrl
+        if (libraryCover != null && coverCheck?.isPlaceholder(libraryCover) != true) return result
+        // 기본 이미지는 표지가 없는 것이다. 찾지 못해도 주소는 뺀다.
+        val uncovered = result.copy(coverUrl = null)
+        val supplement = coverSupplements?.find(uncovered, isUrgent = isSaving) ?: return uncovered
+        return uncovered.copy(
+            coverUrl = supplement.thumbnailUrl,
+            description = result.description?.takeUnless(String::isBlank)
+                ?: supplement.contents
+                ?: result.description,
+        )
+    }
+
+    override fun withoutKnownPlaceholder(result: BookSearchResult): BookSearchResult {
+        val coverUrl = result.coverUrl ?: return result
+        if (coverCheck?.isKnownPlaceholder(coverUrl) != true) return result
+        return result.copy(coverUrl = null)
     }
 
     private suspend fun find(key: SearchKey): LibraryAnswer {

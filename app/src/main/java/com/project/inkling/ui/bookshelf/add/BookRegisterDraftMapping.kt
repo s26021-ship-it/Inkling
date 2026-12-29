@@ -9,6 +9,7 @@ internal fun FilledBook.toDraft() = FilledBookDraft(
     isbn13 = isbn13,
     description = description,
     coverUrl = coverUrl,
+    publisher = publisher,
 )
 
 internal fun FilledBookDraft.toFilledBook() = FilledBook(
@@ -18,4 +19,5 @@ internal fun FilledBookDraft.toFilledBook() = FilledBook(
     isbn13 = isbn13,
     description = description,
     coverUrl = coverUrl,
+    publisher = publisher,
 )

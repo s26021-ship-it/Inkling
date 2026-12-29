@@ -85,6 +85,8 @@ data class FilledBookDraft(
     val isbn13: String?,
     val description: String?,
     val coverUrl: String?,
+    // 앞서 저장한 초안에는 없다.
+    val publisher: String? = null,
 ) {
     override fun toString() = "FilledBookDraft"
 }

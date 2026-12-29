@@ -13,14 +13,16 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -43,6 +45,13 @@ internal class BookSearcher(
     private var nextPageJob: Job? = null
     private var requestedQuery: String? = null
     private var startedQuery: String? = null
+
+    // 받은 목록은 그대로 두고, 표지를 채운 결과만 책 id로 따로 둔다.
+    private val supplemented = MutableStateFlow<Map<String, BookSearchResult>>(emptyMap())
+    private val requestedIds = mutableSetOf<String>()
+    private var listedBooks: Map<String, BookSearchResult> = emptyMap()
+    private var supplementJob = newSupplementJob()
+    private var supplementRound = 0
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: Flow<BookSearchState> = shown.flatMapLatest(::toSearchState)
@@ -79,6 +88,33 @@ internal class BookSearcher(
         if (answer.failure != null) requestNextPage(answer)
     }
 
+    /** 목록에 보인 책이다. 도서관에 표지가 없거나 기본 이미지면 표지와 책 소개를 채운다. */
+    fun supplement(foundBookId: String) {
+        val result = listedBooks[foundBookId] ?: return
+        if (!requestedIds.add(foundBookId)) return
+        coroutineScope.launch(supplementJob) {
+            val answer = searchRepository.supplement(result)
+            currentCoroutineContext().ensureActive()
+            if (answer != result) supplemented.update { it + (foundBookId to answer) }
+        }
+    }
+
+    private fun newSupplementJob() = SupervisorJob(coroutineScope.coroutineContext[Job])
+
+    private fun cancelSupplements() {
+        supplementJob.cancel()
+        supplementJob = newSupplementJob()
+    }
+
+    // 새 답의 줄이 다시 요청할 수 있게 차수를 올린다. 채운 책은 다시 요청하지 않는다.
+    private fun startSupplementRound(results: List<BookSearchResult>): Int {
+        val ids = withIds(results).mapTo(mutableSetOf()) { it.id }
+        supplemented.update { books -> books.filterKeys(ids::contains) }
+        requestedIds.clear()
+        requestedIds += supplemented.value.keys
+        return ++supplementRound
+    }
+
     private fun currentQuery(): String = queryState.text.toString().trim()
 
     private fun onQueryChanged(query: String) {
@@ -91,6 +127,7 @@ internal class BookSearcher(
         if (previous != null && previous.query != query && !previous.hasBooks) shown.value = null
 
         if (query.length < MIN_QUERY_LENGTH) {
+            cancelSupplements()
             requestedQuery = null
             shown.value = null
             return
@@ -109,11 +146,15 @@ internal class BookSearcher(
 
     private suspend fun request(query: String) {
         startedQuery = query
+        // 다른 검색어를 찾기 시작하면 앞 검색어의 보완은 필요 없다.
+        if (shown.value?.query != query) cancelSupplements()
         if (shown.value?.hasBooks != true) shown.value = Searching(query)
         val page = searchRepository.searchPage(query)
         // 취소를 따르지 않는 구현이 늦게 돌려줘도 버린다.
         currentCoroutineContext().ensureActive()
-        shown.value = Answer(query, page.books, page.next, page.failure)
+        // 차수를 답에 담아야 앞과 같은 답도 새 상태로 나간다.
+        val round = startSupplementRound(page.books)
+        shown.value = Answer(query, page.books, page.next, page.failure, round)
     }
 
     private fun requestNextPage(answer: Answer) {
@@ -162,12 +203,20 @@ internal class BookSearcher(
     private fun toResults(answer: Answer): Flow<BookSearchState> {
         // id는 몇 번째로 겹친 책인지로 구분하므로 쪽마다가 아니라 받은 목록 전체에 매긴다.
         val foundBooks = withIds(answer.books)
-        return bookRepository.observeShelfMatches(answer.books).map { matches ->
+        listedBooks = foundBooks.associate { it.id to it.result }
+        return combine(
+            bookRepository.observeShelfMatches(answer.books),
+            supplemented,
+        ) { matches, supplementedBooks ->
             BookSearchState.Results(
                 query = answer.query,
                 books = foundBooks.mapIndexed { index, found ->
-                    found.copy(shelfBookId = matches[index])
+                    found.copy(
+                        result = supplementedBooks[found.id] ?: found.result,
+                        shelfBookId = matches[index],
+                    )
                 },
+                supplementRound = answer.supplementRound,
                 isComplete = answer.next == null && answer.failure == null,
                 failure = answer.failure,
             )
@@ -210,6 +259,7 @@ internal class BookSearcher(
         val books: List<BookSearchResult>,
         val next: BookSearchCursor?,
         val failure: BookSearchFailure?,
+        val supplementRound: Int,
     ) : Shown {
         override val hasBooks: Boolean
             get() = books.isNotEmpty()

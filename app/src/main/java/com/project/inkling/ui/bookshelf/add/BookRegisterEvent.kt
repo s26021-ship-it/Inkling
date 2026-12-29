@@ -27,6 +27,9 @@ sealed interface BookRegisterEvent {
     /** 검색 결과의 끝에 가까워졌다. */
     data object ResultsEndReach : BookRegisterEvent
 
+    /** 검색 결과 한 줄이 보였다. */
+    data class ResultShow(val foundBookId: String) : BookRegisterEvent
+
     data class ResultSelect(val foundBookId: String) : BookRegisterEvent
 
     data class ColorPick(val color: CoverColor) : BookRegisterEvent

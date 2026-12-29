@@ -128,6 +128,7 @@ private fun BookSearchSheetContentPreview() {
                 search = BookSearchState.Results("데미안", previewDemians),
                 onSearch = {},
                 onSelect = {},
+                onResultShow = {},
                 onRetry = {},
                 onResultsEndReach = {},
             )

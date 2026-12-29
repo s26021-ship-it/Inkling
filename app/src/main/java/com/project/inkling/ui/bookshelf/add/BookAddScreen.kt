@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -147,6 +148,9 @@ private fun BookAddList(
                     )
                 }
                 itemsIndexed(search.books, key = { _, found -> found.id }) { index, found ->
+                    LaunchedEffect(found.id, search.supplementRound) {
+                        onEvent(BookAddEvent.ResultShow(found.id))
+                    }
                     FoundBookRow(
                         found = found,
                         hasDivider = index > 0,

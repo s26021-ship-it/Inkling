@@ -12,7 +12,7 @@ internal fun interface CoverSource {
 
 internal class LibraryCoverSource(
     private val callFactory: Call.Factory,
-    private val toAllowedUrl: (String) -> HttpUrl? = ::libraryCoverUrlOrNull,
+    private val toAllowedUrl: (String) -> HttpUrl? = ::coverUrlOrNull,
 ) : CoverSource {
     override suspend fun fetch(coverUrl: String): ByteArray? {
         val url = toAllowedUrl(coverUrl) ?: return null

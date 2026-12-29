@@ -61,6 +61,7 @@ fun BookRegisterRoute(
                 BookRegisterEvent.Search -> viewModel.submitSearch()
                 BookRegisterEvent.RetrySearch -> viewModel.retrySearch()
                 BookRegisterEvent.ResultsEndReach -> viewModel.loadMoreResults()
+                is BookRegisterEvent.ResultShow -> viewModel.onResultShown(event.foundBookId)
                 is BookRegisterEvent.ResultSelect ->
                     viewModel.onSearchResultSelected(event.foundBookId)
 

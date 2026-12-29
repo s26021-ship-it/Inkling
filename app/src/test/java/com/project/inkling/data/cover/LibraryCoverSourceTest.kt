@@ -12,6 +12,7 @@ import okhttp3.Request
 import okio.Buffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -89,5 +90,26 @@ class LibraryCoverSourceTest {
         val exception = assertThrows(IOException::class.java) { client.newCall(request).execute() }
 
         assertEquals("cover address not allowed", exception.message)
+    }
+
+    @Test
+    fun onlyTheKakaoThumbnailHost_isAddedToTheAllowedAddresses() {
+        val thumbnail = "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1%2Fa"
+        assertEquals(thumbnail, coverUrlOrNull(thumbnail)?.toString())
+        assertNull(libraryCoverUrlOrNull(thumbnail))
+        assertEquals("https://nl.go.kr/a.jpg", coverUrlOrNull("http://nl.go.kr/a.jpg")?.toString())
+
+        listOf(
+            "https://search1.kakaocdn.net.evil.com/a.jpg",
+            "https://a.search1.kakaocdn.net/a.jpg",
+            "https://kakaocdn.net/a.jpg",
+            "https://t1.daumcdn.net/a.jpg",
+            "http://search1.kakaocdn.net/a.jpg",
+            "https://search1.kakaocdn.net:8443/a.jpg",
+            "https://user:pw@search1.kakaocdn.net/a.jpg",
+        ).forEach { address ->
+            assertNull(address, coverUrlOrNull(address))
+            assertFalse(address, isCoverUrl(address.toHttpUrl()))
+        }
     }
 }

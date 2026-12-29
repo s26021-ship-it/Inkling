@@ -1,5 +1,7 @@
 package com.project.inkling.data.search
 
+import com.project.inkling.data.cover.CoverSupplement
+import com.project.inkling.data.cover.CoverSupplements
 import com.project.inkling.data.repository.FakeCurrentTime
 import com.project.inkling.domain.BookSearchCursor
 import com.project.inkling.domain.BookSearchFailure
@@ -198,5 +200,36 @@ class LibraryBookSearchRepositoryTest {
 
         assertEquals(1, answer.await().books.size)
         assertEquals(emptyList<SearchPageEntity>(), dao.rows)
+    }
+
+    @Test
+    fun supplement_fillsOnlyMissingCoverAndBlankDescription() = runTest {
+        val proxied = mutableListOf<String>()
+        val repository = LibraryBookSearchRepository(
+            librarySource = { _, _, _ -> found() },
+            searchCache = cache,
+            applicationScope = backgroundScope,
+            coverSupplements = CoverSupplements(
+                coverProxy = { book ->
+                    proxied += book.title
+                    CoverSupplement("https://search1.kakaocdn.net/a", "카카오 소개")
+                },
+                applicationScope = backgroundScope,
+                currentTime = FakeCurrentTime(),
+            ),
+        )
+        val library = result("데미안").copy(pageCount = 240, description = " ")
+
+        assertEquals(
+            library.copy(coverUrl = "https://search1.kakaocdn.net/a", description = "카카오 소개"),
+            repository.supplement(library),
+        )
+        assertEquals(
+            "도서관 소개",
+            repository.supplement(library.copy(description = "도서관 소개")).description,
+        )
+        val covered = result("페스트").copy(coverUrl = "https://nl.go.kr/a.jpg")
+        assertEquals(covered, repository.supplement(covered))
+        assertEquals(listOf("데미안"), proxied)
     }
 }
