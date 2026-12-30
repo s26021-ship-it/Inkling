@@ -12,14 +12,6 @@ data class BookPage(
             if (index < lines.lastIndex) append(line.joiner.separator)
         }
     }
-
-    companion object {
-        // 줄 위치를 모르는 글로 만든다. 줄바꿈 문자는 문단으로 보고 나머지는 화면 폭에서 줄을 바꾼다.
-        fun fromText(text: String, pageNumber: Int? = null): BookPage = BookPage(
-            lines = text.split('\n').map { PageLine(it, LineJoiner.PARAGRAPH) },
-            pageNumber = pageNumber,
-        )
-    }
 }
 
 /** [joiner]는 다음 줄과 이어 붙이는 방법이다. */

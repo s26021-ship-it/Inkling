@@ -15,7 +15,7 @@ class UnderlineViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private val page = BookPage.fromText("첫 문장이야. 둘째 문장이야. 셋째 문장이야.")
+    private val page = bookPageOf("첫 문장이야. 둘째 문장이야. 셋째 문장이야.")
     private val savedStateHandle = SavedStateHandle()
     private val store = RecognizedPageStore().apply { put(page) }
 
@@ -188,7 +188,7 @@ class UnderlineViewModelTest {
         viewModel.onTextTapped(0)
         viewModel.onExitRequested(UnderlineExit.RETAKE)
 
-        store.put(BookPage.fromText("새 문장이야."))
+        store.put(bookPageOf("새 문장이야."))
 
         assertTrue(viewModel.quotes.isEmpty())
         assertEquals("새 문장이야.", viewModel.uiState.value.page?.text)
@@ -208,7 +208,7 @@ class UnderlineViewModelTest {
     @Test
     fun selection_carriesRecognizedPageNumber() = runTest {
         val numbered = RecognizedPageStore().apply {
-            put(BookPage.fromText("한 문장.", pageNumber = 92))
+            put(bookPageOf("한 문장.", pageNumber = 92))
         }
 
         assertEquals(92, viewModel(store = numbered).pickedSelection().pageNumber)

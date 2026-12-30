@@ -23,7 +23,7 @@ class CaptureViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private val page = BookPage.fromText("한 문장.")
+    private val page = bookPageOf("한 문장.")
     private val image = FakePageImage()
     private val store = RecognizedPageStore()
     private val takePhoto: suspend (Boolean) -> PageImage = { image }
