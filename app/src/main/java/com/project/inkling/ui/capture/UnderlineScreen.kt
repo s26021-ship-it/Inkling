@@ -137,12 +137,12 @@ private fun LeaveDialog(actions: UnderlineActions) {
         title = stringResource(R.string.capture_leave_title),
         description = stringResource(R.string.capture_leave_description),
         confirmAction = InklingButtonAction(
-            text = stringResource(R.string.capture_leave_confirm),
-            onClick = actions.onLeaveConfirmed,
-        ),
-        dismissAction = InklingButtonAction(
             text = stringResource(R.string.capture_leave_dismiss),
             onClick = actions.onLeaveDismissed,
+        ),
+        dismissAction = InklingButtonAction(
+            text = stringResource(R.string.capture_leave_confirm),
+            onClick = actions.onLeaveConfirmed,
         ),
         onDismissRequest = actions.onLeaveDismissed,
     )
