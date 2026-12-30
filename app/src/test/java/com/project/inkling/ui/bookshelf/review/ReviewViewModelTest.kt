@@ -52,6 +52,22 @@ class ReviewViewModelTest {
         assertFalse(viewModel.content().hasChanges)
     }
 
+    // 이 화면에는 날짜 칸이 있어 완독을 다시 눌러도 일부러 비운 날짜를 채우지 않는다.
+    @Test
+    fun finishedAgain_keepsEmptyEndDate() = viewModelTest {
+        val fixture = fixture()
+        fixture.books.saveReview(BOOK, ReadingStatus.FINISHED, null, null, null, null)
+        val viewModel = viewModel(fixture)
+
+        viewModel.onStatusSelected(ReadingStatus.FINISHED)
+        assertNull(viewModel.content().endDate)
+        viewModel.onStatusSelected(ReadingStatus.READING)
+        viewModel.onStatusSelected(ReadingStatus.FINISHED)
+
+        assertNull(viewModel.content().endDate)
+        assertFalse(viewModel.content().hasChanges)
+    }
+
     @Test
     fun endDateChosenByUser_isKept() = viewModelTest {
         val viewModel = viewModel(fixture())

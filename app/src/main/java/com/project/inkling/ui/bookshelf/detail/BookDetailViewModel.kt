@@ -12,6 +12,7 @@ import com.project.inkling.domain.CurrentTime
 import com.project.inkling.domain.Quote
 import com.project.inkling.domain.ReadingRecord
 import com.project.inkling.domain.ReadingStatus
+import com.project.inkling.domain.changedTo
 import com.project.inkling.domain.readingRecord
 import com.project.inkling.ui.format.toLocalDate
 import java.time.LocalDate
@@ -137,7 +138,14 @@ class BookDetailViewModel(
         savedStateHandle[KEY_OVERLAY] = overlay.name
     }
 
-    // 상태를 바꾸고 되돌릴 토스트를 띄운다. 이미 고른 상태는 바꾸지 않는다.
+    // 지금 화면의 책에서 [status]를 고르면 기록이 달라져 토스트가 뜨는지 알려 준다.
+    fun changesRecord(status: ReadingStatus): Boolean {
+        val book = (uiState.value as? BookDetailUiState.Content)?.book ?: return false
+        return ReadingRecord(book.status, book.startDate, book.endDate).isChangedBy(status)
+    }
+
+    // 상태를 바꾸고 되돌릴 토스트를 띄운다. 이미 완독이면 빈 끝난 날만 채우고, 달라지는 것이 없으면
+    // 아무것도 하지 않는다.
     fun onStatusSelected(status: ReadingStatus) {
         if (isDeleting) return
         val generation = statusUndoGeneration
@@ -145,16 +153,25 @@ class BookDetailViewModel(
             // 앞서 누른 변경이 끝난 뒤의 기록과 비교해야 바로 앞 기록으로 되돌릴 수 있다.
             statusChangeOrder.withLock {
                 val current = bookRepository.getBook(bookId)?.readingRecord ?: return@withLock
-                if (current.status == status) return@withLock
+                if (!current.isChangedBy(status)) return@withLock
                 val previous = changeStatus(current, status) ?: return@withLock
                 if (generation != statusUndoGeneration) return@withLock
                 saveUndoRecord(previous)
                 val toastId = nextToastId()
                 lastStatusToastId = toastId
-                showToast(BookDetailToast.StatusChanged(toastId, status))
+                showToast(
+                    BookDetailToast.StatusChanged(
+                        id = toastId,
+                        status = status,
+                        isOnlyEndDateFilled = previous.status == status,
+                    ),
+                )
             }
         }
     }
+
+    private fun ReadingRecord.isChangedBy(newStatus: ReadingStatus): Boolean =
+        changedTo(newStatus, currentTime.today()) != this
 
     // 직전에 끝난 날을 채웠고 그 전 상태를 다시 고르면 채운 날짜까지 되돌린다. 바꾸기 전 기록을 돌려준다.
     private suspend fun changeStatus(current: ReadingRecord, status: ReadingStatus): ReadingRecord? {
@@ -165,7 +182,10 @@ class BookDetailViewModel(
         }
         val previous = bookRepository.changeReadingStatus(bookId, status) ?: return null
         val filledDate = bookRepository.getBook(bookId)?.endDate
-        saveAutoFill(previous, filledDate.takeIf { previous.endDate == null })
+        // 이미 완독인 책의 날짜만 채운 것은 돌아갈 이전 상태가 없어 기억하지 않는다. 기억하면 완독을 또
+        // 골랐을 때 날짜를 지우게 된다.
+        val isFilledByStatusChange = previous.status != status && previous.endDate == null
+        saveAutoFill(previous, filledDate.takeIf { isFilledByStatusChange })
         return previous
     }
 

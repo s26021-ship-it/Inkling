@@ -1,3 +1,4 @@
 <resources>
     <string name="reading_status_change_action">독서 상태 바꾸기</string>
+    <string name="reading_status_description">독서 상태, %1$s</string>
 </resources>

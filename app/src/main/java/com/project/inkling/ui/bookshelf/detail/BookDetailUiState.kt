@@ -48,7 +48,12 @@ enum class BookDetailOverlay { NONE, MORE, STATUS, DELETE_CONFIRM }
 sealed interface BookDetailToast {
     val id: Long
 
-    data class StatusChanged(override val id: Long, val status: ReadingStatus) : BookDetailToast
+    /** @param isOnlyEndDateFilled 이미 완독인 책의 빈 끝난 날만 채웠는지. */
+    data class StatusChanged(
+        override val id: Long,
+        val status: ReadingStatus,
+        val isOnlyEndDateFilled: Boolean = false,
+    ) : BookDetailToast
 
     data class QuotesSaved(override val id: Long, val count: Int) : BookDetailToast
 }

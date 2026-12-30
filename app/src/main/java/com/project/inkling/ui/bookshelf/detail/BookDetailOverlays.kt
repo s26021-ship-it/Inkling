@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.project.inkling.R
 import com.project.inkling.domain.ReadingStatus
@@ -121,33 +120,26 @@ internal fun ReadingStatusSheet(
         onDismissRequest = onDismissRequest,
     ) { close ->
         Column(
-            modifier = choice.tracker,
-            verticalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space12),
+            modifier = choice.tracker.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space4),
         ) {
-            Column(
-                modifier = Modifier.selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space4),
-            ) {
-                ReadingStatus.entries.forEach { status ->
-                    StatusRow(
-                        label = stringResource(status.labelRes),
-                        selected = status == selectedStatus,
-                        onClick = {
-                            if (choice.choose(status)) {
-                                onStatusSelected(status)
-                                close()
-                            }
-                        },
-                    )
-                }
+            ReadingStatus.entries.forEach { status ->
+                StatusRow(
+                    label = stringResource(status.labelRes),
+                    selected = status == selectedStatus,
+                    onClick = {
+                        if (choice.choose(status)) {
+                            onStatusSelected(status)
+                            close()
+                        }
+                    },
+                    description = if (status == ReadingStatus.FINISHED) {
+                        stringResource(R.string.bookshelf_status_guide)
+                    } else {
+                        null
+                    },
+                )
             }
-            Text(
-                text = stringResource(R.string.bookshelf_status_guide),
-                modifier = Modifier.fillMaxWidth(),
-                color = InklingTheme.colors.text.secondary,
-                style = InklingTheme.typography.captionMd.breakingAtSpaces(),
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }

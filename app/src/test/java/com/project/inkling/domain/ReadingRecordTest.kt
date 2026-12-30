@@ -56,17 +56,27 @@ class ReadingRecordTest {
     }
 
     @Test
-    fun changedTo_keepsDatesForOtherAndSameStatus() {
+    fun changedTo_keepsDatesForOtherStatusAndFilledRecord() {
         val finished = ReadingRecord(ReadingStatus.FINISHED, start, end)
-        val finishedWithoutEnd = finished.copy(endDate = null)
 
         assertEquals(
             finished.copy(status = ReadingStatus.STOPPED),
             finished.changedTo(ReadingStatus.STOPPED, today = end),
         )
+        assertEquals(finished, finished.changedTo(ReadingStatus.FINISHED, today = end.plusDays(5)))
+        val reading = ReadingRecord(ReadingStatus.READING, start, endDate = null)
+        assertEquals(reading, reading.changedTo(ReadingStatus.READING, today = end))
+    }
+
+    @Test
+    fun finishedAgain_fillsEmptyEndDateUnlessStartIsInTheFuture() {
+        val finishedWithoutEnd = ReadingRecord(ReadingStatus.FINISHED, start, endDate = null)
+
         assertEquals(
-            finishedWithoutEnd,
+            finishedWithoutEnd.copy(endDate = end),
             finishedWithoutEnd.changedTo(ReadingStatus.FINISHED, today = end),
         )
+        val futureFinished = finishedWithoutEnd.copy(startDate = end)
+        assertEquals(futureFinished, futureFinished.changedTo(ReadingStatus.FINISHED, today = start))
     }
 }

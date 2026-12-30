@@ -138,13 +138,11 @@ private fun RatingInputPreview() {
 @Composable
 private fun ReadingSummaryPreview() {
     PreviewPage {
-        ReadingSummary("읽고 싶은", "없음", quoteCount = 0, onStatusClick = {})
+        ReadingSummary("없음", quoteCount = 0)
         listOf(false, true).forEach { isExpanded ->
             ReadingSummary(
-                statusLabel = "완독",
                 period = "2026.11.2–2026.11.20",
                 quoteCount = 3,
-                onStatusClick = {},
                 periodDays = 19,
                 bookInfo = {
                     BookInfoSection(
@@ -165,14 +163,21 @@ private fun ReadingSummaryPreview() {
 }
 
 @Preview(name = "상태 행과 기록 칸", widthDp = 390)
+@Preview(name = "상태 행과 기록 칸 320, 글꼴 200%", widthDp = 320, fontScale = 2f)
 @Composable
 private fun StatusAndRecordPreview() {
     PreviewPage {
         Column(verticalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space4)) {
             listOf("읽고 싶은", "읽는 중", "완독", "중단").forEach { label ->
-                StatusRow(label, selected = label == "완독", onClick = {})
+                StatusRow(
+                    label = label,
+                    selected = label == "완독",
+                    onClick = {},
+                    description = "다 읽은 날이 비어 있으면 오늘로 채워져요".takeIf { label == "완독" },
+                )
             }
         }
+        ReadingStatusChip("완독", onClick = {})
         Row(horizontalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space12)) {
             RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, Modifier.weight(1f))
             RecordTile(InklingIcons.Quote, "48개", "모은 문장", {}, Modifier.weight(1f))

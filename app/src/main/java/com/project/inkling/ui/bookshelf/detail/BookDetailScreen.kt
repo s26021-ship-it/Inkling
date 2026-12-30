@@ -91,7 +91,7 @@ data class BookDetailActions(
 
 /**
  * @param savedQuoteIds 방금 저장한 문장. 비어 있지 않으면 문장 목록까지 내린 저장 완료 상태로 연다.
- * @param onBeforeStatusChange 지금과 다른 상태를 골라 토스트를 띄우기 직전에 부른다.
+ * @param onBeforeStatusChange 상태를 바꾸거나 빈 끝난 날을 채워 토스트를 띄우기 직전에 부른다.
  * @param isToastHidden 문장 삭제의 되돌리기 토스트가 보여 이 화면의 토스트를 바로 치울지.
  */
 @Composable
@@ -131,8 +131,7 @@ fun BookDetailRoute(
                 onInfoExpandedChange = viewModel::onInfoExpandedChange,
                 onOverlayChange = viewModel::onOverlayChange,
                 onStatusSelected = { status ->
-                    val content = viewModel.uiState.value as? BookDetailUiState.Content
-                    if (status != content?.book?.status) currentOnBeforeStatusChange()
+                    if (viewModel.changesRecord(status)) currentOnBeforeStatusChange()
                     viewModel.onStatusSelected(status)
                 },
                 onLeaveToEdit = viewModel::discardStatusUndo,
@@ -502,6 +501,14 @@ private fun EmptySectionText(text: String) {
     )
 }
 
+private val ReadingStatus.changedMessageRes: Int
+    get() = when (this) {
+        ReadingStatus.WANT -> R.string.bookshelf_status_changed_want
+        ReadingStatus.READING -> R.string.bookshelf_status_changed_reading
+        ReadingStatus.FINISHED -> R.string.bookshelf_status_changed_finished
+        ReadingStatus.STOPPED -> R.string.bookshelf_status_changed_stopped
+    }
+
 @Composable
 private fun BookDetailToast.toMessage(): InklingToastMessage {
     val undo = stringResource(R.string.bookshelf_undo)
@@ -509,12 +516,7 @@ private fun BookDetailToast.toMessage(): InklingToastMessage {
         is BookDetailToast.StatusChanged -> InklingToastMessage(
             id = id,
             text = stringResource(
-                when (status) {
-                    ReadingStatus.WANT -> R.string.bookshelf_status_changed_want
-                    ReadingStatus.READING -> R.string.bookshelf_status_changed_reading
-                    ReadingStatus.FINISHED -> R.string.bookshelf_status_changed_finished
-                    ReadingStatus.STOPPED -> R.string.bookshelf_status_changed_stopped
-                },
+                if (isOnlyEndDateFilled) R.string.bookshelf_end_date_filled else status.changedMessageRes,
             ),
             actionLabel = undo,
         )

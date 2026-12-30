@@ -193,6 +193,20 @@ class InMemoryBookRepositoryTest {
     }
 
     @Test
+    fun finishedAgain_fillsEmptyEndDateAndCanBeRestored() = runTest {
+        val fixture = createFixture()
+        fixture.books.addBook(sampleNewBook("a"))
+        val emptyRecord = ReadingRecord(ReadingStatus.FINISHED, null, null)
+        fixture.books.restoreReadingRecord("a", emptyRecord)
+
+        assertEquals(emptyRecord, fixture.books.changeReadingStatus("a", ReadingStatus.FINISHED))
+        assertEquals(LocalDate.of(2026, 12, 23), fixture.books.getBook("a")!!.endDate)
+
+        fixture.books.restoreReadingRecord("a", emptyRecord)
+        assertNull(fixture.books.getBook("a")!!.endDate)
+    }
+
+    @Test
     fun saveReview_rejectsInvalidPeriodWithoutChanges() = runTest {
         val fixture = createFixture()
         fixture.books.addBook(sampleNewBook("a"))

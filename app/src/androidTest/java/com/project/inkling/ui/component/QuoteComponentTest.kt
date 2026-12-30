@@ -2,10 +2,12 @@ package com.project.inkling.ui.component
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
@@ -74,7 +76,7 @@ class QuoteComponentTest {
                 RecentQuoteRow(twoLines, "데미안", "", null, "12월 18일", {}, it)
             },
             Triple("담은 문장 행", 44) { PickedQuoteRow(1, oneLine, {}, {}, it) },
-            Triple("기록 칸", 84) { RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, it) },
+            Triple("기록 칸", 76) { RecordTile(InklingIcons.Books, "12권", "올해 읽은 책", {}, it) },
             Triple("문장과 책 카드", 186) {
                 QuoteWithBookCard(TextFieldState(twoLines), false, {}, "", it) {
                     BookBand("데미안", "헤르만 헤세", null, TextFieldState("98"), {})
@@ -379,7 +381,7 @@ class QuoteComponentTest {
         }
         val tile = rule.onNodeWithTag("tile")
         fun left(text: String) = unmerged(text).getUnclippedBoundsInRoot().left
-        assertNear(84.dp, tile.getUnclippedBoundsInRoot().height)
+        assertNear(76.dp, tile.getUnclippedBoundsInRoot().height)
         assertNear(68.dp, left("12권"))
 
         rule.runOnIdle { fontScale = 2f }
@@ -387,6 +389,34 @@ class QuoteComponentTest {
         assertNear(68.dp, left("12권"))
         assertTrue(tile.getUnclippedBoundsInRoot().height >= 76.dp)
         listOf("12권", "올해 읽은 책").forEach { assertTrue(unmerged(it).showsWholeText()) }
+    }
+
+    // 폭 320dp 화면의 홈에서 두 칸을 가로로 놓는 가장 큰 글꼴이다.
+    @Test
+    fun recordTiles_sideBySideAtLargestFont_showWholeText() {
+        rule.setContent {
+            SizedContent(280.dp, fontScale = 1.29f) {
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    val tileModifier = Modifier.weight(1f).fillMaxHeight()
+                    RecordTile(
+                        InklingIcons.Books, "12권", "올해 읽은 책", {}, tileModifier.testTag("books"),
+                    )
+                    RecordTile(
+                        InklingIcons.Quote, "1280개", "모은 문장", {}, tileModifier.testTag("quotes"),
+                    )
+                }
+            }
+        }
+
+        val books = rule.onNodeWithTag("books").getUnclippedBoundsInRoot()
+        assertNear(134.dp, books.width)
+        assertNear(books.height, rule.onNodeWithTag("quotes").getUnclippedBoundsInRoot().height)
+        listOf("12권", "올해 읽은 책", "1280개", "모은 문장").forEach { text ->
+            assertTrue(text, unmerged(text).showsWholeText())
+        }
     }
 
     @Test

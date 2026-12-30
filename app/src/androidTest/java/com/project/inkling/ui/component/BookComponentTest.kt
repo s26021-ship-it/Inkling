@@ -14,8 +14,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -24,17 +22,19 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -75,7 +75,7 @@ class BookComponentTest {
             },
             Triple("책 선택 칸", 60) { BookSelectField("데미안", "저자", null, {}, it, "98쪽") },
             Triple("빈 책 선택 칸", 60) { BookSelectField(null, "", null, {}, it) },
-            Triple("독서 요약", 128) { ReadingSummary("완독", "11.2–11.20", 3, {}, it, 19) },
+            Triple("독서 요약", 80) { ReadingSummary("11.2–11.20", 3, it, 19) },
             Triple("접힌 책 정보", 48) { BookInfoSection(false, {}, it) },
             Triple("상태 행", 52) { StatusRow("완독", selected = true, onClick = {}, modifier = it) },
             Triple("책 띠", 88) { BookBand("데미안", "저자", null, TextFieldState("9"), {}, it) },
@@ -306,7 +306,7 @@ class BookComponentTest {
         var period by mutableStateOf("")
         rule.setContent {
             SizedContent(screen.first, screen.second) {
-                ReadingSummary("읽고 싶은", period, 128, {}, periodDays = 39)
+                ReadingSummary(period, 128, periodDays = 39)
             }
         }
 
@@ -320,7 +320,6 @@ class BookComponentTest {
                 "$newScreen $lines",
                 lines == listOf("2026.11.12–", "2026.12.20") || lines == listOf(period),
             )
-            assertTrue("$newScreen", unmerged("읽고 싶은").visibleLines().size == 1)
 
             rule.runOnIdle { period = "2026.11.20까지" }
             assertEquals("$newScreen", listOf(period), unmerged(period).visibleLines())
@@ -330,7 +329,7 @@ class BookComponentTest {
     @Test
     fun readingSummary_shortPeriod_splitsCellsInHalf() {
         rule.setContent {
-            SizedContent(350.dp) { ReadingSummary("완독", "11.2–11.20", 3, {}, periodDays = 19) }
+            SizedContent(350.dp) { ReadingSummary("11.2–11.20", 3, periodDays = 19) }
         }
 
         assertNear(16.dp, unmerged("11.2–11.20").getUnclippedBoundsInRoot().left)
@@ -343,58 +342,79 @@ class BookComponentTest {
     }
 
     @Test
-    fun readingSummary_statusRowIsOneButton() {
-        var fontScale by mutableStateOf(1f)
+    fun readingStatusChip_isOneNamedButton() {
         var clicks = 0
         rule.setContent {
-            SizedContent(350.dp, fontScale) {
-                ReadingSummary("완독", "11.2–11.20", 3, { clicks++ }, periodDays = 19)
-            }
+            SizedContent(350.dp) { Column { ReadingStatusChip("완독", onClick = { clicks++ }) } }
         }
-        val button = rule.onNode(hasRole(Role.Button))
+        val chip = rule.onNode(hasRole(Role.Button))
 
-        listOf(1f, 2f).forEachIndexed { index, newFontScale ->
-            rule.runOnIdle { fontScale = newFontScale }
-            button.assert(hasMergedText("독서 상태")).assert(hasMergedText("완독"))
-            val label = button.fetchSemanticsNode().config[SemanticsActions.OnClick].label
-            assertEquals("독서 상태 바꾸기", label)
-            val bounds = button.getUnclippedBoundsInRoot()
-            assertNear(350.dp, bounds.width)
-            assertTrue("$bounds", bounds.height >= 48.dp)
-            assertTrue(unmerged("완독").showsWholeText())
+        chip.assertContentDescriptionEquals("독서 상태, 완독")
+        val label = chip.fetchSemanticsNode().config[SemanticsActions.OnClick].label
+        assertEquals("독서 상태 바꾸기", label)
+        assertNear(36.dp, chip.getUnclippedBoundsInRoot().height)
+        chip.assertTouchHeightIsEqualTo(48.dp)
 
-            // 알약이 아닌 라벨 쪽을 눌러도 된다.
-            button.performTouchInput { click(topLeft.copy(x = 4f, y = centerY)) }
-            rule.runOnIdle { assertEquals(index + 1, clicks) }
-        }
+        chip.performClick()
+
+        rule.runOnIdle { assertEquals(1, clicks) }
     }
 
     @Test
-    fun readingSummary_pressIsShownOnlyInsidePill() {
+    fun readingStatusChip_respondsToTouchOutsideItsVisibleHeight() {
+        var clicks = 0
         rule.setContent {
-            SizedContent(350.dp) { ReadingSummary("읽고 싶은", "없음", 0, {}) }
-        }
-        val button = rule.onNode(hasRole(Role.Button))
-        fun pixels() = button.captureToImage().toPixelMap()
-        val before = pixels()
-        val pillColor = InklingColors().action.primary
-        val middle = before.height / 2
-        val pillLeft = (0 until before.width).first { before[it, middle] == pillColor }
-        val pillRight = (0 until before.width).last { before[it, middle] == pillColor }
-        // 글과 아이콘이 없는 알약 위쪽 줄에서 본다.
-        val pillSpot = (pillLeft + pillRight) / 2 to middle - 14 * 2
-
-        // 알약에서 먼 라벨 쪽을 눌러도 알약에 표시된다.
-        button.performTouchInput { down(topLeft.copy(x = 4f, y = centerY)) }
-        rule.waitUntil(5_000) {
-            pixels()[pillSpot.first, pillSpot.second].luminance() > pillColor.luminance() + 0.01f
-        }
-
-        val pressed = pixels()
-        (0 until before.width).filter { it !in pillLeft - 2..pillRight + 2 }.forEach { x ->
-            (0 until before.height).forEach { y ->
-                assertEquals("알약 밖 $x, $y", before[x, y], pressed[x, y])
+            SizedContent(350.dp) {
+                Column(Modifier.padding(20.dp)) {
+                    ReadingStatusChip("완독", onClick = { clicks++ })
+                }
             }
+        }
+        val chip = rule.onNode(hasRole(Role.Button))
+
+        chip.performTouchInput { click(center.copy(y = -4.dp.toPx())) }
+        chip.performTouchInput { click(center.copy(y = height + 4.dp.toPx())) }
+
+        rule.runOnIdle { assertEquals(2, clicks) }
+    }
+
+    // 폭 320dp 화면에서 큰 표지 옆에 남는 폭이다.
+    @Test
+    fun readingStatusChip_atLargeFont_showsWholeStatusBesideCover() {
+        rule.setContent {
+            SizedContent(158.dp, fontScale = 2f) {
+                Column { ReadingStatusChip("읽고 싶은", onClick = {}) }
+            }
+        }
+
+        assertTrue(unmerged("읽고 싶은").showsWholeText())
+        assertTrue(rule.onNode(hasRole(Role.Button)).getUnclippedBoundsInRoot().right <= 158.dp)
+    }
+
+    @Test
+    fun statusRow_readsDescriptionAndKeepsLabelsAligned() {
+        val guide = "다 읽은 날이 비어 있으면 오늘로 채워져요"
+        var fontScale by mutableStateOf(1f)
+        rule.setContent {
+            SizedContent(280.dp, fontScale) {
+                Column {
+                    StatusRow("읽는 중", selected = false, onClick = {})
+                    StatusRow("완독", selected = true, onClick = {}, description = guide)
+                }
+            }
+        }
+
+        listOf(1f, 2f).forEach { newFontScale ->
+            rule.runOnIdle { fontScale = newFontScale }
+            rule.onNode(hasText("완독") and isSelectable())
+                .assertIsSelected()
+                .assert(hasMergedText("완독"))
+                .assert(hasMergedText(guide))
+            rule.onNode(hasText("읽는 중") and isSelectable()).assertIsNotSelected()
+            val labelLeft = unmerged("완독").getUnclippedBoundsInRoot().left
+            assertNear(labelLeft, unmerged("읽는 중").getUnclippedBoundsInRoot().left)
+            assertNear(labelLeft, unmerged(guide).getUnclippedBoundsInRoot().left)
+            assertTrue(unmerged(guide).showsWholeText())
         }
     }
 
@@ -403,14 +423,13 @@ class BookComponentTest {
         val period = "2026.11.12–2026.12.20"
         rule.setContent {
             SizedContent(350.dp) {
-                ReadingSummary("완독", period, 3, {}, Modifier.testTag("summary"), periodDays = 39)
+                ReadingSummary(period, 3, Modifier.testTag("summary"), periodDays = 39)
             }
         }
 
         assertEquals(listOf(period), unmerged(period).visibleLines())
         assertTrue(unmerged(period).showsWholeText())
-        assertEquals(listOf("완독"), unmerged("완독").visibleLines())
-        assertNear(128.dp, tagBounds("summary").height)
+        assertNear(80.dp, tagBounds("summary").height)
     }
 
     // 폭이 350dp면 긴 날짜도 한 줄이라, 두 줄이 되는 좁은 화면의 폭으로 본다.
@@ -419,7 +438,7 @@ class BookComponentTest {
         var period by mutableStateOf("11.2–11.20")
         rule.setContent {
             SizedContent(300.dp) {
-                ReadingSummary("완독", period, 3, {}, Modifier.testTag("summary"), periodDays = 19)
+                ReadingSummary(period, 3, Modifier.testTag("summary"), periodDays = 19)
             }
         }
         val labels = listOf("읽은 기간 19일", "모은 문장")
@@ -428,12 +447,12 @@ class BookComponentTest {
             unmerged(period).getUnclippedBoundsInRoot().bottom
         val oneLineTop = labelTops().first()
         val oneLineBottomSpace = bottomSpace()
-        assertNear(128.dp, tagBounds("summary").height)
+        assertNear(80.dp, tagBounds("summary").height)
 
         rule.runOnIdle { period = "2026.11.12–2026.12.20" }
 
         assertEquals(2, unmerged(period).visibleLines().size)
-        assertNear(152.dp, tagBounds("summary").height)
+        assertNear(104.dp, tagBounds("summary").height)
         labelTops().forEach { assertEquals(oneLineTop, it, 1f) }
         assertNear(oneLineBottomSpace, bottomSpace())
         assertNear(
@@ -491,24 +510,16 @@ class BookComponentTest {
         var fontScale by mutableStateOf(1f)
         rule.setContent {
             SizedContent(280.dp, fontScale) {
-                ReadingSummary("완독", "11.2–11.20", 3, {}, periodDays = 19)
+                ReadingSummary("11.2–11.20", 3, periodDays = 19)
             }
         }
         assertNear(
             unmerged("읽은 기간 19일").getUnclippedBoundsInRoot().top,
             unmerged("모은 문장").getUnclippedBoundsInRoot().top,
         )
-        assertTrue(
-            unmerged("완독").getUnclippedBoundsInRoot().left >=
-                unmerged("독서 상태").getUnclippedBoundsInRoot().right,
-        )
 
         rule.runOnIdle { fontScale = 2f }
 
-        assertTrue(
-            unmerged("완독").getUnclippedBoundsInRoot().top >=
-                unmerged("독서 상태").getUnclippedBoundsInRoot().bottom,
-        )
         assertTrue(
             unmerged("모은 문장").getUnclippedBoundsInRoot().top >=
                 unmerged("11.2–11.20").getUnclippedBoundsInRoot().bottom,
@@ -641,7 +652,7 @@ class BookComponentTest {
                 SizedContent(350.dp) {
                     Column {
                         BookCard("데미안", "", null, 9, "완독", 12, {})
-                        ReadingSummary("완독", "11.2–11.20", 3, {}, periodDays = 19)
+                        ReadingSummary("11.2–11.20", 3, periodDays = 19)
                         BookInfoSection(true, {}, publishYear = 2000, pageCount = 240)
                     }
                 }
