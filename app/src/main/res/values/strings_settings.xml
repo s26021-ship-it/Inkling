@@ -22,6 +22,7 @@
     <string name="settings_permission_off">기기 설정에서 알림이 꺼져 있어요</string>
     <string name="settings_open_notification_settings">설정 열기</string>
     <string name="settings_preparing">아직 준비 중이에요</string>
+    <string name="settings_no_browser">열 수 있는 브라우저가 없어요</string>
     <string name="settings_delete_dialog_title">모든 기록을 지울까요?</string>
     <string name="settings_delete_dialog_description">모은 문장 %1$s개와 책 기록이 모두 삭제돼요.\n되돌릴 수 없어요.</string>
     <string name="settings_delete_dialog_cancel">취소</string>

@@ -59,7 +59,7 @@ import kotlin.math.roundToInt
 /** 처음 한 번만 보이는 시작하기 화면(7-363). */
 @Composable
 fun StartScreen(
-    preparingToastId: Long?,
+    toast: StartToast?,
     onStartClick: () -> Unit,
     onTermsClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
@@ -103,9 +103,7 @@ fun StartScreen(
             }
         }
         InklingToastHost(
-            toast = preparingToastId?.let {
-                InklingToastMessage(it, stringResource(R.string.settings_preparing))
-            },
+            toast = toast?.let { InklingToastMessage(it.id, stringResource(it.message)) },
             onAction = {},
             onDismiss = { onToastDismiss(it.id) },
             contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
@@ -268,6 +266,6 @@ private fun StartScreenPreview() {
 @Composable
 private fun StartScreenToastPreview() {
     InklingTheme {
-        StartScreen(1L, {}, {}, {}, {})
+        StartScreen(StartToast(1L, R.string.settings_preparing), {}, {}, {}, {})
     }
 }

@@ -95,7 +95,7 @@ class StartScreenTest {
             ) {
                 InklingTheme {
                     StartScreen(
-                        preparingToastId = null,
+                        toast = null,
                         onStartClick = {},
                         onTermsClick = { events += "terms" },
                         onPrivacyPolicyClick = { events += "privacy" },

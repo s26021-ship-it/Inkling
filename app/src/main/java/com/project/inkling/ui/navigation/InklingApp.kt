@@ -7,16 +7,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.project.inkling.data.proxy.proxyEndpoints
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.ui.format.toInklingQuoteTypeface
 import com.project.inkling.ui.quote.save.UnsavedQuoteDialog
 import com.project.inkling.ui.quote.save.UnsavedQuoteViewModel
+import com.project.inkling.ui.settings.openDocument
 import com.project.inkling.ui.start.StartScreen
 import com.project.inkling.ui.start.StartViewModel
 import com.project.inkling.ui.theme.InklingQuoteTheme
 import com.project.inkling.ui.theme.InklingTheme
 import kotlinx.coroutines.flow.first
+import okhttp3.HttpUrl
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -79,12 +83,20 @@ fun InklingApp(widgetQuoteId: String?, onWidgetQuoteHandled: () -> Unit) {
                 )
             }
         } else {
-            val toastId by startViewModel.preparingToastId.collectAsStateWithLifecycle()
+            val toast by startViewModel.toast.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            // 문서를 읽는 것은 시작한 것이 아니라 시작 화면을 본 것으로 기록하지 않는다.
+            val openDocument = { url: HttpUrl? ->
+                when {
+                    url == null -> startViewModel.showPreparingToast()
+                    !context.openDocument(url.toString()) -> startViewModel.showNoBrowserToast()
+                }
+            }
             StartScreen(
-                preparingToastId = toastId,
+                toast = toast,
                 onStartClick = startViewModel::start,
-                onTermsClick = startViewModel::showPreparingToast,
-                onPrivacyPolicyClick = startViewModel::showPreparingToast,
+                onTermsClick = { openDocument(proxyEndpoints?.terms) },
+                onPrivacyPolicyClick = { openDocument(proxyEndpoints?.privacy) },
                 onToastDismiss = startViewModel::dismissToast,
             )
         }

@@ -1,5 +1,14 @@
 package com.project.inkling.ui.settings
 
-// 문서를 공개할 주소가 정해지면 여기에 넣고, 누르면 여는 동작을 붙인다.
-internal const val TERMS_URL = ""
-internal const val PRIVACY_POLICY_URL = ""
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
+
+/** 약관이나 처리방침을 브라우저로 연다. 열 앱이 없으면 false다. */
+internal fun Context.openDocument(url: String): Boolean = try {
+    startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+}
