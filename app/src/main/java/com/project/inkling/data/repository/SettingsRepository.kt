@@ -15,6 +15,9 @@ interface SettingsRepository {
     // 알림 안내를 다시 보여 주지 않도록 기록한다.
     suspend fun markNotificationGuideSeen()
 
+    // 알림 권한이 필요한 이유를 설명할 수 있었던 적이 있음을 남긴다. 요청 창이 막힌 것을 가릴 때 쓴다.
+    suspend fun markNotificationRationaleSeen()
+
     // 알림을 켰는지만 저장한다. 권한 요청과 알림 예약은 하지 않는다.
     suspend fun setNotificationEnabled(isEnabled: Boolean)
 

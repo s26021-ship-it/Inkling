@@ -163,7 +163,7 @@ com.project.inkling
 - 읽은 기간: 시작일과 끝난 날을 모두 셉니다. 끝난 날이 시작일보다 빠르면 저장을 막습니다.
 - 올해 읽은 책: `status`가 FINISHED이고 `endDate`가 올해인 책의 수입니다.
 - 검색 캐시: 정상 결과는 24시간, 빈 결과는 10분 동안 씁니다. 검색어 200개까지 두고 오류는 저장하지 않습니다.
-- 설정(DataStore): 시작 화면 봄, 알림 켬, 알림 시간, 알림 안내 봄, 문장 글꼴(`quote_font`)을 DataStore(`settings`)에 저장합니다. 마지막에 고른 책은 메모리에만 둡니다. `res/xml`의 백업 규칙은 `inkling.db`와 `inkling.db-wal`만 적어 이 파일은 백업되지 않습니다.
+- 설정(DataStore): 시작 화면 봄, 알림 켬, 알림 시간, 알림 안내 봄, 알림 권한 설명이 가능했던 적(`notification_rationale_seen`), 문장 글꼴(`quote_font`)을 DataStore(`settings`)에 저장합니다. 마지막에 고른 책은 메모리에만 둡니다. `res/xml`의 백업 규칙은 `inkling.db`와 `inkling.db-wal`만 적어 이 파일은 백업되지 않습니다.
 
 ### 마이그레이션
 

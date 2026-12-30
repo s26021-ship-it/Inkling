@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import com.project.inkling.data.repository.RecordsRepository
+import com.project.inkling.ui.settings.passDoubleTapTime
 import com.project.inkling.ui.theme.InklingTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -117,6 +118,7 @@ class QuoteSaveRouteTest {
         text("저장하기").assertIsNotEnabled()
 
         text("책을 골라주세요").performClick()
+        rule.passDoubleTapTime()
         text("데미안").performClick()
 
         text("어떤 책의 문장인가요?").assertDoesNotExist()
@@ -180,6 +182,7 @@ class QuoteSaveRouteTest {
             )
         }
 
+        rule.passDoubleTapTime()
         text("새 책 추가하기").performClick()
 
         rule.waitForIdle()
@@ -197,9 +200,32 @@ class QuoteSaveRouteTest {
             )
         }
         text("어린 왕자").assertIsSelected()
+        rule.passDoubleTapTime()
 
         text("변신").performClick()
 
+        rule.waitForIdle()
+        assertEquals(listOf("selected:metamorphosis", "dismiss"), calls)
+    }
+
+    @Test
+    fun sheet_ignoresTapRightAfterOpening() {
+        setContent {
+            BookPickerSheet(
+                selectedBookId = PRINCE_ID,
+                onBookSelected = { calls += "selected:$it" },
+                onAddBookClick = {},
+                onDismissRequest = { calls += "dismiss" },
+            )
+        }
+
+        // "책 선택"을 두 번 누른 두 번째 탭이다.
+        text("변신").performClick()
+        rule.waitForIdle()
+        assertTrue(calls.isEmpty())
+
+        rule.passDoubleTapTime()
+        text("변신").performClick()
         rule.waitForIdle()
         assertEquals(listOf("selected:metamorphosis", "dismiss"), calls)
     }
@@ -228,6 +254,7 @@ class QuoteSaveRouteTest {
 
         // 책 띠를 누르면 포커스를 푼다.
         text("어린 왕자").performClick()
+        rule.passDoubleTapTime()
         rule.onNodeWithContentDescription("닫기").performClick()
         rule.waitForIdle()
 

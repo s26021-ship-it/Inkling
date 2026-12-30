@@ -22,7 +22,7 @@ import org.koin.androidx.compose.koinViewModel
  * 내 정보 화면. 이동은 콜백으로만 알린다.
  *
  * [isNotificationPermitted]는 기기의 알림 허용 여부다. 이 화면은 권한을 읽거나 요청하지 않으므로
- * 화면을 연결하는 쪽이 넘긴다.
+ * 화면을 연결하는 쪽이 넘긴다. [onRequestNotificationPermission]의 결과를 저장하는 것도 연결하는 쪽 책임이다.
  * [onRecordsImported]는 백업에서 기록을 하나라도 더했을 때 한 번 부른다.
  * [termsUrl]과 [privacyPolicyUrl]이 없으면 준비 중이라고 알린다.
  */
@@ -85,11 +85,7 @@ fun SettingsRoute(
             onBackClick = onBackClick,
             onNotificationToggle = viewModel::setNotificationEnabled,
             onOpenNotificationSettings = onOpenNotificationSettings,
-            // 켜려던 뜻을 먼저 남긴다. 권한이 생기면 그대로 켜진 모양이 된다.
-            onRequestNotificationPermission = {
-                viewModel.setNotificationEnabled(true)
-                onRequestNotificationPermission()
-            },
+            onRequestNotificationPermission = onRequestNotificationPermission,
             onNotificationTimeClick = viewModel::openTimePicker,
             onPickerTimeChange = viewModel::selectPickerTime,
             onPickerTimeConfirm = viewModel::confirmPickerTime,

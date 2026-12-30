@@ -39,6 +39,10 @@ class InMemorySettingsRepository(
         updateSettings { settings -> settings.copy(isNotificationGuideSeen = true) }
     }
 
+    override suspend fun markNotificationRationaleSeen() {
+        updateSettings { settings -> settings.copy(isNotificationRationaleSeen = true) }
+    }
+
     override suspend fun setNotificationEnabled(isEnabled: Boolean) {
         updateSettings { settings -> settings.copy(isNotificationEnabled = isEnabled) }
     }

@@ -74,6 +74,7 @@ enum class BookCoverSize(
  * 옆에 제목이 있으므로 화면 읽기에서는 뺀다. [modifier]로 크기를 정하면 [size]의 크기 대신 쓴다.
  *
  * @param shape 넘기지 않으면 색 표지와 회색 표지가 각자의 기본 모서리를 쓴다.
+ * @param isOnDarkSurface 어두운 바탕에 놓는다. 테두리가 없는 색 표지는 바탕에 묻혀 테두리를 두른다.
  */
 @Composable
 fun BookCover(
@@ -84,6 +85,7 @@ fun BookCover(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
     image: BookCoverImage? = null,
+    isOnDarkSurface: Boolean = false,
 ) {
     val coverShape = shape ?: defaultCoverShape(color, size)
     val sizedModifier = modifier.size(width = size.width, height = size.height)
@@ -108,6 +110,7 @@ fun BookCover(
             size = size,
             shape = coverShape,
             modifier = sizedModifier,
+            isOnDarkSurface = isOnDarkSurface,
         )
     }
 }
@@ -254,11 +257,17 @@ private fun ColorCover(
     size: BookCoverSize,
     shape: Shape,
     modifier: Modifier = Modifier,
+    isOnDarkSurface: Boolean = false,
 ) {
     val density = LocalDensity.current
     // Figma는 테두리가 있는 표지의 책등과 글을 테두리 폭만큼 안쪽에 둔다.
     val contentInset = if (color.hasBorder) CoverBorderWidth else 0.dp
     val spineX = if (size == BookCoverSize.Large) LargeSpineX else SmallSpineX
+    val borderColor = when {
+        color.hasBorder -> InklingTheme.colors.border.default
+        isOnDarkSurface -> InklingTheme.colors.border.coverPlaceholder
+        else -> null
+    }
     Box(
         modifier = modifier
             .clearAndSetSemantics {}
@@ -272,8 +281,8 @@ private fun ColorCover(
                 )
             }
             .then(
-                if (color.hasBorder) {
-                    Modifier.border(CoverBorderWidth, InklingTheme.colors.border.default, shape)
+                if (borderColor != null) {
+                    Modifier.border(CoverBorderWidth, borderColor, shape)
                 } else {
                     Modifier
                 },

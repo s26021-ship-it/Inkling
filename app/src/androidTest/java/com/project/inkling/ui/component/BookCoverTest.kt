@@ -82,6 +82,32 @@ class BookCoverTest {
     }
 
     @Test
+    fun onDarkSurface_addsBorderOnlyToColorCoverWithoutOne() {
+        rule.setContent {
+            SizedContent(350.dp) {
+                Column {
+                    listOf("navy" to colors.cover.navy, "ivory" to colors.cover.ivory)
+                        .forEach { (name, color) ->
+                            listOf(false, true).forEach { isOnDarkSurface ->
+                                BookCover(
+                                    title = "데미안",
+                                    author = "헤르만 헤세",
+                                    color = color,
+                                    size = BookCoverSize.XSmall,
+                                    modifier = Modifier.testTag("$name-$isOnDarkSurface"),
+                                    isOnDarkSurface = isOnDarkSurface,
+                                )
+                            }
+                        }
+                }
+            }
+        }
+
+        assertFalse(capture("navy-false").sameAs(capture("navy-true")))
+        assertTrue(capture("ivory-false").sameAs(capture("ivory-true")))
+    }
+
+    @Test
     fun preview_withoutColor_keepsSizeAndShowsPlaceholder() {
         rule.setContent {
             SizedContent(350.dp) {
