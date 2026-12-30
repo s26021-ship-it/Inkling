@@ -77,14 +77,14 @@ private fun RecordText(count: String, label: String, modifier: Modifier = Modifi
     Column(modifier) {
         Text(
             text = count,
-            modifier = Modifier.snapToLineHeight(typography.numberRating),
+            modifier = Modifier.snapToLineHeight(typography.numberMd),
             color = colors.text.primary,
-            style = typography.numberRating.breakingAtSpaces(),
+            style = typography.numberMd.breakingAtSpaces(),
         )
         Text(
             text = label,
             color = colors.text.secondary,
-            style = typography.captionMd.breakingAtSpaces(),
+            style = typography.captionSm.breakingAtSpaces(),
         )
     }
 }

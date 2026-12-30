@@ -25,11 +25,9 @@ fun readingDays(startDate: LocalDate?, endDate: LocalDate?): Int? {
     return ChronoUnit.DAYS.between(startDate, endDate).toInt() + 1
 }
 
-// 독서 상태를 바꾸고, 완독으로 바꿀 때 비어 있는 끝난 날을 오늘로 채운다.
+// 독서 상태를 바꾸고, 완독이면 비어 있는 끝난 날을 오늘로 채운다. 이미 완독인 책도 같다.
+// 바뀌는 것이 없으면 같은 기록을 돌려준다.
 fun ReadingRecord.changedTo(newStatus: ReadingStatus, today: LocalDate): ReadingRecord {
-    // 이미 완독인 책의 끝난 날은 사용자가 일부러 비웠을 수 있다.
-    if (newStatus == status) return this
-
     val shouldFillEndDate = newStatus == ReadingStatus.FINISHED &&
         endDate == null &&
         isValidReadingPeriod(startDate, today)

@@ -19,6 +19,7 @@ import com.project.inkling.ui.component.BookCover
 import com.project.inkling.ui.component.BookCoverSize
 import com.project.inkling.ui.component.BookInfoSection
 import com.project.inkling.ui.component.RatingStars
+import com.project.inkling.ui.component.ReadingStatusChip
 import com.project.inkling.ui.component.ReadingSummary
 import com.project.inkling.ui.component.breakingAtSpaces
 import com.project.inkling.ui.component.ratingText
@@ -28,7 +29,7 @@ import com.project.inkling.ui.format.readingPeriodText
 import com.project.inkling.ui.format.toInklingCoverColor
 import com.project.inkling.ui.theme.InklingTheme
 
-/** 책 상세 위쪽의 표지, 서지, 별점, 독서 요약과 책 정보 묶음. */
+/** 책 상세 위쪽의 표지, 서지, 별점, 독서 상태, 독서 요약과 책 정보 묶음. */
 @Composable
 internal fun BookHeader(
     book: BookDetailBook,
@@ -42,12 +43,10 @@ internal fun BookHeader(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(InklingTheme.spacing.space24),
     ) {
-        BookIdentity(book)
+        BookIdentity(book = book, onStatusClick = onStatusClick)
         ReadingSummary(
-            statusLabel = stringResource(book.status.labelRes),
             period = readingPeriodText(book.startDate, book.endDate),
             quoteCount = quoteCount,
-            onStatusClick = onStatusClick,
             periodDays = readingDays(book.startDate, book.endDate),
         ) {
             BookInfoSection(
@@ -64,7 +63,7 @@ internal fun BookHeader(
 }
 
 @Composable
-private fun BookIdentity(book: BookDetailBook) {
+private fun BookIdentity(book: BookDetailBook, onStatusClick: () -> Unit) {
     val colors = InklingTheme.colors
     val spacing = InklingTheme.spacing
     val typography = InklingTheme.typography
@@ -78,6 +77,8 @@ private fun BookIdentity(book: BookDetailBook) {
             color = book.coverColor.toInklingCoverColor(),
             image = book.coverImage,
             size = BookCoverSize.Large,
+            // 글이 표지보다 높으면 윗선을 맞추고, 낮으면 글만 표지의 가운데에 온다.
+            modifier = Modifier.align(Alignment.Top),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -109,6 +110,10 @@ private fun BookIdentity(book: BookDetailBook) {
                 }
             }
             BookRating(book.rating)
+            ReadingStatusChip(
+                statusLabel = stringResource(book.status.labelRes),
+                onClick = onStatusClick,
+            )
         }
     }
 }

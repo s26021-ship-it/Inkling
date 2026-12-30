@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -16,6 +18,8 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -137,6 +141,21 @@ class BookshelfScreenTest {
         rule.waitForIdle()
 
         assertEquals(BookSort.RATING_LOW, events.first())
+    }
+
+    @Test
+    fun statusSheet_guidesOnlyFinishedRow() {
+        setContent {
+            BookDetailScreen(
+                uiState = detail(overlay = BookDetailOverlay.STATUS),
+                navigation = noNavigation,
+                actions = BookDetailActions(),
+            )
+        }
+
+        val guide = hasText("다 읽은 날이 비어 있으면 오늘로 채워져요")
+        rule.onAllNodes(guide).assertCountEquals(1)
+        rule.onNode(guide and isSelectable()).assert(hasText("완독"))
     }
 
     @Test

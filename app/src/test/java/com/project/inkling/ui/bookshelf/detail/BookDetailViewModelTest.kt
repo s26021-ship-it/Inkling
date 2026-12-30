@@ -15,6 +15,7 @@ import com.project.inkling.domain.ReadingRecord
 import com.project.inkling.domain.ReadingStatus
 import com.project.inkling.ui.bookshelf.collect
 import com.project.inkling.ui.bookshelf.viewModelTest
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -223,6 +224,67 @@ class BookDetailViewModelTest {
         viewModel.onStatusSelected(ReadingStatus.WANT)
         assertNull(viewModel.content().book.endDate)
     }
+
+    @Test
+    fun finishedAgain_fillsEmptyEndDateAndUndoEmptiesIt() = viewModelTest {
+        val fixture = fixture()
+        fixture.saveFinished()
+        val viewModel = viewModel(fixture)
+
+        assertTrue(viewModel.changesRecord(ReadingStatus.FINISHED))
+        viewModel.onStatusSelected(ReadingStatus.FINISHED)
+
+        assertEquals(fixture.time.today(), viewModel.content().book.endDate)
+        val toast = viewModel.content().toast as BookDetailToast.StatusChanged
+        assertTrue(toast.isOnlyEndDateFilled)
+        viewModel.onToastAction(toast.id)
+        assertEquals(ReadingStatus.FINISHED, viewModel.content().book.status)
+        assertNull(viewModel.content().book.endDate)
+    }
+
+    @Test
+    fun finishedRepeatedly_keepsFilledDateAndItsToast() = viewModelTest {
+        val fixture = fixture()
+        fixture.saveFinished()
+        val viewModel = viewModel(fixture)
+        viewModel.onStatusSelected(ReadingStatus.FINISHED)
+        val firstToast = viewModel.content().toast
+
+        assertFalse(viewModel.changesRecord(ReadingStatus.FINISHED))
+        viewModel.onStatusSelected(ReadingStatus.FINISHED)
+        viewModel.onStatusSelected(ReadingStatus.FINISHED)
+
+        assertEquals(fixture.time.today(), viewModel.content().book.endDate)
+        assertEquals(firstToast, viewModel.content().toast)
+        // 상태를 바꾸며 채운 날짜가 아니므로 다른 상태를 골라도 지우지 않는다.
+        viewModel.onStatusSelected(ReadingStatus.WANT)
+        assertEquals(fixture.time.today(), viewModel.content().book.endDate)
+        viewModel.onStatusSelected(ReadingStatus.FINISHED)
+        assertEquals(fixture.time.today(), viewModel.content().book.endDate)
+    }
+
+    @Test
+    fun finishedAgain_withDateOrFutureStart_changesNothing() = viewModelTest {
+        val fixture = fixture()
+        val today = fixture.time.today()
+        val viewModel = viewModel(fixture)
+        val periods = listOf(null to today.minusDays(3), today.plusDays(1) to null)
+
+        periods.forEach { (startDate, endDate) ->
+            fixture.saveFinished(startDate = startDate, endDate = endDate)
+
+            assertFalse(viewModel.changesRecord(ReadingStatus.FINISHED))
+            viewModel.onStatusSelected(ReadingStatus.FINISHED)
+
+            assertEquals(endDate, viewModel.content().book.endDate)
+            assertNull(viewModel.content().toast)
+        }
+    }
+
+    private suspend fun RecordTestFixture.saveFinished(
+        startDate: LocalDate? = null,
+        endDate: LocalDate? = null,
+    ) = books.saveReview(BOOK, ReadingStatus.FINISHED, null, startDate, endDate, null)
 
     @Test
     fun previousStatusAfterDateWasEdited_keepsEditedDate() = viewModelTest {

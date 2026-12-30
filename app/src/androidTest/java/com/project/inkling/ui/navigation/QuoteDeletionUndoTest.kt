@@ -35,7 +35,9 @@ import com.project.inkling.data.backup.sampleQuote
 import com.project.inkling.data.repository.BookRepository
 import com.project.inkling.data.repository.QuoteRepository
 import com.project.inkling.di.MemoryRecordsRule
+import com.project.inkling.domain.ReadingRecord
 import com.project.inkling.domain.ReadingStatus
+import com.project.inkling.domain.readingRecord
 import com.project.inkling.ui.component.motionTestConfig
 import com.project.inkling.ui.settings.FakeDocumentPicker
 import com.project.inkling.ui.theme.InklingTheme
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -109,6 +112,25 @@ class QuoteDeletionUndoTest {
 
         assertOnlyToast(STATUS_CHANGED)
         assertFalse(canRestore(BOOK_QUOTE_ID))
+    }
+
+    @Test
+    fun endDateFilledWhilePending_leavesOnlyItsToastAndCanBeUndone() {
+        val emptyRecord = ReadingRecord(ReadingStatus.FINISHED, startDate = null, endDate = null)
+        runBlocking { books().restoreReadingRecord(BOOK_ID, emptyRecord) }
+        openBookDetail()
+        deleteQuoteInBookDetail()
+
+        changeStatus("완독")
+
+        assertOnlyToast(END_DATE_FILLED)
+        assertFalse(canRestore(BOOK_QUOTE_ID))
+        assertNotNull(runBlocking { books().getBook(BOOK_ID) }!!.endDate)
+
+        rule.onNodeWithText("되돌리기").performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            runBlocking { books().getBook(BOOK_ID) }!!.readingRecord == emptyRecord
+        }
     }
 
     @Test
@@ -290,7 +312,7 @@ class QuoteDeletionUndoTest {
 
     private fun openStatusSheet() {
         rule.onNode(hasScrollToKeyAction()).performScrollToKey("header")
-        rule.onNodeWithText("독서 상태").performClick()
+        rule.onNode(hasContentDescription("독서 상태", substring = true)).performClick()
         rule.waitForIdle()
     }
 
@@ -382,6 +404,7 @@ class QuoteDeletionUndoTest {
         const val MAX_FRAMES = 1_000
         const val DELETED = "문장을 삭제했어요"
         const val STATUS_CHANGED = "읽는 중으로 바꿨어요"
+        const val END_DATE_FILLED = "다 읽은 날을 오늘로 채웠어요"
         const val EDITED = "고쳤어요"
         const val BOOK_ID = "sample-book-demian"
 
