@@ -150,6 +150,8 @@ class SettingsViewModel(
 
     fun showPreparingToast() = showToast(SettingsMessage(R.string.settings_preparing))
 
+    fun showNoBrowserToast() = showToast(SettingsMessage(R.string.settings_no_browser))
+
     // 번호가 겹치지 않도록 이 화면의 토스트는 모두 여기서 띄운다.
     fun showToast(message: SettingsMessage) {
         lastToastId += 1

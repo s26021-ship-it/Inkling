@@ -1,5 +1,8 @@
 package com.project.inkling.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
@@ -7,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -74,16 +78,32 @@ class SettingsRouteTest {
     private val backups = FakeBackupRepository()
     private val backupViewModel = BackupViewModel(backups, currentTime)
     private val documentPicker = FakeDocumentPicker()
+    private var termsUrl: String? = null
+    private var privacyPolicyUrl: String? = null
+    private var isBrowserMissing = false
+    private val openedAddresses = mutableListOf<String?>()
 
     private val route: @Composable () -> Unit = {
         InklingTheme {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides documentPicker) {
+            val activityContext = LocalContext.current
+            val browser = object : ContextWrapper(activityContext) {
+                override fun startActivity(intent: Intent) {
+                    if (isBrowserMissing) throw ActivityNotFoundException()
+                    openedAddresses += intent.dataString
+                }
+            }
+            CompositionLocalProvider(
+                LocalActivityResultRegistryOwner provides documentPicker,
+                LocalContext provides browser,
+            ) {
                 SettingsRoute(
                     onBackClick = { backCount++ },
                     onOpenNotificationSettings = { openSettingsCount++ },
                     onRecordsCleared = { clearedCount++ },
                     isNotificationPermitted = isPermitted,
                     onRecordsImported = { importedCount++ },
+                    termsUrl = termsUrl,
+                    privacyPolicyUrl = privacyPolicyUrl,
                     viewModel = viewModel,
                     backupViewModel = backupViewModel,
                 )
@@ -162,6 +182,21 @@ class SettingsRouteTest {
         rule.onNodeWithText("아직 준비 중이에요").assertIsDisplayed()
         rule.onNodeWithText("개인정보 처리방침").performScrollTo().performClick()
         rule.onNodeWithText("아직 준비 중이에요").assertIsDisplayed()
+    }
+
+    @Test
+    fun documentRows_openTheirAddress_orSayThereIsNoBrowser() {
+        termsUrl = "https://proxy.example/terms"
+        privacyPolicyUrl = "https://proxy.example/privacy"
+        rule.setContent(route)
+
+        rule.onNodeWithText("이용약관").performScrollTo().performClick()
+        rule.onNodeWithText("개인정보 처리방침").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(listOf<String?>(termsUrl, privacyPolicyUrl), openedAddresses) }
+
+        isBrowserMissing = true
+        rule.onNodeWithText("이용약관").performScrollTo().performClick()
+        rule.onNodeWithText("열 수 있는 브라우저가 없어요").assertIsDisplayed()
     }
 
     @Test
