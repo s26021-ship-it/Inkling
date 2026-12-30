@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "inkling-proxy",
+  "workers_dev": true,
+  "preview_urls": false,
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // 요청 주소와 본문이 로그에 남지 않게 켜지 않는다.
+  "observability": { "enabled": false },
+  "assets": { "directory": "./public" },
+  // Play Console 연결을 마치면 "true"로 바꾼다.
+  "vars": { "REQUIRE_INTEGRITY": "false" },
+  "ratelimits": [
+    { "name": "LIBRARY_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "COVER_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "SESSION_LIMIT", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "DailyCounter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DailyCounter"] }]
+}

@@ -26,3 +26,7 @@ functions/.secret.local
 functions/.env*
 *-debug.log
 .firebaserc
+
+# Cloudflare wrangler 캐시와 로컬 시크릿
+.wrangler/
+.dev.vars

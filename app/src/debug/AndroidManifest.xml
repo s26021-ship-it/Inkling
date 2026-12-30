@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 내 컴퓨터에 띄운 표지 프록시 에뮬레이터는 평문이다. debug 빌드에서만 허용한다. -->
+    <!-- 내 컴퓨터에 띄운 프록시는 평문이다. debug 빌드에서만 허용한다. -->
     <application android:networkSecurityConfig="@xml/network_security_config" />
 
 </manifest>

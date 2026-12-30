@@ -10,7 +10,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 
 /**
- * 도서관에 쓰는 통신. 주소에 인증키가 있어 리다이렉트를 따르지 않고, 디스크 캐시와 요청 로그를 두지 않는다.
+ * 도서관 검색에 쓰는 통신. 검색어와 세션 토큰이 다른 곳으로 가지 않게 리다이렉트를 따르지 않고,
+ * 디스크 캐시와 요청 로그를 두지 않는다.
  * 만드는 데 시간이 걸려 처음 요청할 때 만든다.
  */
 internal val libraryHttpClient: OkHttpClient by lazy {

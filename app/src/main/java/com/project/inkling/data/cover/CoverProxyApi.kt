@@ -1,6 +1,7 @@
 package com.project.inkling.data.cover
 
-import com.project.inkling.data.search.await
+import com.project.inkling.data.proxy.SessionTokens
+import com.project.inkling.data.proxy.awaitWithSession
 import com.project.inkling.data.search.libraryHttpClient
 import com.project.inkling.domain.BookSearchResult
 import java.util.concurrent.TimeUnit
@@ -26,13 +27,14 @@ internal fun interface CoverProxy {
 
 /**
  * 표지·책 소개 프록시. 검색어가 되는 값은 주소가 아니라 본문에 담고, 로그를 남기지 않는다.
- * 429를 포함해 어떤 실패도 다시 보내지 않는다.
+ * 세션이 거절된 401만 한 번 다시 보내고, 429를 포함한 다른 실패는 다시 보내지 않는다.
  *
  * @param endpoint 주소 없이 빌드하면 null이고, 요청을 보내지 않는다.
  */
 internal class CoverProxyApi(
     private val endpoint: HttpUrl?,
     private val callFactory: Call.Factory,
+    private val sessions: SessionTokens = SessionTokens.None,
 ) : CoverProxy {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -43,7 +45,12 @@ internal class CoverProxyApi(
         val url = endpoint ?: return null
         val body = requestBodyOf(book) ?: return null
         val request = Request(url = url, body = body.toRequestBody(JSON_TYPE))
-        return callFactory.newCall(request).await(onFailure = { null }, read = ::readSupplement)
+        return callFactory.awaitWithSession(
+            request = request,
+            sessions = sessions,
+            onFailure = { null },
+            read = ::readSupplement,
+        )
     }
 
     // 프록시가 받지 않는 요청은 보내지 않는다.
@@ -95,7 +102,7 @@ internal class CoverProxyApi(
     }
 }
 
-/** 리다이렉트를 따르지 않는 설정은 도서관 통신과 같다. 함수가 새로 뜨는 시간까지 기다린다. */
+/** 리다이렉트를 따르지 않는 설정은 도서관 통신과 같다. 프록시가 카카오를 거치는 시간까지 기다린다. */
 internal val coverProxyHttpClient: OkHttpClient by lazy {
     libraryHttpClient.newBuilder()
         .dispatcher(Dispatcher())

@@ -1,5 +1,6 @@
 package com.project.inkling.data.cover
 
+import com.project.inkling.data.search.FakeSessionTokens
 import com.project.inkling.domain.BookSearchResult
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -22,7 +23,7 @@ class CoverProxyApiTest {
         isbn13 = "9788937460449",
     )
 
-    private fun api() = CoverProxyApi(server.url("/bookCover"), coverProxyHttpClient)
+    private fun api() = CoverProxyApi(server.url("/cover"), coverProxyHttpClient)
 
     private fun answer(body: String, code: Int = 200) =
         server.enqueue(MockResponse.Builder().code(code).body(body).build())
@@ -37,12 +38,28 @@ class CoverProxyApiTest {
         )
         val request = server.takeRequest()
         assertEquals("POST", request.method)
-        assertEquals("/bookCover", request.target)
+        assertEquals("/cover", request.target)
         assertEquals("application/json", request.headers["Content-Type"]?.substringBefore(';'))
         assertEquals(
             """{"isbn":"9788937460449","title":"데미안","author":"헤르만 헤세","publisher":"민음사"}""",
             request.body?.utf8(),
         )
+    }
+
+    @Test
+    fun sessionToken_isSent_andRenewedOnceWhenRejected() = runTest {
+        answer("", code = 401)
+        answer("""{"thumbnailUrl":null,"contents":null}""")
+        val api = CoverProxyApi(
+            server.url("/cover"),
+            coverProxyHttpClient,
+            FakeSessionTokens("old", "new"),
+        )
+
+        assertEquals(CoverSupplement(null, null), api.find(book))
+
+        assertEquals("Bearer old", server.takeRequest().headers["Authorization"])
+        assertEquals("Bearer new", server.takeRequest().headers["Authorization"])
     }
 
     @Test
