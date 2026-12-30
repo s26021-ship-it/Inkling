@@ -31,9 +31,8 @@ class LibraryApiTest {
     private val problems = mutableListOf<String>()
 
     private fun createApi(client: OkHttpClient = libraryHttpClient) = LibraryApi(
-        certKey = FAKE_KEY,
+        endpoint = server.url("/library"),
         callFactory = client,
-        endpoint = server.url("/seoji/SearchApi.do"),
         logProblem = { problem -> synchronized(problems) { problems += problem } },
     )
 
@@ -55,23 +54,75 @@ class LibraryApiTest {
     }
 
     @Test
-    fun request_hasOnlyTheChosenField() = runTest {
+    fun request_isSentInTheBody_notInTheAddress() = runTest {
         enqueue(librarySample("title-page1"))
 
         val answer = createApi().findTitle(page = 3) as LibraryAnswer.Found
 
-        val url = server.takeRequest().url
-        assertEquals("/seoji/SearchApi.do", url.encodedPath)
-        assertEquals(
-            setOf("cert_key", "result_style", "page_no", "page_size", "title"),
-            url.queryParameterNames,
-        )
-        assertEquals(FAKE_KEY, url.queryParameter("cert_key"))
-        assertEquals("데미안 & 헤세", url.queryParameter("title"))
-        assertEquals("3", url.queryParameter("page_no"))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/library", request.target)
+        assertEquals("application/json", request.headers["Content-Type"]?.substringBefore(';'))
+        assertNull(request.headers["Authorization"])
+        assertEquals("""{"field":"title","query":"데미안 & 헤세","page":3}""", request.body?.utf8())
         assertEquals(10, answer.page.books.size)
         assertFalse(answer.page.isLast)
         assertEquals(emptyList<String>(), problems)
+    }
+
+    @Test
+    fun longQuery_isCutToTheProxyLimit_withoutSplittingAnEmoji() = runTest {
+        repeat(2) { enqueue(librarySample("no-result")) }
+
+        createApi().find(BookSearchField.AUTHOR, "a".repeat(150), 1)
+        createApi().find(BookSearchField.ISBN, "a".repeat(99) + "\uD83D\uDCD6", 1)
+
+        assertEquals(
+            """{"field":"author","query":"${"a".repeat(100)}","page":1}""",
+            server.takeRequest().body?.utf8(),
+        )
+        assertEquals(
+            """{"field":"isbn","query":"${"a".repeat(99)}","page":1}""",
+            server.takeRequest().body?.utf8(),
+        )
+    }
+
+    @Test
+    fun noAddress_isUnavailable_andSendsNothing() = runTest {
+        val api = LibraryApi(endpoint = null, callFactory = libraryHttpClient)
+
+        assertFailed(BookSearchFailure.UNAVAILABLE, api.findTitle())
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun theLastPageTheProxyAccepts_isTheLastPage() = runTest {
+        enqueue("""{"TOTAL_COUNT":"99999","docs":[{"TITLE":"a"}]}""")
+
+        assertTrue((createApi().findTitle(page = 500) as LibraryAnswer.Found).page.isLast)
+    }
+
+    @Test
+    fun rejectedSession_isRenewedOnce() = runTest {
+        enqueue(code = 401)
+        enqueue(librarySample("isbn13"))
+        val sessions = FakeSessionTokens("old", "new")
+        val api = LibraryApi(server.url("/library"), libraryHttpClient, sessions)
+
+        assertTrue(api.findTitle() is LibraryAnswer.Found)
+
+        assertEquals("Bearer old", server.takeRequest().headers["Authorization"])
+        assertEquals("Bearer new", server.takeRequest().headers["Authorization"])
+        assertEquals(listOf<String?>("old"), sessions.rejected)
+    }
+
+    @Test
+    fun sessionRejectedTwice_fails_withoutAThirdRequest() = runTest {
+        repeat(2) { enqueue(code = 401) }
+        val api = LibraryApi(server.url("/library"), libraryHttpClient, FakeSessionTokens("a", "b"))
+
+        assertFailed(BookSearchFailure.OTHER, api.findTitle())
+        assertEquals(2, server.requestCount)
     }
 
     @Test

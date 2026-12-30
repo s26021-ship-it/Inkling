@@ -14,6 +14,7 @@
 - 표지·책 소개 프록시([#65](https://github.com/s26021-ship-it/Inkling/issues/65), 작업 브랜치 `feat/#65-kakao-cover-proxy`): 함수는 `functions/`, 앱 설명은 [`ARCHITECTURE.md`](ARCHITECTURE.md)의 "표지·책 소개 프록시"에 있습니다. 배포는 하지 않았습니다. 기기에서는 로컬 함수 에뮬레이터를 띄워 직접 등록 화면의 검색만 눌러 확인했습니다(책 추가 화면과 책 검색 시트는 누르지 않았습니다). 남은 것: 배포와 `COVER_PROXY_URL` 설정, App Check, 개인정보 처리방침과 데이터 보안 신고, 알라딘(TTB 키 발급 뒤).
 - 저장소에 AGENTS.md와 CI 설정은 없습니다. 검증은 로컬에서 직접 실행합니다.
 - 저장소가 공개라 Figma 주소는 적지 않았습니다. 사용자에게 받습니다.
+- 2026-12-30: 프록시를 Cloudflare Workers(`proxy/`)로 옮기고 도서관 검색도 거치게 했습니다([#72](https://github.com/s26021-ship-it/Inkling/issues/72)). 약관·처리방침 페이지([#73](https://github.com/s26021-ship-it/Inkling/issues/73))도 여기에 있습니다. 위의 Firebase, `functions/`, `NL_API_KEY` 서술과 아래 "주소 자리만 두고" 결정, 공통 조건의 "키를 앱에 넣는다"보다 우선합니다. Worker는 배포했고 실서버 검색·표지·약관을 확인했습니다(주소는 커밋하지 않고 `local.properties`의 `PROXY_URL`에 둡니다). 시크릿은 카카오·도서관·세션·서비스 계정 4개를 등록했습니다. 남은 것: Play 내부 테스트에 새 버전(versionCode 2 이상) 배포, 실기기에서 Play Integrity 확인 뒤 `REQUIRE_INTEGRITY` 켜기([`proxy/README.md`](../proxy/README.md)).
 
 ## UI 구현 진행 상태
 
@@ -142,7 +143,7 @@ UI 작업 중 정한 것(사용자, 2026-12-23):
 1. 화면 다듬기와 애니메이션([#39](https://github.com/s26021-ship-it/Inkling/issues/39))으로 바뀐 화면을 Figma와 다시 비교합니다. 직접 등록한 네이비 표지가 홈의 네이비 카드에서 책등 선만 보이는 문제가 남아 있습니다(#39 전부터 있었고 이슈는 아직 없음). TalkBack 낭독과 실기기는 아직 확인하지 않았습니다. 그 뒤에는 사용자가 지시한 단계만 합니다. 이슈 → `develop`에서 브랜치 → PR 순서이고, 범위별로 나눕니다. A2는 화면 목록에 없으며, 내용은 사용자의 단계 지시를 따릅니다.
    - 촬영 화면의 "책 선택"을 0.3초쯤 간격으로 두 번 누르면 막 올라온 시트의 책이 골라집니다(2026-12-29 에뮬레이터에서 1회 확인, 이슈는 아직 없음). 글꼴 시트는 `InklingSheet`의 `ignoresTapsAfterOpening`으로 막았고, 다른 시트에는 켜지 않았습니다.
 2. 도서관 API 확인(#9)은 끝났고 결과는 [`API_NOTES.md`](API_NOTES.md)에 있습니다. 도서관에 문의할 것은 아래 "아직 하지 않은 확인"에 남아 있습니다.
-   - 키가 있는지는 `grep -c '^NL_API_KEY=.' local.properties`로만 확인합니다. 값은 출력하지 않습니다.
+   - 도서관 키는 프록시의 시크릿입니다(2026-12-30부터). 값은 출력하지 않습니다.
 
 ## 나중에 바뀐 결정 (사용자, 2026-12-23)
 

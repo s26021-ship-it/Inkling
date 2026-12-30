@@ -9,3 +9,6 @@ import org.koin.dsl.module
 val variantModule = module {
     singleOf(::EmptyRecordsProvider) { bind<InitialRecordsProvider>() }
 }
+
+/** 출시 빌드에는 debug 통과 값이 없다. */
+internal val proxyDebugToken: String = ""

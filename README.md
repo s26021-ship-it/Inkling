@@ -10,12 +10,12 @@
 
 다음 기능도 동작합니다.
 
-- 도서관 API를 이용한 책 검색과 표지 저장(인증키를 넣어 빌드해야 합니다. [인증키](#도서관-검색-인증키) 참고)
-- 도서관에 표지가 없는 책의 표지와 소개를 카카오 책 검색에서 채우기(프록시 주소를 넣어 빌드해야 합니다. [표지 프록시](#표지책-소개-프록시) 참고)
+- 도서관 API를 이용한 책 검색과 표지 저장(프록시 주소를 넣어 빌드해야 합니다. [프록시](#프록시) 참고)
+- 도서관에 표지가 없는 책의 표지와 소개를 카카오 책 검색에서 채우기(같은 프록시를 씁니다)
 - 설정한 시간에 보내는 매일 알림(정확한 알람이 아니라 조금 늦을 수 있습니다)
 - 백업 파일 만들기와 가져오기(책, 문장, 오늘의 문장 기록을 담습니다. 가져올 때 이미 있는 기록은 고치지 않습니다)
 
-가입 없이 쓰고 기록을 내 기기에 두도록 로그인과 기록 서버는 두지 않습니다. 서버는 표지·책 소개 프록시 함수 하나뿐입니다([`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md)).
+가입 없이 쓰고 기록을 내 기기에 두도록 로그인과 기록 서버는 두지 않습니다. 서버는 도서관 검색과 표지·책 소개를 중계하는 프록시 하나뿐입니다([`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md)).
 
 카메라 권한은 촬영 화면에 들어갈 때 묻고, 촬영한 사진은 파일로 남기지 않습니다. 알림 권한은 알림을 받겠다고 누를 때 묻습니다. 기기를 다시 켠 뒤 알림을 다시 예약하려고 부팅 완료 권한을 선언합니다. 라이브러리가 요구하는 권한(인터넷, 네트워크 상태, 절전 해제, 포그라운드 서비스)과 앱 시작 시 초기화(WorkManager, ML Kit, OkHttp)는 이미 적용됩니다.
 
@@ -86,19 +86,18 @@ Windows의 cmd나 PowerShell에서는 `./gradlew` 대신 `.\gradlew.bat`을 사�
 
 Android SDK 경로는 `local.properties`의 `sdk.dir`로 지정합니다. Android Studio에서 프로젝트를 열면 자동으로 만들어지며, 이 파일은 저장소에 커밋하지 않습니다. 앱 실행은 Android Studio에서 `app` 구성을 선택해 기기나 에뮬레이터에 설치합니다.
 
-### 도서관 검색 인증키
+### 프록시
 
-책 검색은 국립중앙도서관 ISBN 서지정보 API를 쓰며 인증키가 필요합니다. 환경 변수 `NL_API_KEY`나 Git에서 뺀 `local.properties`에 넣습니다. 환경 변수가 있으면 그 값을 씁니다.
+도서관 인증키와 카카오 키를 앱에 넣지 않으려고 [`proxy/`](proxy/README.md)의 Cloudflare Worker를 거칩니다. 아래 값은 환경 변수나 Git에서 뺀 `local.properties`에 넣으며, 환경 변수가 있으면 우선합니다.
 
-```properties
-NL_API_KEY=YOUR_API_KEY
-```
+| 이름 | 쓰임 |
+|---|---|
+| `PROXY_URL` | Worker 기준 주소. release는 https만 씁니다. 비면 책 검색이 "쓸 수 없음"이고 약관은 "준비 중"입니다 |
+| `PLAY_CLOUD_PROJECT_NUMBER` | Play Integrity용. 없으면 인증을 건너뜁니다 |
+| `PROXY_DEBUG_TOKEN` | debug 빌드가 인증 대신 쓰는 값 |
+| `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` | 넷 다 있으면 release를 서명합니다 |
 
-키가 없거나 비어 있어도 빌드되며, 책 검색만 "쓸 수 없음"이 됩니다. 확인한 API 동작은 [`docs/API_NOTES.md`](docs/API_NOTES.md)에 있습니다.
-
-### 표지·책 소개 프록시
-
-카카오 키를 앱에 넣지 않으려고 [`functions/`](functions/README.md)의 함수를 거칩니다. 함수 주소를 환경 변수나 `local.properties`의 `COVER_PROXY_URL`에 넣으면 켜지고, 비어 있으면 요청하지 않습니다. 로컬 에뮬레이터 실행과 배포 방법은 [`functions/README.md`](functions/README.md)에 있습니다. 표지가 없는 책의 ISBN, 제목, 저자, 출판사가 이 함수를 거쳐 카카오로 전달됩니다.
+검색어, ISBN, 표지가 없는 책의 제목·저자·출판사가 프록시를 거쳐 도서관과 카카오로 전달됩니다. 도서관 API에서 확인한 동작은 [`docs/API_NOTES.md`](docs/API_NOTES.md)에 있습니다.
 
 ## 프로젝트 구조
 
@@ -118,6 +117,7 @@ Inkling/
 │       │   │   ├── data/cover/       # 책 표지 받기와 저장
 │       │   │   ├── data/db/          # Room DB, DAO, Entity
 │       │   │   ├── data/draft/       # 작성 중인 내용 저장
+│       │   │   ├── data/proxy/       # 프록시 주소와 앱 인증 세션
 │       │   │   ├── data/repository/  # Repository 인터페이스와 Room·메모리 구현
 │       │   │   ├── data/search/      # 도서관 API 검색과 검색 캐시
 │       │   │   ├── data/settings/    # DataStore를 쓰는 설정 저장
@@ -143,6 +143,7 @@ Inkling/
 │   ├── HANDOFF.md                    # 현재 상태, 다음 할 일, 공통 조건 원문
 │   ├── PRODUCT_BRIEF.md              # 제품 의도
 │   └── UI_SCREENS.md                 # 화면 50개의 컴포넌트·이동·비교 상태
+├── proxy/                            # Cloudflare Worker(검색·표지 중계, 약관 페이지)
 ├── gradle/libs.versions.toml
 ├── build.gradle.kts
 └── settings.gradle.kts
@@ -154,6 +155,7 @@ Inkling/
 |---|---|
 | 단위 테스트 | `./gradlew testDebugUnitTest` |
 | 출시 빌드의 단위 테스트(빈 상태로 시작하는지 확인) | `./gradlew testReleaseUnitTest -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false` |
+| 프록시 테스트 | `proxy/`에서 `npm test` |
 | Lint | `./gradlew lintDebug` |
 | 계측 테스트 (기기 또는 에뮬레이터 필요) | `./gradlew connectedDebugAndroidTest` |
 

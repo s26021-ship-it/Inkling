@@ -70,4 +70,4 @@ function contentsOf(document) {
   return contents ? contents.slice(0, CONTENTS_MAX_LENGTH) : null;
 }
 
-module.exports = { readQuery, hasIsbn, isSameBook, thumbnailOf, contentsOf };
+export { readQuery, hasIsbn, isSameBook, thumbnailOf, contentsOf };

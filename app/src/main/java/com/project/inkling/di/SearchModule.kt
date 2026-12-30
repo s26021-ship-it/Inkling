@@ -1,6 +1,7 @@
 package com.project.inkling.di
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import com.project.inkling.BuildConfig
 import com.project.inkling.data.cover.CoverFiles
@@ -21,6 +22,13 @@ import com.project.inkling.data.cover.RoomCoverRecords
 import com.project.inkling.data.cover.coverDirectory
 import com.project.inkling.data.cover.coverHttpClient
 import com.project.inkling.data.cover.coverProxyHttpClient
+import com.project.inkling.data.proxy.PlayIntegrityProof
+import com.project.inkling.data.proxy.Proof
+import com.project.inkling.data.proxy.ProxySession
+import com.project.inkling.data.proxy.SessionProof
+import com.project.inkling.data.proxy.SessionTokens
+import com.project.inkling.data.proxy.proxyEndpoints
+import com.project.inkling.data.proxy.sessionHttpClient
 import com.project.inkling.data.repository.BookSearchRepository
 import com.project.inkling.data.repository.CacheClearingRecordsRepository
 import com.project.inkling.data.repository.RecordsRepository
@@ -36,7 +44,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Call
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import org.koin.dsl.onClose
@@ -54,17 +61,34 @@ val searchModule = module {
             deleteDatabase = { database.closeAndDelete(context) },
         )
     }
+    single<SessionTokens> {
+        val context = androidContext()
+        val logProblem = { problem: String ->
+            if (BuildConfig.DEBUG) Log.w("ProxySession", problem)
+            Unit
+        }
+        ProxySession(
+            endpoint = proxyEndpoints?.session,
+            callFactory = Call.Factory { request -> sessionHttpClient.newCall(request) },
+            proof = sessionProof(context, logProblem),
+            applicationScope = get(),
+            currentTime = get(),
+            logProblem = logProblem,
+        )
+    }
     single<LibrarySource> {
         LibraryApi(
-            certKey = BuildConfig.NL_API_KEY,
+            endpoint = proxyEndpoints?.library,
             callFactory = Call.Factory { request -> libraryHttpClient.newCall(request) },
+            sessions = get(),
             logProblem = { problem -> if (BuildConfig.DEBUG) Log.w("BookSearch", problem) },
         )
     }
     single<CoverProxy> {
         CoverProxyApi(
-            endpoint = BuildConfig.COVER_PROXY_URL.toHttpUrlOrNull(),
+            endpoint = proxyEndpoints?.cover,
             callFactory = Call.Factory { request -> coverProxyHttpClient.newCall(request) },
+            sessions = get(),
         )
     }
     single { CoverSupplements(coverProxy = get(), applicationScope = get(), currentTime = get()) }
@@ -75,7 +99,7 @@ val searchModule = module {
         )
     }
     single<BookSearchRepository> {
-        if (BuildConfig.NL_API_KEY.isEmpty()) {
+        if (proxyEndpoints == null) {
             UnavailableBookSearchRepository()
         } else {
             LibraryBookSearchRepository(get(), get(), get(), get(), get())
@@ -123,4 +147,16 @@ val searchModule = module {
             awaitFirstScreen = firstScreen::await,
         ).apply { start() }
     } onClose { keeper -> keeper?.stop() }
+}
+
+// debug 빌드는 Play에서 설치한 앱이 아니라 정해 둔 값으로 통과한다. 둘 다 없으면 인증을 건너뛴다.
+private fun sessionProof(context: Context, logProblem: (String) -> Unit): SessionProof = when {
+    proxyDebugToken.isNotEmpty() -> SessionProof { Proof.Debug(proxyDebugToken) }
+    BuildConfig.PLAY_CLOUD_PROJECT_NUMBER > 0L -> PlayIntegrityProof(
+        context = context,
+        cloudProjectNumber = BuildConfig.PLAY_CLOUD_PROJECT_NUMBER,
+        logProblem = logProblem,
+    )
+
+    else -> SessionProof { null }
 }
