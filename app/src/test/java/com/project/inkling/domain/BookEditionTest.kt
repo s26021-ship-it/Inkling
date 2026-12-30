@@ -13,47 +13,25 @@ class BookEditionTest {
     fun bothIsbns_decideAlone() {
         val withIsbn = demian.copy(isbn13 = "9780000000001")
 
-        assertTrue(isSameEdition(withIsbn, BookEdition("다른 제목", "", null, "978-0-0000-0000-1")))
-        assertFalse(isSameEdition(withIsbn, demian.copy(isbn13 = "9780000000002")))
+        assertTrue(isOnShelf(withIsbn, BookEdition("다른 제목", "", null, "978-0-0000-0000-1")))
+        assertFalse(isOnShelf(withIsbn, demian.copy(isbn13 = "9780000000002")))
     }
 
     @Test
     fun missingIsbn_comparesCleanedTitleAuthorAndPublisher() {
         val withIsbn = demian.copy(isbn13 = "9780000000001")
 
-        assertTrue(isSameEdition(withIsbn, demian))
-        assertTrue(isSameEdition(withIsbn, demian.copy(isbn13 = " ")))
-        assertTrue(isSameEdition(demian, BookEdition(" 데미안 ", "헤르만   헤세", "민음사 ", null)))
+        assertTrue(isOnShelf(withIsbn, demian))
+        assertTrue(isOnShelf(withIsbn, demian.copy(isbn13 = " ")))
+        assertTrue(isOnShelf(demian, BookEdition(" 데미안 ", "헤르만   헤세", "민음사 ", null)))
         assertTrue(
-            isSameEdition(
+            isOnShelf(
                 BookEdition("Demian", "Hesse", "Penguin", null),
                 BookEdition("DEMIAN", "hesse", "PENGUIN", null),
             ),
         )
-        assertFalse(isSameEdition(demian, demian.copy(publisher = "문학동네")))
-        assertFalse(isSameEdition(demian, demian.copy(publisher = null)))
-    }
-
-    @Test
-    fun shelfMatches_agreeWithSameEditionForEveryPair() {
-        val editions = listOf(
-            demian,
-            demian.copy(isbn13 = "9780000000001"),
-            demian.copy(isbn13 = "9780000000002"),
-            demian.copy(publisher = "문학동네"),
-            demian.copy(title = "페스트", isbn13 = "9780000000001"),
-        )
-
-        for (searched in editions) {
-            for (onShelf in editions) {
-                val matches = matchShelfBooks(
-                    searchResults = listOf(searched.toSearchResult()),
-                    shelfBooks = listOf(onShelf.toBook("shelf")),
-                )
-                val expected = if (isSameEdition(searched, onShelf)) mapOf(0 to "shelf") else emptyMap()
-                assertEquals("$searched / $onShelf", expected, matches)
-            }
-        }
+        assertFalse(isOnShelf(demian, demian.copy(publisher = "문학동네")))
+        assertFalse(isOnShelf(demian, demian.copy(publisher = null)))
     }
 
     @Test
@@ -68,6 +46,11 @@ class BookEditionTest {
 
         assertEquals(mapOf(1 to "first"), matches)
     }
+
+    private fun isOnShelf(searched: BookEdition, onShelf: BookEdition): Boolean = matchShelfBooks(
+        searchResults = listOf(searched.toSearchResult()),
+        shelfBooks = listOf(onShelf.toBook("shelf")),
+    ).isNotEmpty()
 
     private fun BookEdition.toSearchResult() = BookSearchResult(
         title = title,

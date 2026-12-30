@@ -16,14 +16,6 @@ val Book.edition: BookEdition
 val BookSearchResult.edition: BookEdition
     get() = BookEdition(title, author, publisher, isbn13)
 
-// 둘 다 ISBN이 있으면 ISBN만, 아니면 정리한 제목·저자·출판사로 같은 판인지 판정한다.
-fun isSameEdition(first: BookEdition, second: BookEdition): Boolean {
-    val firstIsbn = first.isbnKey
-    val secondIsbn = second.isbnKey
-    if (firstIsbn != null && secondIsbn != null) return firstIsbn == secondIsbn
-    return first.bibliographicKey == second.bibliographicKey
-}
-
 // 앞뒤·연속 공백과 대소문자를 무시하고 제목과 저자가 같은지 판정한다.
 fun isSameTitleAndAuthor(book: Book, title: String, author: String): Boolean {
     return book.title.toComparisonKey() == title.toComparisonKey() &&
@@ -31,6 +23,7 @@ fun isSameTitleAndAuthor(book: Book, title: String, author: String): Boolean {
 }
 
 // 검색 결과의 자리마다 책장에 있는 같은 판의 책 id를 찾는다. 여러 권이면 [shelfBooks]의 앞쪽 책이다.
+// 둘 다 ISBN이 있으면 ISBN만, 아니면 정리한 제목·저자·출판사로 같은 판인지 판정한다.
 fun matchShelfBooks(
     searchResults: List<BookSearchResult>,
     shelfBooks: List<Book>,

@@ -53,10 +53,10 @@ class PageTextTest {
     }
 
     @Test
-    fun fromText_keepsArbitraryTextAsIs() {
+    fun arbitraryText_splitsIntoSentencesByParagraph() {
         val text = "아무 글이나 받아요. 긴 줄은 화면에서 바꿔요.\n\n새 문단"
 
-        val arbitrary = BookPage.fromText(text)
+        val arbitrary = bookPageOf(text)
 
         assertEquals(text, arbitrary.text)
         assertNull(arbitrary.pageNumber)
