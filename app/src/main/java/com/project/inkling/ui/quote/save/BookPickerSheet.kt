@@ -45,6 +45,8 @@ fun BookPickerSheet(
             InklingTheme.spacing.space12
         },
         isContentScrollable = false,
+        // "책 선택"을 두 번 누르면 두 번째 탭이 막 올라온 시트의 책을 고른다.
+        ignoresTapsAfterOpening = true,
     ) { close ->
         BookPickerContent(
             uiState = uiState,

@@ -24,7 +24,7 @@ class NotificationGuideViewModel(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
     private val isFinished = MutableStateFlow(false)
-    private var acceptJob: Job? = null
+    private var answerJob: Job? = null
     private var closeJob: Job? = null
 
     val uiState: StateFlow<NotificationGuideUiState> = combine(
@@ -38,24 +38,24 @@ class NotificationGuideViewModel(
         initialValue = NotificationGuideUiState(),
     )
 
-    // 알림 설정만 켠다. 권한은 화면이 요청하고, 예약은 저장된 값을 보는 DailyNotificationObserver가 한다.
-    fun onAcceptClick() {
-        if (acceptJob != null) return
-        acceptJob = viewModelScope.launch { settingsRepository.setNotificationEnabled(true) }
+    // 알림 설정만 저장한다. 권한은 화면이 요청하고, 예약은 저장된 값을 보는 DailyNotificationObserver가 한다.
+    fun onPermissionAnswered(isGranted: Boolean) {
+        if (answerJob != null) return
+        answerJob = viewModelScope.launch { settingsRepository.setNotificationEnabled(isGranted) }
     }
 
     // 버튼, 닫기, 뒤로 가기 어느 쪽으로 닫아도 안내를 본 것으로 남긴다.
     fun onSheetDismissed() {
         if (closeJob?.isActive == true) return
         closeJob = viewModelScope.launch {
-            acceptJob?.join()
+            answerJob?.join()
             settingsRepository.markNotificationGuideSeen()
             isFinished.update { true }
         }
     }
 
     fun onFinishHandled() {
-        acceptJob = null
+        answerJob = null
         isFinished.update { false }
     }
 

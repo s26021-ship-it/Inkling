@@ -41,13 +41,13 @@ class NotificationGuideViewModelTest {
     }
 
     @Test
-    fun accept_thenDismiss_enablesNotificationAndMarksSeen() = runTest(dispatcher) {
+    fun granted_thenDismiss_enablesNotificationAndMarksSeen() = runTest(dispatcher) {
         val fixture = RecordTestFixture(backgroundScope)
         val viewModel = NotificationGuideViewModel(fixture.settings)
         val subscription = viewModel.uiState.launchIn(this)
 
-        viewModel.onAcceptClick()
-        viewModel.onAcceptClick()
+        viewModel.onPermissionAnswered(isGranted = true)
+        viewModel.onPermissionAnswered(isGranted = true)
         viewModel.onSheetDismissed()
 
         val settings = fixture.settings.observeSettings().first()
@@ -55,6 +55,33 @@ class NotificationGuideViewModelTest {
         assertTrue(settings.isNotificationGuideSeen)
         assertTrue(viewModel.uiState.value.isFinished)
         subscription.cancel()
+    }
+
+    @Test
+    fun denied_thenDismiss_savesOffAndMarksSeen() = runTest(dispatcher) {
+        val fixture = RecordTestFixture(backgroundScope)
+        val viewModel = NotificationGuideViewModel(fixture.settings)
+        val subscription = viewModel.uiState.launchIn(this)
+
+        viewModel.onPermissionAnswered(isGranted = false)
+        viewModel.onSheetDismissed()
+
+        val settings = fixture.settings.observeSettings().first()
+        assertFalse(settings.isNotificationEnabled)
+        assertTrue(settings.isNotificationGuideSeen)
+        assertTrue(viewModel.uiState.value.isFinished)
+        subscription.cancel()
+    }
+
+    @Test
+    fun denied_turnsOffPreviouslyEnabledNotification() = runTest(dispatcher) {
+        val fixture = RecordTestFixture(backgroundScope)
+        fixture.settings.setNotificationEnabled(true)
+        val viewModel = NotificationGuideViewModel(fixture.settings)
+
+        viewModel.onPermissionAnswered(isGranted = false)
+
+        assertFalse(fixture.settings.observeSettings().first().isNotificationEnabled)
     }
 
     @Test

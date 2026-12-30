@@ -422,6 +422,7 @@ private fun DailyQuoteBook(quote: HomeQuote, onShareClick: (() -> Unit)?) {
                 color = quote.coverColor.toInklingCoverColor(),
                 image = quote.coverImage,
                 size = BookCoverSize.XSmall,
+                isOnDarkSurface = true,
             )
             Column(Modifier.weight(1f)) {
                 Text(

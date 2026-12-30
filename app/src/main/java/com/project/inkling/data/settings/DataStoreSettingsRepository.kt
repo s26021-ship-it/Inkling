@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /**
- * 시작 화면과 알림 안내를 봤는지, 알림 켬과 시간, 문장 글꼴을 [dataStore]에 남기고, 마지막에
+ * 시작 화면과 알림 안내를 봤는지, 알림 권한 설명이 가능했던 적, 알림 켬과 시간, 문장 글꼴을 [dataStore]에 남기고, 마지막에
  * 고른 책은 [memory]에 맡긴다. 파일에 쓰지 못해도 이번 실행에서는 바꾼 값으로 이어 간다.
  */
 class DataStoreSettingsRepository(
@@ -50,6 +50,8 @@ class DataStoreSettingsRepository(
                     settings.isStartScreenSeen || preferences[StartScreenSeen] == true,
                 isNotificationGuideSeen =
                     settings.isNotificationGuideSeen || preferences[NotificationGuideSeen] == true,
+                isNotificationRationaleSeen = settings.isNotificationRationaleSeen ||
+                    preferences[NotificationRationaleSeen] == true,
                 isNotificationEnabled = changed.isEnabled
                     ?: preferences[NotificationEnabled]
                     ?: settings.isNotificationEnabled,
@@ -70,6 +72,11 @@ class DataStoreSettingsRepository(
     override suspend fun markNotificationGuideSeen() {
         memory.markNotificationGuideSeen()
         store { preferences -> preferences[NotificationGuideSeen] = true }
+    }
+
+    override suspend fun markNotificationRationaleSeen() {
+        memory.markNotificationRationaleSeen()
+        store { preferences -> preferences[NotificationRationaleSeen] = true }
     }
 
     override suspend fun setNotificationEnabled(isEnabled: Boolean) {
@@ -114,6 +121,7 @@ class DataStoreSettingsRepository(
         val StartScreenSeen = booleanPreferencesKey("start_screen_seen")
         val NotificationGuideSeen = booleanPreferencesKey("notification_guide_seen")
         val NotificationEnabled = booleanPreferencesKey("notification_enabled")
+        val NotificationRationaleSeen = booleanPreferencesKey("notification_rationale_seen")
         val NotificationMinute = intPreferencesKey("notification_minute")
         val QuoteFontId = stringPreferencesKey("quote_font")
     }

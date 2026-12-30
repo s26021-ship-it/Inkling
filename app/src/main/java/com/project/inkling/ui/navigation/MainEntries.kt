@@ -5,7 +5,9 @@ import androidx.navigation3.runtime.EntryProviderScope
 import com.project.inkling.ui.home.HomeRoute
 import com.project.inkling.ui.permission.rememberNotificationPermission
 import com.project.inkling.ui.settings.SettingsRoute
+import com.project.inkling.ui.settings.SettingsViewModel
 import com.project.inkling.ui.share.ShareRoute
+import org.koin.compose.viewmodel.koinViewModel
 
 /** 홈, 설정, 공유 카드. */
 internal fun EntryProviderScope<AppKey>.mainEntries(
@@ -24,7 +26,11 @@ internal fun EntryProviderScope<AppKey>.mainEntries(
         )
     }
     screen<AppKey.Settings> { key ->
-        val permission = rememberNotificationPermission(opensSettingsWhenBlocked = true)
+        val viewModel = koinViewModel<SettingsViewModel>()
+        val permission = rememberNotificationPermission(
+            onResult = viewModel::setNotificationEnabled,
+            opensSettingsWhenBlocked = true,
+        )
         SettingsRoute(
             onBackClick = { navigator.close(key) },
             onOpenNotificationSettings = permission::openSettings,
@@ -36,6 +42,7 @@ internal fun EntryProviderScope<AppKey>.mainEntries(
             isNotificationPermitted = permission.isGranted,
             onRequestNotificationPermission = permission::request,
             onRecordsImported = deletedQuotes::confirmPending,
+            viewModel = viewModel,
         )
     }
     screen<AppKey.Share> { key ->

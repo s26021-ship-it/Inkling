@@ -41,6 +41,8 @@ class DataStoreSettingsRepositoryTest {
         withRepository(file) { repository, records ->
             assertFalse(repository.observeSettings().first().isStartScreenSeen)
             assertFalse(repository.observeSettings().first().isNotificationGuideSeen)
+            assertFalse(repository.observeSettings().first().isNotificationRationaleSeen)
+            repository.markNotificationRationaleSeen()
             repository.markStartScreenSeen()
             repository.markNotificationGuideSeen()
             repository.setNotificationEnabled(true)
@@ -53,6 +55,7 @@ class DataStoreSettingsRepositoryTest {
             val settings = repository.observeSettings().first()
             assertTrue(settings.isStartScreenSeen)
             assertTrue(settings.isNotificationGuideSeen)
+            assertTrue(settings.isNotificationRationaleSeen)
             assertTrue(settings.isNotificationEnabled)
             assertEquals(LocalTime.of(21, 30), settings.notificationTime)
         }

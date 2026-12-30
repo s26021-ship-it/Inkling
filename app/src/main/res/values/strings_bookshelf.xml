@@ -94,8 +94,8 @@
     </string-array>
 
     <!-- 나가기 확인 -->
-    <string name="bookshelf_exit_title">작성을 그만두고\n나갈까요?</string>
-    <string name="bookshelf_exit_description">지금까지 쓴 내용은 저장되지 않아요.</string>
+    <string name="bookshelf_exit_title">쓰던 내용을 두고\n나갈까요?</string>
+    <string name="bookshelf_exit_description">지금 나가면 쓴 내용이 저장되지 않아요.</string>
     <string name="bookshelf_exit_confirm">나가기</string>
     <string name="bookshelf_exit_dismiss">계속 쓰기</string>
 

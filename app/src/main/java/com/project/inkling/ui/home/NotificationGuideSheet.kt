@@ -65,14 +65,17 @@ fun NotificationGuideRoute(
     // 권한을 허용하든 거절하든 답을 받은 뒤에 닫는다.
     var closeAfterRequest by remember { mutableStateOf<(() -> Unit)?>(null) }
     val devicePermission = rememberNotificationPermission(
-        onResult = { closeAfterRequest?.invoke() ?: viewModel.onSheetDismissed() },
+        onResult = { isGranted ->
+            viewModel.onPermissionAnswered(isGranted)
+            closeAfterRequest?.invoke() ?: viewModel.onSheetDismissed()
+        },
     )
     val notificationPermission = permission ?: devicePermission
     NotificationGuideSheet(
         notificationTime = uiState.notificationTime,
         onAcceptClick = { close ->
-            viewModel.onAcceptClick()
             if (notificationPermission.isGranted) {
+                viewModel.onPermissionAnswered(isGranted = true)
                 close()
             } else {
                 closeAfterRequest = close
